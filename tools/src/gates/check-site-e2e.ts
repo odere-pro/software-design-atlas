@@ -1,35 +1,3 @@
-/**
- * The reader's flows over the built site pass in a real browser (the site-e2e
- * gate): home to a page, the sidebar, search, the theme, the marks,
- * the filters, the onward links, the map pages, diagrams and sketches, the
- * keyboard path and the phone menu — each from disk and from a server, at a
- * desktop and a phone width.
- *
- * The flows are Playwright tests under tools/e2e/, configured by
- * tools/e2e/playwright.config.ts. Playwright reports on stdout in its own
- * shape, so this wrapper runs it with the JSON reporter into a temporary file
- * outside the tree and keeps the gate contract: one summary line when every
- * flow passes, and one finding per failed flow and project,
- * `[site-e2e] FAIL <flow>: [<project>] <what went wrong> (<spec>:<line>)`.
- *
- * With no browser installed it opens no page, prints the skip with the
- * command that installs one, and exits 0, like check-site-axe.ts, unless
- * KB_REQUIRE_BROWSER=1 is set (CI's site job sets it): then a missing browser
- * is a finding, so a runner without Chromium cannot pass by running nothing.
- *
- * A skipped flow is pinned too. docs/data/allow/site-e2e.json lists each flow
- * that may skip with the number of projects it skips in (`count`) and why; a
- * flow that skips more often than that, a skipped flow with no entry, and an
- * entry that allows more skips than happened are all findings, so neither a
- * new skip nor a stale allowance goes unseen. The comparison runs only after
- * every flow passed or skipped: a failed flow never reaches its skip.
- *
- * It runs from `make site-e2e`, after `make site-build`, and in CI's site
- * job; never in `make validate` or `make site-build`.
- *
- * Usage: check-site-e2e   (no arguments; reads site/dist; needs make site-deps)
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,35 +11,27 @@ import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { browserRequired, REQUIRE_BROWSER } from '../lib/require-browser.js';
 import { DIST } from '../site/site-output.js';
 
-/** The flows' configuration, from the repo root. */
 export const CONFIG = 'tools/e2e/playwright.config.ts';
 
-/** The command that installs the browser this gate needs. */
 export const INSTALL = 'make site-deps';
 
-/** The skip allowance: one entry per flow that may skip, with how many projects it skips in. */
 export const ALLOW = 'docs/data/allow/site-e2e.json';
 
-/** Playwright's test runner, run by the node running this gate. */
 const CLI = path.resolve(fileURLToPath(import.meta.url), '../../../../node_modules/@playwright/test/cli.js');
 
-/** The slice of Playwright's JSON report this gate reads. */
 export interface E2eError {
   message?: string;
   location?: { file: string; line: number };
 }
 export interface E2eTest {
   projectName: string;
-  /** expected, unexpected, flaky or skipped. */
   status: string;
   annotations?: { type: string; description?: string }[];
   results: { error?: E2eError; errors?: E2eError[] }[];
 }
 export interface E2eSpec {
   title: string;
-  /** Relative to the config's `rootDir`. */
   file: string;
-  /** The line the flow's `test(…)` call is on. */
   line?: number;
   tests: E2eTest[];
 }
@@ -86,25 +46,16 @@ export interface E2eReport {
   stats: { duration: number };
 }
 
-/** One flow in one project, as the summary and the findings name it. */
 export interface Outcome {
   flow: string;
   project: string;
   file: string;
   status: 'passed' | 'failed' | 'skipped';
-  /** Why it failed, or why it was skipped; empty when it passed. */
   why: string;
 }
 
-/** Terminal colour codes: Playwright colours its messages even into JSON. */
 const ANSI = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*m`, 'g');
 
-/**
- * An error as one line: its first line, joined to the next when that says
- * which element or value it was about (`Locator: …`, `Expected: …`), then
- * where in the spec it was raised — or, for an error raised inside a boxed
- * helper step, which carries no location of its own, where the flow starts.
- */
 export function errorLine(err: E2eError | undefined, root: string, fallback?: { file: string; line: number }): string {
   const lines = (err?.message ?? 'failed with no message')
     .replace(ANSI, '')
@@ -118,12 +69,10 @@ export function errorLine(err: E2eError | undefined, root: string, fallback?: { 
   return `${head.replace(/^Error:\s*/, '')}${detail}${loc}`;
 }
 
-/** Every spec in a report, depth first, in the order Playwright lists them. */
 export function specsOf(suites: readonly E2eSuite[]): E2eSpec[] {
   return suites.flatMap((s) => [...(s.specs ?? []), ...specsOf(s.suites ?? [])]);
 }
 
-/** Every flow in every project, sorted by flow then project so two runs print alike. */
 export function outcomes(report: E2eReport, root: string): Outcome[] {
   const out: Outcome[] = [];
   for (const spec of specsOf(report.suites)) {
@@ -146,7 +95,6 @@ export function outcomes(report: E2eReport, root: string): Outcome[] {
   return out.sort((a, b) => (a.flow === b.flow ? a.project.localeCompare(b.project) : a.flow.localeCompare(b.flow)));
 }
 
-/** The one line a green run prints: flows, projects, counts, the skips and why, and the time. */
 export function summary(all: readonly Outcome[], ms: number): string {
   const flows = new Set(all.map((o) => o.flow)).size;
   const projects = [...new Set(all.map((o) => o.project))].sort();
@@ -163,10 +111,8 @@ export function summary(all: readonly Outcome[], ms: number): string {
   );
 }
 
-/** Runs the flows, writing the JSON report where asked; a fake in the tests. */
 export type Runner = (root: string, reportFile: string) => RunResult;
 
-/** The real runner: Playwright's CLI on the flows' config, JSON report to a file. */
 export const runPlaywright: Runner = (root, reportFile) =>
   spawn(process.execPath, [CLI, 'test', '-c', CONFIG, '--reporter=json'], root, {
     PLAYWRIGHT_JSON_OUTPUT_NAME: reportFile,
@@ -174,7 +120,6 @@ export const runPlaywright: Runner = (root, reportFile) =>
     FORCE_COLOR: '0',
   });
 
-/** Whether the Chromium this Playwright build expects is on disk. */
 export function browserInstalled(executable: () => string = () => chromium.executablePath()): boolean {
   try {
     return fs.existsSync(executable());
@@ -183,11 +128,6 @@ export function browserInstalled(executable: () => string = () => chromium.execu
   }
 }
 
-/**
- * Holds the skipped flows to the allowance file: each skipped flow needs an
- * entry whose `count` is at least its skips, and no entry may allow more
- * skips than happened.
- */
 export function checkSkips(ctx: GateContext, all: readonly Outcome[]): void {
   const entries = readAllowlist(ctx, ALLOW, {
     missing: 'it lists the flows that may skip and how often, even when none may',
@@ -215,7 +155,6 @@ export function checkSkips(ctx: GateContext, all: readonly Outcome[]): void {
   }
 }
 
-/** The whole run, with the runner, the browser's presence and whether one is required passed in. */
 export function check(ctx: GateContext, runner: Runner, installed: boolean, required = false): string {
   if (!fs.existsSync(path.join(ctx.root, DIST, 'index.html'))) {
     ctx.failLine(`no built site at ${DIST} — build it first: make site-build`);

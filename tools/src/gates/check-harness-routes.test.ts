@@ -1,11 +1,3 @@
-/**
- * The route gate over `.claude/`. What it defends is a fresh checkout: a
- * harness file that links a moved page, or sends a session to a folder only
- * its author's machine has, works for one person and fails everyone else. Each
- * case plants one such route on a harness the gate passes; the last block runs
- * it on the real harness.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -38,9 +30,7 @@ afterEach(() => sb.cleanup());
 
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[harness-routes] FAIL'));
 const SKILL = '.claude/skills/widget/SKILL.md';
-/** The widget skill with `extra` appended to its gap paragraph. */
 const withLine = (extra: string): string => skillText('widget').replace('in one line.\n', `in one line.\n${extra}\n`);
-/** Line 9 of the widget skill is the first line `withLine` adds. */
 const ADDED = 9;
 
 describe('a harness that routes', () => {
@@ -166,7 +156,6 @@ describe('untracked paths (self-check-C7, -C8)', () => {
       `[harness-routes] FAIL ${SKILL}:${ADDED}: points at tmp/, which is untracked by design and nothing makes — the route is dead on every checkout but its author's`,
     ]);
     expect([...untrackedMentions('(./tmp/a) ./site/dist/x').keys()]).toEqual(['tmp/', 'site/dist/']);
-    // Only at a token's start: a `./` inside a path, or after a dot, is not the current folder.
     expect([...untrackedMentions('x/./tmp/a ../tmp/b .../tmp/c')]).toEqual([]);
   });
 
@@ -235,19 +224,19 @@ describe('named commands (self-check-C10)', () => {
   it('reads an unlabelled fence, a zsh fence and any program a shell fence names, but not a heredoc body', async () => {
     harnessTree(sb);
     const planted = [
-      '```', // 9
-      'git push origin main', // 10
+      '```',
+      'git push origin main',
       '```',
       '',
-      '```zsh', // 13
-      'rm -rf docs', // 14
+      '```zsh',
+      'rm -rf docs',
       '```',
       '',
-      '```bash', // 17
-      'diff a.txt b.txt', // 18
-      'echo hi > out.txt', // 19
-      'tee out2.txt < a.txt', // 20
-      "jq . <<'EOF'", // 21
+      '```bash',
+      'diff a.txt b.txt',
+      'echo hi > out.txt',
+      'tee out2.txt < a.txt',
+      "jq . <<'EOF'",
       'rm -rf data-line',
       'EOF',
       'make all',
@@ -366,7 +355,6 @@ describe('named commands (self-check-C10)', () => {
       'git show:*',
       'git add:*',
     ];
-    // The whole list, not a subset: an entry nobody agreed to fails here.
     expect([...allowed].sort()).toEqual([...kept, ...owner].sort());
     expect(allowProblems(allowed)).toEqual([]);
     const left = ['sed -i s/a/b/ f', 'node -e 1', 'git mv a b', 'git config x y', 'gh issue create', 'gh api x'];

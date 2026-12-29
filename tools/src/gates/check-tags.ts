@@ -1,38 +1,3 @@
-/**
- * Every page is tagged from one closed, faceted vocabulary, and that
- * vocabulary is sound (spec: kb.data.tags).
- *
- * The tags are not decoration. They become page facts in the built site's
- * head and manifest, a field in the search index, and the topic tag decides
- * which group a page joins on its area's hub. All of that reads whatever the
- * frontmatter says, so an open vocabulary does not fail — it quietly ranks
- * near-synonyms apart and splits one hub group in two.
- *
- * In one run: the tag list's own shape first (a structural fault stops the
- * run before any page is measured against it); the flat TAGS tuple in
- * site/src/lib/types.ts against the list, both ways; then every page's
- * `tags` — an inline list, 2-5 values on a page (3-5 on an exercise), each a
- * term whose `applies` names the page's class, in facet order, with exactly
- * one topic on a page (at least one on an exercise); then, on a whole-tree
- * run only, every term some page uses. Named pages narrow the run; naming one
- * of the gate's own data files makes it whole again.
- *
- * Tags are written inline (`tags: [a, b]`), and that is checked rather than
- * assumed. The frontmatter door returns a block list as the empty string, so
- * a page written the other way loses every tag it has with nothing to say so —
- * the one failure here that is invisible in the rendered page.
- *
- * docs/data/allow/tags.json may excuse a page's facet findings (order and
- * topic count) while a retag is in flight, and nothing else; an entry that
- * excuses nothing is a finding, so the list empties as the retag lands.
- *
- * Not fixable. Which tags a page carries is a decision, and a page tagged with
- * a guess is worse than a page the gate is still complaining about: the
- * complaint is a finding, and the guess is green.
- *
- * Usage: check-tags [file…]   (0 clean, 1 finding, 2 misuse)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -59,28 +24,12 @@ import {
 export const NAME = 'tags';
 export const ALLOWLIST = 'docs/data/allow/tags.json';
 
-/**
- * Trees no page may sit in (docs/records/: dated records are not kept). The
- * frontmatter gate fails any file there; this gate skips them rather than
- * report the same file twice.
- */
 export const FRONTMATTER_FREE = ['docs/records/'] as const;
 
 const REQUIRED_KEYS = ['id', 'facet', 'definition', 'applies', 'owner'] as const;
 
-/**
- * A tag id has to survive the inline form it is written in. A comma splits one
- * value into two and a bracket ends the list early, so the shape is checked
- * here rather than discovered as a page that silently carries a tag nobody
- * wrote.
- */
 export const ID_SHAPE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// ---------------------------------------------------------------------------
-// 1. The tag list has to be sound before anything is measured against it.
-//    A term with no facet cannot order a list, and a topic with no label
-//    renders its own id as a heading on a hub page.
-// ---------------------------------------------------------------------------
 export function structuralFindings(data: TagList): string[] {
   const out: string[] = [];
 
@@ -102,8 +51,6 @@ export function structuralFindings(data: TagList): string[] {
       out.push(`term #${String(i + 1)} is not an object`);
       return;
     }
-    // `id` is narrowed rather than interpolated: a term whose id is an object
-    // has no id to name, and `[object Object]` in the finding would hide that.
     const id = typeof t.id === 'string' ? t.id : `#${String(i + 1)}`;
 
     for (const k of REQUIRED_KEYS) {
@@ -125,7 +72,6 @@ export function structuralFindings(data: TagList): string[] {
       }
     }
 
-    // Only a topic is ever rendered as a heading, so only a topic carries one.
     if (t.facet === 'topic') {
       if (typeof t.label !== 'string' || t.label.trim() === '') {
         out.push(`term ${id}: a topic needs a label — it is the heading a hub groups its pages under`);
@@ -145,20 +91,15 @@ export function structuralFindings(data: TagList): string[] {
   return out;
 }
 
-/** A map's entries by key; keys are unique, so no two compare equal. */
 function sorted<V>(m: Map<string, V>): [string, V][] {
   return [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
-// ---------------------------------------------------------------------------
-// 2. One page's tags, against the list.
-// ---------------------------------------------------------------------------
 export interface Lookup {
   facet: Map<string, string>;
   applies: Map<string, string[]>;
 }
 
-/** The two lookups every page check needs, built once. */
 export function lookupOf(terms: readonly Term[]): Lookup {
   const facet = new Map<string, string>();
   const applies = new Map<string, string[]>();
@@ -170,20 +111,11 @@ export function lookupOf(terms: readonly Term[]): Lookup {
   return { facet, applies };
 }
 
-/** One finding about a page's tags; `facet` marks the two a retag allowlist may excuse. */
 export interface TagFinding {
   readonly what: string;
   readonly facet: boolean;
 }
 
-/**
- * Everything wrong with one tags value, as sentences.
- *
- * `value` is what the frontmatter door returned with `lists`: an array for an
- * inline list, a string for anything else — the empty string a block list
- * arrives as is the finding that matters most here, because it is the only
- * one the page still renders cleanly through — and undefined for no key.
- */
 export function tagFindings(value: FmValue | undefined, cls: PageClass, lookup: Lookup): TagFinding[] {
   const plain = (what: string): TagFinding => ({ what, facet: false });
   if (value === undefined) return [plain(`missing required key: tags — ${cls === 'page' ? 'a page' : 'an exercise'} carries them`)];
@@ -214,8 +146,6 @@ export function tagFindings(value: FmValue | undefined, cls: PageClass, lookup: 
     }
   }
 
-  // Order is checked on the tags the list knows: an unknown one has no facet,
-  // and reporting it as misplaced too would be the same fault twice.
   const known = tags.filter((t) => lookup.facet.has(t));
   const ranks = known.map((t) => facetRank(lookup.facet.get(t)));
   for (let i = 1; i < ranks.length; i += 1) {
@@ -238,26 +168,12 @@ export function tagFindings(value: FmValue | undefined, cls: PageClass, lookup: 
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// 3. The scan set, worked out from the tree: every markdown file under docs/
-//    but the context layers and the refused trees.
-// ---------------------------------------------------------------------------
 export function scanSet(root: string): string[] {
   return gitFiles(root, ['docs/*.md', 'docs/**/*.md']).filter(
     (f) => !isContextFile(f) && !FRONTMATTER_FREE.some((r) => f.startsWith(r)),
   );
 }
 
-/**
- * The flat TAGS tuple the site's schema enums against, held to the list both
- * ways (tags-C5). A term missing from the tuple is a tag this gate accepts and
- * the site build then refuses; a tuple member no term declares has no facet,
- * so it can never be ordered or grouped.
- *
- * The tuple is held to its own format too: each id once, so it counts as many
- * members as the list counts terms, and in facet order, the order a page
- * writes its tags in. Only the first order break is reported, as on a page.
- */
 export function checkTuple(ctx: GateContext, terms: readonly Term[]): void {
   const abs = path.join(ctx.root, TYPES_FILE);
   if (!fs.existsSync(abs)) {
@@ -306,9 +222,6 @@ export const spec: GateSpec = {
       return '';
     }
 
-    // The list is checked whatever the scope: it is the thing every other pass
-    // compares against, and narrowing to changed files must never mean
-    // measuring pages against a vocabulary nobody looked at (tags-C8).
     const structural = structuralFindings(data);
     for (const finding of structural) ctx.fail(TAG_LIST, finding);
     if (structural.length > 0) return '';
@@ -323,15 +236,6 @@ export const spec: GateSpec = {
       return '';
     }
 
-    // Named pages narrow the run. `make validate-changed` hands over every
-    // changed file the row's scans match, so the files this gate skips by
-    // design — a context layer, a refused file, a page deleted in the
-    // change — are taken and dropped. A named data file is different: a changed
-    // tag list, tuple or allowlist can strand a page nobody named (a term
-    // retired while a page still carries it, an entry deleted while its pages
-    // still need it), so it makes the run whole. Any other path it does not
-    // govern is misuse rather than a silent no-op: a mismatch there is a wrong
-    // `scans` glob somebody needs to hear about.
     const named = ctx.args.map((f) => f.replace(/^\.\//, ''));
     const dataFiles = new Set([TAG_LIST, TYPES_FILE, ALLOWLIST]);
     const known = new Set(all);
@@ -357,11 +261,8 @@ export const spec: GateSpec = {
     let excused = 0;
 
     for (const f of files) {
-      // frontmatterMany keys every path it was handed, a file with no block as {}.
       const meta = fm.get(f) as Record<string, FmValue>;
       const exercise = f.startsWith(EXERCISES);
-      // An exercise index navigates the tree and is not itself an exercise;
-      // the frontmatter gate is what refuses tags on one.
       if (exercise && meta['type'] !== 'exercise') continue;
       const cls: PageClass = exercise ? 'exercise' : 'page';
       if (exercise) exercises += 1;
@@ -378,13 +279,9 @@ export const spec: GateSpec = {
     }
 
     if (whole) {
-      // A term nothing uses is a dead member — the shape a half-landed rename
-      // leaves behind. Only meaningful over the whole tree: a narrowed run has
-      // no way to know whether a page it was not handed uses the term.
       for (const t of terms) {
         if (typeof t.id === 'string' && !used.has(t.id)) ctx.fail(TAG_LIST, `term "${t.id}" is used by no page — a dead member`);
       }
-      // An exception must not outlive its cause.
       if (allowed !== null) {
         for (const e of allow.unused()) ctx.fail(ALLOWLIST, `entry "${e.name}" excuses nothing — its pages carry one topic in facet order now; delete it`);
       }

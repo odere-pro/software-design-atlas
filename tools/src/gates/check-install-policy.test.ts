@@ -1,9 +1,3 @@
-/**
- * The policy has three ways to rot: the flag leaves the Makefile, a new
- * dependency brings an install script nobody listed, or an .npmrc turns
- * scripts back on.
- */
-
 import { afterEach, beforeEach, describe, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';

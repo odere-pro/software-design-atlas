@@ -1,9 +1,3 @@
-/**
- * "Mentioned by", built from prose links: what counts as prose, what a
- * declared pair takes out, the order an aside lists, and one real-tree case
- * holding every list to a published page other than the page itself.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 

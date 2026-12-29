@@ -1,8 +1,3 @@
-/**
- * The page tree as search payload pages: what a fixture tree yields, the
- * category chain, the tag labels and the synonym merge, and the real tree.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { writeKbFixture } from './fixtures.js';

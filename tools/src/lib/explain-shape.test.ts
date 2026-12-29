@@ -1,14 +1,8 @@
-/**
- * The explain block's shape (KB-014), judged on parsed nodes: what passes, each
- * way to fail, and which failures a ratchet may excuse.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { explainProblems, wordCount } from './explain-shape.js';
 import { parseKb, type Nodes } from './kb-attrs.js';
 
-/** The nodes under an explain heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## Explained\n<!--meta block=explain-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const messages = (body: string, costsRequired = false): string[] => explainProblems(nodesOf(body), { costsRequired }).map((p) => p.message);

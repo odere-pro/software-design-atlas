@@ -1,8 +1,3 @@
-/**
- * The shared allowlist reader: the entry shape, the list's own findings, and
- * the two-way match every gate keeping a list relies on.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Allowlist, entryProblem, readAllowlist, type AllowEntry } from './allowlist.js';
@@ -12,7 +7,6 @@ import { expectFail, expectPass, makeSandbox, type Sandbox } from './sandbox.js'
 const FILE = 'docs/data/allow/demo.json';
 const WORDS = { missing: 'the demo gate reads it', emptyReason: 'has an empty reason — say why' };
 
-/** A gate that only reads its list and reports how many entries it holds. */
 const demo: GateSpec = {
   name: 'demo',
   usage: 'usage: demo',

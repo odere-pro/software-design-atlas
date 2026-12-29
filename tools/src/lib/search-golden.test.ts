@@ -1,19 +1,7 @@
-/**
- * The golden set's two checks. The shape check accepts every case form and
- * names each fault of the file, of a case's keys, of its graded answers and of
- * its `block`, with the block names of a page judged only when the caller can
- * list them. A retired case keeps its shape but is judged on neither its answers
- * nor its block, and leaves its query free for a live case. The frozen check
- * lets the set grow, by a case, an answer or a retirement, and names every
- * committed case that is removed or whose query, split, form, block, grade or
- * committed retirement differs.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { BEST, FORMS, GOLDEN_SRC, goldenFrozenFindings, goldenShapeFindings, SPLITS } from './search-golden.js';
 
-/** A valid case, with `more` laid over it; a key given as undefined counts as absent. */
 const golden = (id: string, more: Record<string, unknown> = {}): Record<string, unknown> => ({ id, q: `query ${id}`, split: 'tune', form: 'question', answers: { a: 3 }, ...more });
 
 describe('the golden set constants', () => {

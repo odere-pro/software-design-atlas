@@ -1,8 +1,3 @@
-/**
- * The synonym table's rules: a clean table passes with its counts, each broken
- * rule is one finding against the data file, and the real table holds.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
@@ -15,7 +10,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The fixture pages' facts hold alpha, beta, gamma, what, does, caching, performance and resilience. */
 function table(curated: Record<string, unknown>, expansions: Record<string, unknown>, entries: unknown = Object.keys(expansions).length): void {
   sb.write(SRC, `${JSON.stringify({ version: 1, updated: '2026-09-30', note: 'n', curated, expansions, expansionMeta: { entries } }, null, 2)}\n`);
 }

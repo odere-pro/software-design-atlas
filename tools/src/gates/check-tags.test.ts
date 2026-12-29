@@ -1,11 +1,3 @@
-/**
- * Every page tagged from one closed, faceted vocabulary (spec: kb.data.tags).
- *
- * The fail cases are the point of the suite, and one of them is the reason the
- * gate exists at all: a block list renders perfectly and carries no tags, so
- * without a check for the form there is no symptom to notice.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,6 +9,7 @@ import { TYPES_FILE } from '../lib/published.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { TAG_LIST } from '../lib/tags.js';
 import { ALLOWLIST, FRONTMATTER_FREE, ID_SHAPE, lookupOf, NAME, scanSet, spec, structuralFindings, tagFindings } from './check-tags.js';
+import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 
 type Json = Record<string, unknown>;
 
@@ -47,7 +40,6 @@ const allowlist = (entries: unknown[] = []): string => JSON.stringify({ version:
 
 let sb: Sandbox;
 
-/** A page under docs/, with whatever tags line the test wants (null: none). */
 function page(rel: string, tagLine: string | null = 'tags: [caching, latency]'): void {
   sb.write(
     rel,
@@ -96,7 +88,6 @@ describe('a clean tree', () => {
 });
 
 describe('tags-O2', () => {
-  // A clean tree: a tag list of four terms, a tuple listing all four, three pages using them.
   const FOUR = [term('caching', 'topic', ['page'], 'Caching'), term('resilience', 'topic', ['page'], 'Resilience'), term('latency', 'skill'), term('cloud', 'language')];
   const FOUR_IDS = FOUR.map((t) => String(t['id']));
 
@@ -121,7 +112,6 @@ describe('tags-O2', () => {
       `[${NAME}] FAIL ${TAG_LIST}: term "batching" is used by no page — a dead member`,
     ]);
 
-    // Added in its facet's place: the tuple runs in facet order, like a page's tags.
     sb.write(TYPES_FILE, tuple('caching', 'resilience', 'latency', 'batching', 'cloud'));
     r = await sb.run(spec);
     expectFail(r);
@@ -199,7 +189,6 @@ describe('the page rules', () => {
     const lookup = lookupOf([{ id: 3 }, { id: 'loose' }, { id: 'caching', facet: 'topic', applies: 'page' }]);
     expect([...lookup.facet]).toEqual([['caching', 'topic']]);
     expect([...lookup.applies]).toEqual([['loose', []], ['caching', []]]);
-    // A known tag with no applies entry applies to nothing.
     const bare = { facet: new Map([['caching', 'topic'], ['latency', 'skill']]), applies: new Map<string, string[]>() };
     expect(tagFindings(['caching', 'latency'], 'page', bare).map((f) => f.what)).toEqual([
       'tag "caching" does not apply to a page — widen its applies or pick another',
@@ -220,7 +209,6 @@ describe('the retag allowlist', () => {
     sb.write(ALLOWLIST, allowlist([entry('docs/patterns/{one,nine}.md')]));
     const r = await sb.run(spec);
     expectFail(r);
-    // The unknown tag is still a finding; the order break and the two topics are excused.
     expect(r.err.split('\n').filter((l) => l !== '')).toEqual([`[${NAME}] FAIL docs/patterns/one.md: unknown tag "invented" — every value is a term in ${TAG_LIST}`]);
     page('docs/patterns/one.md', 'tags: [latency, caching, resilience]');
     const ok = await sb.run(spec);
@@ -426,7 +414,6 @@ describe('the constants', () => {
 
 describe('the real tree', () => {
   it('passes, counting every page under docs/ but the layers and every term in the list', async () => {
-    // testing-C4: the pages are recounted by a walk written here.
     let pages = 0;
     const walk = (rel: string): void => {
       for (const e of fs.readdirSync(path.join(REPO_ROOT, rel), { withFileTypes: true })) {
@@ -440,7 +427,6 @@ describe('the real tree', () => {
     const r = await capture(spec, [], REPO_ROOT);
     expectPass(r);
     expect(r.out).toMatch(new RegExp(`^\\[${NAME}\\] OK — ${String(pages)} pages, 0 exercises, ${String(terms)} terms(, \\d+ facet findings excused by ${ALLOWLIST.replace(/\//g, '\\/')})?$`));
-    // The door reads the real pages the same way the gate does.
     expect(Array.isArray(frontmatter(REPO_ROOT, 'docs/patterns/distributed/resilience/circuit-breaker.md', { lists: true })['tags'])).toBe(true);
-  }, 60_000);
+  }, REAL_TREE_TIMEOUT);
 });

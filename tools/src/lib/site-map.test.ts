@@ -1,9 +1,3 @@
-/**
- * What the map page draws: the stack index, over a tiny structure of its own
- * and against the real tree, row by row against the page today's builder
- * writes (site/map/stack.html), while that page exists.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -31,7 +25,6 @@ import type { Structure } from './site-routes.js';
 
 const hub = { description: 'd', intro: 'i', tags: [] };
 
-/** Two bands (one subdivided, one not), a hazard, a capability and a comparison, and a generated area. */
 const STRUCTURE: Structure = {
   areas: [
     { id: 'patterns', label: 'Patterns', hub, pages: [] },
@@ -70,7 +63,6 @@ const STRUCTURE: Structure = {
   ],
 };
 
-/** The capability page's mapping table, as the converter writes one. */
 const CACHES = [
   '---',
   'title: Caches & Stores',
@@ -88,7 +80,6 @@ const CACHES = [
 
 const CACHE_SERVERS = ['## Matrix', '<!--meta block=matrix-->', '', '| Criterion | Redis | Valkey |', '| --- | --- | --- |', '| Survives a restart | *yes* | yes |', ''].join('\n');
 
-/** Marks each linked cell with its column, so a test sees which provider it was linked for. */
 const linkify: Linkify = (html, provider) => `${html}@${provider}`;
 
 const docs: Record<string, string> = {
@@ -97,7 +88,6 @@ const docs: Record<string, string> = {
   'docs/comparisons/cache-servers.md': CACHE_SERVERS,
 };
 
-/** The book's band is unbuyable as a whole; one caching pattern is unbuyable on its own. */
 const NOTES: StackNotes = { bands: { gof: 'Inside one process.' }, patterns: { lonely: 'Code you write.' } };
 
 function rowsOf(relations: Relation[], notes?: StackNotes): StackRow[] {
@@ -243,7 +233,6 @@ describe('the stack index', () => {
     expect(() => buildStack(STRUCTURE, [{ a: 'caches', verb: 'implements', b: 'singleton' }], (x) => docs[x] ?? '', linkify, NOTES)).toThrow(
       'the stack index calls band "gof" unbuyable, but a capability implements singleton',
     );
-    // A comparison arguing the choice is no product for sale: the band stays unbuyable.
     expect(() => buildStack(STRUCTURE, [{ a: 'cache-servers', verb: 'implements', b: 'singleton' }], (x) => docs[x] ?? '', linkify, NOTES)).not.toThrow();
   });
 
@@ -350,7 +339,6 @@ describe('the real tree', () => {
 
   it("lists the rows today's stack page lists, cell for cell", async () => {
     const today = path.join(REPO_ROOT, 'site/map/stack.html');
-    // The HTML page leaves at the cutover, and this comparison with it.
     if (!fs.existsSync(today)) return;
     const text = (html: string): string => parse(html).text.replace(/\s+/g, ' ').trim();
     const want = parse(fs.readFileSync(today, 'utf8'))

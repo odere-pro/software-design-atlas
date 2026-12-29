@@ -1,12 +1,3 @@
-/**
- * The fast diagram gate over `docs/**.md`. It defends one thing: a diagram
- * mermaid cannot parse never reaches the site build unnoticed. The cases run
- * the gate end to end in a sandbox, pin how a fence is found (indented under a
- * list, tildes, an unclosed fence, a fence of another language) and where a
- * finding lands, and the last case runs it over the real tree with a count of
- * its own.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,9 +6,8 @@ import { afterEach, beforeEach, describe as group, expect, it } from 'vitest';
 import { gitFiles } from '../lib/exec.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { describe, fencesOf, NAME, SCOPE, spec } from './check-mermaid.js';
+import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 
-/** The real tree is 390-odd pages: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
 
 const GOOD = '```mermaid caption="A flow."\nflowchart LR\n  a --> b\n```\n';
 const BROKEN = '```mermaid\nflowchart LR\n  a -->\n```\n';
@@ -86,7 +76,6 @@ group('the gate', () => {
     const r = await sb.run(spec);
     expectFail(r);
     expect(r.out).toBe('');
-    // The broken fence opens on line 8; mermaid blames its line 3, which is file line 11.
     expect(findings(r.err)).toEqual([`[${NAME}] FAIL docs/a.md:11: diagram does not parse — Parse error on line 3:`]);
   });
 

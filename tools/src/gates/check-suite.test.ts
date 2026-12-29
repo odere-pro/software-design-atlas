@@ -1,14 +1,3 @@
-/**
- * The suite wrapper: vitest's JSON report and its coverage verdicts, read
- * back into the contract's shapes. Every case runs the real vitest over a
- * miniature `tools/` in a sandbox.
- *
- * There is deliberately no case against the real suite. The thing this gate
- * polices is the suite itself, so that case would run the whole suite from
- * inside the suite; its real run is the registry row `make validate` and CI
- * both start.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -67,7 +56,6 @@ describe('the gate', () => {
   });
 
   it('points a floor the run fell below at the config that sets it', async () => {
-    // The fixture's module has a branch the one test never takes.
     suiteProject(sb, { branches: 100 });
     const r = await sb.run(spec);
     expectFail(r);
@@ -93,9 +81,6 @@ describe('the gate', () => {
 
   it('leaves no report behind in the temp folder or the tree', async () => {
     suiteProject(sb);
-    // A temp folder of this test's own. The shared one belongs to every
-    // process of this user, and another session's suite run keeps its own
-    // kb-suite-* there while it runs — which read as this gate's leftover.
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-tmpdir-'));
     vi.stubEnv('TMPDIR', tmp);
     try {

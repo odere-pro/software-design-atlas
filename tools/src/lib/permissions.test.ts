@@ -1,9 +1,3 @@
-/**
- * Reading the commands a harness file names, and the allow list that covers
- * them. Each case is a way a command hides in markdown — a fence, a span, a
- * pipe, a comment, a placeholder — or a way an allow pattern matches.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -18,9 +12,7 @@ import {
   startsWithWord,
 } from './permissions.js';
 
-/** The command text of one piece, or null. */
 const cmdOf = (piece: string, anyProgram = false): string | null => commandOf(piece, anyProgram)?.cmd ?? null;
-/** Each named command with its first line, in order. */
 const lines = (text: string): [string, number][] => [...namedCommands(text)].map(([c, n]) => [c, n.line]);
 
 describe('pieces', () => {
@@ -97,13 +89,13 @@ describe('commandOf', () => {
 describe('namedCommands', () => {
   it('reads shell fences and code spans, each command at the line of its first mention', () => {
     const text = [
-      'Run `make all && make check` first.', // 1
-      '```bash', // 2
-      '# a comment line', // 3
-      'make all', // 4
-      'jq .a f | sort -u', // 5
-      '```', // 6
-      'Then `jq .a f` again.', // 7
+      'Run `make all && make check` first.',
+      '```bash',
+      '# a comment line',
+      'make all',
+      'jq .a f | sort -u',
+      '```',
+      'Then `jq .a f` again.',
     ].join('\n');
     expect(lines(text)).toEqual([
       ['make all', 1],
@@ -134,15 +126,15 @@ describe('namedCommands', () => {
   it('reads no command in a heredoc body, a quote left open, or a line a backslash runs on into', () => {
     const text = [
       '```bash',
-      "jq . <<'EOF'", // 2
+      "jq . <<'EOF'",
       'rm -rf data-line',
       'EOF',
-      "node --check x.mjs && node -e '", // 5
+      "node --check x.mjs && node -e '",
       'rm -rf in-script',
       "' done-quote",
-      'make all \\', // 8
+      'make all \\',
       '  rm -rf continued',
-      'wc -l f', // 10
+      'wc -l f',
       '```',
     ].join('\n');
     expect(lines(text)).toEqual([

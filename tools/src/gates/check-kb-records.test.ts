@@ -1,13 +1,3 @@
-/**
- * The record-schema gate: a tree whose pages and commands hold their schemas
- * passes with one line that counts what it held; each way a page can break a
- * schema is one finding that names the page, the command and the pointer; the
- * findings of one page are capped; a schema that is missing, is not JSON or
- * does not compile is named before any page is read; and the two small
- * judgements the gate makes of a call (how it ended, which element of a record
- * to cite) are held on their own.
- */
-
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -30,18 +20,14 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** Write a search oracle holding `cases`: what the gate reads is each case's `q`. */
 function oracle(cases: unknown): void {
   sb.write(ORACLE, `${JSON.stringify({ version: 1, updated: '2026-09-30', note: 'fixture', cases }, null, 2)}\n`);
 }
 
-/** A parsed JSON object, to be edited in place. */
 type Json = Record<string, unknown>;
 
-/** The member `key` of an object inside a parsed schema. */
 const member = (node: unknown, key: string): Json => (node as Json)[key] as Json;
 
-/** Rewrite the schema file `<base>.json` of the sandbox through `edit`. */
 function editSchema(base: string, edit: (schema: Json) => void): void {
   const file = `${SCHEMA_DIR}/${base}.json`;
   const schema = JSON.parse(sb.read(file)) as Json;
@@ -49,15 +35,12 @@ function editSchema(base: string, edit: (schema: Json) => void): void {
   sb.write(file, `${JSON.stringify(schema, null, 2)}\n`);
 }
 
-/** The `$defs` entry `name` of a parsed schema. */
 const definition = (schema: Json, name: string): Json => member(schema['$defs'], name);
 
-/** The finding lines a run printed. */
 const findings = (err: string): string[] => err.split('\n');
 
 const BREAKER = 'docs/patterns/distributed/resilience/breaker.md';
 
-/** How many pages the fixture tree has. */
 const pages = (): number => new Corpus(sb.dir).listing.length;
 
 describe('check-kb-records', () => {
@@ -83,7 +66,6 @@ describe('check-kb-records', () => {
     });
     const r = await sb.run(spec);
     expectFail(r, `[kb-record-schema] FAIL ${BREAKER}: record /title: must match pattern "^Z" (pattern)`);
-    // One finding for each page, and none for any other command.
     expect(findings(r.err)).toHaveLength(pages());
     for (const line of findings(r.err)) expect(line).toMatch(/^\[kb-record-schema\] FAIL docs\/[a-z/-]+\.md: record \/title: /);
   });
@@ -105,7 +87,6 @@ describe('check-kb-records', () => {
     const lines = findings(r.err);
     expect(lines).toContain(`[kb-record-schema] FAIL ${BREAKER}: related /0/label: must match pattern "^Z" (pattern)`);
     expect(lines).toContain(`[kb-record-schema] FAIL ${BREAKER}: get /relations/0/label: must match pattern "^Z" (pattern)`);
-    // A query is named by what it asked and the finding sits in the file that lists it.
     expect(lines).toContain(`[kb-record-schema] FAIL ${ORACLE}: brief "breaker" /related/breaker/0/label: must match pattern "^Z" (pattern)`);
     expect(lines.some((l) => l.includes(': record '))).toBe(false);
   });

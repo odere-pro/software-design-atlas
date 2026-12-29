@@ -1,11 +1,3 @@
-/**
- * Does the search box find the right page? The rule
- * (tools/src/lib/site-search.ts) run over every page of the real tree, as the
- * payload states it (search-tree.ts): a page's own title lists it on the top
- * step, and a tag, typed as its id or as its label, lists every page that
- * carries it. kb.mjs holds its own ranking, which reads the pages' words, in
- * tools/src/kb/relevance.test.ts.
- */
 import { describe, expect, it } from 'vitest';
 
 import { REPO_ROOT } from './sandbox.js';

@@ -1,8 +1,3 @@
-/**
- * kb.mjs `find`'s ranking, case by case: weights, stems, synonyms, the one
- * solves phrase, prose deflation. The corpus-wide rates are
- * tools/src/kb/relevance.test.ts's.
- */
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -368,14 +363,11 @@ describe('rankItems — the rule', () => {
     const score = (f: Facts, q: string): number => (rankFacts([f], q)[0] as { score: number }).score;
     const q = 'places near a map point';
     const W = DESCRIPTION_WEIGHTS;
-    // Four words asked and four matched on both pages, so the full coverage doubles the difference.
     expect(score(page('map', 'Map'), q) - score(page('mapreduce', 'MapReduce'), q)).toBeCloseTo((W.id + W.name) * 2);
     expect(score(page('mapreduce', 'MapReduce'), 'map')).toBeGreaterThan(TIERS.title * START_RATE);
   });
 
   it('scores one solves phrase, the first of the ones covering the most terms', () => {
-    // "service" is in the first phrase only; "outage" and "worse" in the second.
-    // The second covers more, so the page scores that one at the solves weight.
     const both = rankFacts([breaker], 'service outage worse')[0]?.score as number;
     const one = rankFacts([facts({ ...breaker, solves: ['service outage worse'] })], 'service outage worse')[0]?.score as number;
     expect(one).toBeGreaterThan(both);
@@ -394,7 +386,6 @@ describe('rankItems — the rule', () => {
     expect(DESCRIPTION_WEIGHTS.asks).toBeLessThan(DESCRIPTION_WEIGHTS.solves);
     expect(rankFacts([plain, asked], 'flaky vendor freezing checkout').map((s) => s.item.id)).toEqual(['asked', 'plain']);
     expect(rankFacts([asked], 'checkout')).toEqual([]);
-    // The questions are no declared fact, so they do not make a page the longer one in a tie.
     const short = facts({ id: 'b', title: 'Queue', asks: ['what holds work until a worker is free, in the order it came?'] });
     const long = facts({ id: 'a', title: 'Queue', tags: ['messaging'] });
     expect(rankFacts([long, short], 'queue').map((s) => s.item.id)).toEqual(['b', 'a']);
@@ -429,10 +420,8 @@ describe('rankItems — the rule', () => {
       [other, indexProse(['Every horse waits for its turn at the crossing.'])],
     ]);
     const score = (q: string): number => (rankItems([page, other], { q, factsOf: self, bodyOf: (f) => bodies.get(f) as ReturnType<typeof indexProse> }).find((s) => s.item === page) as { score: number }).score;
-    // "every" and "crossing" are on both pages and weigh 0, "zebra" on one of two weighs 0.5, "walrus" on none weighs 1.
     const prose = DESCRIPTION_WEIGHTS.body;
     expect(score('every zebra walrus crossing')).toBeCloseTo(3 * prose * (1 + 0.5 / 1.5));
-    // Words every page says are the whole query: they still list the page, with no raise.
     expect(score('every turn crossing')).toBeCloseTo(3 * prose);
   });
 
@@ -441,7 +430,6 @@ describe('rankItems — the rule', () => {
     const apart = facts({ id: 'apart', title: 'Apart', solves: ['one dependency ate the slow pool'] });
     const got = rankFacts([apart, says], 'one slow dependency');
     expect(got.map((s) => s.item.id)).toEqual(['says', 'apart']);
-    // Two pairs, each raised by the full coverage.
     expect((got[0] as { score: number }).score - (got[1] as { score: number }).score).toBeCloseTo(2 * ADJACENT_BONUS * 2);
   });
 
@@ -481,7 +469,6 @@ describe('rankItems — the rule', () => {
       expect(order([covered, pattern])[0]).toBe('logger');
       const damped = (rankFacts([brushed, pattern], q).find((r) => r.item.id === 'logger') as { score: number }).score;
       const full = (rankFacts([{ ...brushed, categories: ['pattern'] }], q)[0] as { score: number }).score;
-      // The pattern leads, so the case study is scaled by DESIGN_DAMP and CASE_STUDY_DAMP both.
       expect(damped).toBeCloseTo(full * 0.5 * CASE_STUDY_DAMP, 5);
     });
 
@@ -511,21 +498,16 @@ describe('rankItems — the rule', () => {
         expect(SYSTEM_VERBS.has('design')).toBe(true);
         expect(asksForSystem(['design', 'ticket', 'seller'])).toBe(true);
         expect(asksForSystem(['ticket', 'design', 'seller'])).toBe(false);
-        // The other openings of a system request, as the stopwords leave them.
         for (const verb of ['build', 'architect', 'sketch']) expect(asksForSystem([verb, 'ticket', 'seller'])).toBe(true);
-        // "I need …" opens a pattern's symptom as often as a request, "put together" is as loose.
         expect(asksForSystem(['need', 'one', 'thread'])).toBe(false);
         expect(asksForSystem(['put', 'together', 'tickets'])).toBe(false);
-        // Two scored words are a lookup, which the damps never touch anyway.
         expect(asksForSystem(['design', 'tickets'])).toBe(false);
         const seats = study('sell each concert seat once while thousands of fans click at the same moment');
         const lock = facts({ id: 'lock', title: 'Lock', categories: ['pattern'], solves: ['two writers race for one seat'], description: 'a seat sold once under contention', tags: ['seat', 'fans'] });
         const symptom = 'fans click and a seat is sold twice';
         const request = 'design a site that sells each seat to fans once';
-        // On the symptom the pattern leads and the case study is damped twice.
         expect(rankFacts([seats, lock], symptom)[0]?.item.id).toBe('lock');
         expect(score([seats, lock], symptom, 'logger')).toBeCloseTo(score([{ ...seats, categories: ['pattern'] }], symptom, 'logger') * 0.5 * CASE_STUDY_DAMP, 5);
-        // On the request the case study scores as a pattern would.
         expect(score([seats, lock], request, 'logger')).toBeCloseTo(score([{ ...seats, categories: ['pattern'] }], request, 'logger'), 5);
       });
 

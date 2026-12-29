@@ -1,12 +1,3 @@
-/**
- * The deployed-site smoke check (tools/src/site/site-smoke.ts) against a fake
- * site: what every answer must be for a pass, one failure for each thing a
- * host can get wrong, the wait for a deploy to reach the CDN with no real
- * waiting, and misuse. The schemas it compares with are written into the
- * sandbox, so the suite does not depend on the contract's own files. One group
- * runs the real network and clock against a local server.
- */
-
 import { createHash } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -29,30 +20,18 @@ import {
   type Net,
 } from './site-smoke.js';
 
-// ---------------------------------------------------------------------------
-// the fake host
-// ---------------------------------------------------------------------------
-
-/** One answer of the fake host. A body that is an Error makes the request fail the way a dropped connection does. */
 interface Reply {
   readonly status?: number;
-  /** The Content-Type header; `null` sends none. Absent means JSON, as the host sends it. */
   readonly type?: string | null;
   readonly body: string | Error;
 }
 
-/**
- * What the fake host holds, by path. A list is the answers to successive
- * requests, the last one repeating. `*` answers every path not listed; without
- * it an unknown path is a 404.
- */
 type Routes = Record<string, Reply | Reply[]>;
 
 const JSON_TYPE = 'application/json; charset=utf-8';
 
 const NOT_FOUND: Reply = { status: 404, type: 'text/html; charset=utf-8', body: '<!doctype html><h1>Page not found</h1>' };
 
-/** The fake host as a `Net`, with the addresses it was asked for and the pauses it was asked to take. */
 function fakeNet(routes: Routes): { net: Net; calls: string[]; sleeps: number[] } {
   const calls: string[] = [];
   const sleeps: number[] = [];
@@ -68,7 +47,6 @@ function fakeNet(routes: Routes): { net: Net; calls: string[]; sleeps: number[] 
       const reply = replies[Math.min(n, replies.length - 1)] as Reply;
       if (reply.body instanceof Error) throw reply.body;
       const type = reply.type === undefined ? JSON_TYPE : reply.type;
-      // A string body gets a Content-Type of its own unless one is given; bytes get none.
       return type === null
         ? new Response(Buffer.from(reply.body), { status: reply.status ?? 200 })
         : new Response(reply.body, { status: reply.status ?? 200, headers: { 'content-type': type } });
@@ -80,12 +58,7 @@ function fakeNet(routes: Routes): { net: Net; calls: string[]; sleeps: number[] 
   return { net, calls, sleeps };
 }
 
-// ---------------------------------------------------------------------------
-// what the site holds when it is right
-// ---------------------------------------------------------------------------
-
 const ROOT = 'https://site.test/software-design-atlas/';
-/** The path the root is served under. */
 const AT = '/software-design-atlas/';
 
 const text = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -170,7 +143,6 @@ const RECORD_SCHEMA_ROUTE = route(`schema/${SCHEMA_BASES.record}.json`);
 const RAG_ROUTE = route('rag/rag.json');
 const DOCS_ROUTE = route('rag/docs.jsonl');
 
-/** The site as a correct deploy of the build leaves it, with `over` changing what a test is about. */
 function liveSite(over: Routes = {}): Routes {
   return {
     [INDEX_ROUTE]: { body: INDEX },
@@ -184,12 +156,7 @@ function liveSite(over: Routes = {}): Routes {
   };
 }
 
-/** A refused or reset connection, as undici reports one. */
 const reset = (): Reply => ({ body: new TypeError('fetch failed', { cause: new Error('read ECONNRESET') }) });
-
-// ---------------------------------------------------------------------------
-// the sandbox
-// ---------------------------------------------------------------------------
 
 let sb: Sandbox;
 beforeEach(() => {
@@ -204,10 +171,8 @@ afterEach(() => {
   sb.cleanup();
 });
 
-/** The arguments of a deploy: the root and the build's fingerprint. */
 const BUILD = ['--url', ROOT, '--index-sha', INDEX_SHA];
 
-/** Run the check against `routes`, with what it asked and how long it paused. */
 async function check(
   routes: Routes,
   argv: readonly string[] = BUILD,
@@ -217,27 +182,18 @@ async function check(
   return { r, calls: site.calls, sleeps: site.sleeps };
 }
 
-/** The findings of a failing run, one string each. */
 const found = (r: Captured): string[] => r.err.trim().split('\n');
 
-/** Give the sandbox and the deployed site this index schema in place of the standard one. */
 function withIndexSchema(schema: JsonSchema): Routes {
   sb.write(`${SCHEMA_DIR}/${SCHEMA_BASES.index}.json`, text(schema));
   return { [INDEX_SCHEMA_ROUTE]: { body: text(schema) } };
 }
 
-/** The seconds of waiting a list of pauses adds up to. */
 const total = (waits: readonly number[]): number => waits.reduce((a, b) => a + b, 0);
 
-/** How long GitHub Pages lets a CDN keep a copy of a file: its `Cache-Control: max-age`, in seconds. */
 const CACHE_LIFETIME = 600;
 
-/** The pauses of the whole wait, in seconds: 5, 10, 20, then 30 while the window of 660 lasts. */
 const FULL_WAIT = [5, 10, 20, ...Array.from({ length: 20 }, () => 30)];
-
-// ---------------------------------------------------------------------------
-// the check
-// ---------------------------------------------------------------------------
 
 describe('site-smoke', () => {
   it('passes when the deployed manifest matches the build and every answer validates', async () => {
@@ -248,7 +204,6 @@ describe('site-smoke', () => {
     );
     expect(r.err).toBe('');
     expect(sleeps).toEqual([]);
-    // The index is asked for by the build's fingerprint; every other address once, and only the first pattern's record.
     expect(calls).toEqual([
       `${ROOT}index.json?build=${INDEX_SHA}`,
       `${ROOT}schema/kb-index-1.json`,
@@ -280,10 +235,8 @@ describe('site-smoke', () => {
         'after 24 tries over 635 s — the host serves another build: this deploy has not reached it, or a later one replaced it',
     ]);
     expect(sleeps).toEqual(FULL_WAIT.map((s) => s * 1000));
-    // The wait fits the window and outlasts the time a CDN may keep the copy it served before the deploy.
     expect(total(sleeps)).toBeLessThanOrEqual(WINDOW_SECONDS * 1000);
     expect(total(sleeps)).toBeGreaterThan(CACHE_LIFETIME * 1000);
-    // A host that is not serving this build is asked nothing else.
     expect(calls).toHaveLength(24);
     expect(calls.every((c) => c.startsWith(`${ROOT}index.json?`))).toBe(true);
   });
@@ -303,7 +256,6 @@ describe('site-smoke', () => {
     expect(found(connection.r)).toEqual([`[site-smoke] FAIL: ${ROOT}index.json could not be fetched: fetch failed (read ECONNRESET)`]);
     expect(connection.sleeps).toHaveLength(FULL_WAIT.length);
 
-    // An error with no cause is reported as its own message.
     const refused = await check(never({ body: new Error('connect ECONNREFUSED') }));
     expect(found(refused.r)).toEqual([`[site-smoke] FAIL: ${ROOT}index.json could not be fetched: connect ECONNREFUSED`]);
 
@@ -344,7 +296,6 @@ describe('site-smoke', () => {
     const noIds = text({ contract: CONTRACTS.index, pages: PAGES.map(({ kind, record }) => ({ kind, record })) });
     const site = { ...liveSite(loose), [INDEX_ROUTE]: { body: noIds } };
 
-    // The record's id is the file name of its route: `circuit-breaker`.
     expectPass((await check(site, ['--url', ROOT])).r);
     const wrong = text({ contract: CONTRACTS.record, id: 'retry', title: 'Retry' });
     const { r } = await check({ ...site, [RECORD_ROUTE]: { body: wrong } }, ['--url', ROOT]);
@@ -377,7 +328,6 @@ describe('site-smoke', () => {
   });
 
   it('counts an index with no pages list as one with no pattern', async () => {
-    // The schema does not require `pages`, so an index without it holds the schema and lists nothing.
     const optional = schemaOf(SCHEMA_BASES.index, { contract: { type: 'string', const: CONTRACTS.index } }, ['contract']);
     const loose = withIndexSchema(optional);
     const bare = text({ contract: CONTRACTS.index });
@@ -396,7 +346,6 @@ describe('site-smoke', () => {
       expect(lines[i]).toBe(`[site-smoke] FAIL: ${ROOT}index.json breaks kb-index-1: /pages/${String(i)}: must have required property 'id' (required)`);
     }
     expect(lines[FINDINGS_SHOWN]).toBe(`[site-smoke] FAIL: ${ROOT}index.json breaks kb-index-1 in 3 more place(s)`);
-    // An index that breaks its schema names no record worth asking for.
     expect(calls.some((c) => c.includes(PATTERN_ROUTE))).toBe(false);
   });
 
@@ -405,7 +354,6 @@ describe('site-smoke', () => {
     expectFail(html.r);
     expect(found(html.r)).toEqual([`[site-smoke] FAIL: ${ROOT}index.json is served as "text/html; charset=utf-8", not application/json`]);
 
-    // No Content-Type at all is the same finding, with nothing between the quotes.
     const bare = await check(liveSite({ [INDEX_ROUTE]: { type: null, body: INDEX } }));
     expect(found(bare.r)).toEqual([`[site-smoke] FAIL: ${ROOT}index.json is served as "", not application/json`]);
   });
@@ -445,7 +393,6 @@ describe('site-smoke', () => {
     const empty = await check(liveSite({ [route('llms.txt')]: { type: 'text/plain; charset=utf-8', body: ' \n' } }));
     expect(found(empty.r)).toEqual([`[site-smoke] FAIL: ${ROOT}llms.txt is empty`]);
 
-    // Markdown is text too; a page and JSON are not what a reader of llms.txt asked for.
     const markdown = await check(liveSite({ [route('llms.txt')]: { type: 'text/markdown', body: '# software-design-atlas\n' } }));
     expectPass(markdown.r);
     const html = await check(liveSite({ [route('llms.txt')]: { type: 'text/html; charset=utf-8', body: '<h1>home</h1>' } }));
@@ -455,7 +402,6 @@ describe('site-smoke', () => {
   });
 
   it('fails a missing path that answers 200', async () => {
-    // A host that falls back to the home page answers 200 to every path it lacks.
     const fallback: Reply = { type: 'text/html; charset=utf-8', body: '<!doctype html><h1>software-design-atlas</h1>' };
     const { r } = await check({ ...liveSite(), '*': fallback });
     expectFail(r);
@@ -477,7 +423,6 @@ describe('site-smoke', () => {
       `[site-smoke] FAIL: ${ROOT}rag/docs.jsonl ${gone}`,
       `[site-smoke] FAIL: ${ROOT}${MISSING_ROUTE} ${gone}`,
     ]);
-    // Only the index is waited for: every try of it, and one try of each of the other six addresses.
     expect(sleeps).toHaveLength(FULL_WAIT.length);
     expect(calls).toHaveLength(FULL_WAIT.length + 1 + 6);
   });
@@ -545,7 +490,6 @@ describe('site-smoke', () => {
 
   it('reads the first row of a whole 200 body when the host ignores Range', async () => {
     expectPass((await check(liveSite({ [DOCS_ROUTE]: { status: 200, type: 'application/x-ndjson', body: DOCS } }))).r);
-    // A whole file of one row with no final newline is still a complete line.
     expectPass((await check(liveSite({ [DOCS_ROUTE]: { status: 200, type: 'text/plain', body: RAG_ROW } }))).r);
   });
 
@@ -557,7 +501,6 @@ describe('site-smoke', () => {
   });
 
   it('skips the fingerprint wait without --index-sha', async () => {
-    // The served index is not the one any build wrote, and nobody said which build to expect.
     const older = text({ contract: CONTRACTS.index, pages: PAGES.slice(0, 2) });
     const ok = await check(liveSite({ [INDEX_ROUTE]: { body: older } }), ['--url', ROOT]);
     expectPass(ok.r);
@@ -565,7 +508,6 @@ describe('site-smoke', () => {
     expect(ok.sleeps).toEqual([]);
     expect(ok.calls.some((c) => c.includes('?'))).toBe(false);
 
-    // One request: a 503 is a finding straight away, not a wait.
     const down: Reply = { status: 503, type: 'text/html', body: 'down' };
     const once = await check(liveSite({ [INDEX_ROUTE]: down }), ['--url', ROOT]);
     expectFail(once.r, `${ROOT}index.json answered HTTP 503, not 200`);
@@ -616,15 +558,10 @@ describe('site-smoke', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// the wait
-// ---------------------------------------------------------------------------
-
 describe('pauses', () => {
   it('backs off 5, 10, 20, then 30 seconds, and stays inside the window', () => {
     expect(pauses(WINDOW_SECONDS)).toEqual(FULL_WAIT);
     expect(total(pauses(WINDOW_SECONDS))).toBeLessThanOrEqual(WINDOW_SECONDS);
-    // The window is what it is because it outlasts one cache lifetime of the file it waits for.
     expect(WINDOW_SECONDS).toBeGreaterThan(CACHE_LIFETIME);
     expect(total(pauses(WINDOW_SECONDS))).toBeGreaterThan(CACHE_LIFETIME);
     expect(BACKOFF_SECONDS).toEqual([5, 10, 20, 30]);
@@ -640,10 +577,6 @@ describe('pauses', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// the real network and clock, against a local server
-// ---------------------------------------------------------------------------
-
 describe('over real HTTP', () => {
   const open: http.Server[] = [];
   afterEach(async () => {
@@ -653,7 +586,6 @@ describe('over real HTTP', () => {
     }
   });
 
-  /** A local host that answers `routes` and a 404 to anything else, with its published root. */
   async function serve(routes: Routes): Promise<string> {
     const server = http.createServer((req, res) => {
       const held = routes[new URL(req.url as string, 'http://local.test').pathname];
@@ -681,7 +613,6 @@ describe('over real HTTP', () => {
 
   it('gives up on a request that is never answered', async () => {
     const server = http.createServer(() => {
-      // Takes the connection and says nothing.
     });
     open.push(server);
     await new Promise<void>((ready) => server.listen(0, '127.0.0.1', () => ready()));

@@ -1,24 +1,3 @@
-/**
- * Hold dependency install scripts to the policy that keeps third-party code
- * from running at install time.
- *
- * `make install` runs `npm ci --ignore-scripts`, so no dependency's
- * preinstall, install or postinstall runs on a laptop or in CI. npm never
- * reads the `allowScripts` key of the root package.json; it is the record of
- * the decision, and this gate is what keeps the record true:
- *
- *   every `npm ci` in the Makefile         →  carries --ignore-scripts
- *   every lockfile package with a script   →  `allowScripts.<name>` is false
- *   `//allowScripts`                        →  a string saying why they stay off
- *   every .npmrc at root, tools/, site/    →  never sets ignore-scripts=false
- *
- * The flag, not an `.npmrc`, is the policy: site/package.json runs its
- * generators from `predev`/`prebuild` lifecycle scripts, which a repo-wide
- * `ignore-scripts=true` would skip without a word.
- *
- * Usage: check-install-policy   (takes no arguments)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -62,7 +41,6 @@ function checkMakefile(ctx: GateContext): void {
   if (seen === 0) ctx.fail(MAKEFILE, 'has no `npm ci` recipe line to hold to --ignore-scripts');
 }
 
-/** Package names in the lockfile that declare an install script. */
 function scriptPackages(lock: Record<string, unknown>): string[] {
   const packages = (lock.packages ?? {}) as Record<string, { hasInstallScript?: boolean }>;
   const names = new Set<string>();

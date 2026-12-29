@@ -1,7 +1,3 @@
-/**
- * The link-reading convention: which targets count and where they resolve.
- */
-
 import fs from 'node:fs';
 
 import { describe, expect, it, vi } from 'vitest';

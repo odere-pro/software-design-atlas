@@ -1,35 +1,9 @@
-/**
- * Hold each theme's tour to the prerequisite edges between the pages it walks
- * (spec: kb.learning.prerequisites; the order a reader meets pages in).
- *
- * `docs/data/learning-paths.json` holds one profile per theme, whose `stages`
- * are the routes its tour walks in order. `docs/data/relations.json` holds the
- * `prerequisite` edges: a record `{ a, verb: "prerequisite", b }` reads "a
- * requires b", the same direction gen-prerequisites writes into `requires`.
- * Read from relations.json rather than the generated prerequisites file, so a
- * stale generated file cannot hide a violation.
- *
- * For every profile and every edge whose two pages are both stages of that
- * profile, the required page must come earlier in the list. Each page that
- * comes before its own prerequisite is one finding at the line of its stage,
- * naming the theme, both pages and their 1-based positions. An edge with a page
- * the structure file does not publish, or with a page one end of which is not a
- * stage, is not judged here: the relations and learning-paths gates own those.
- *
- * The gate never repairs: `--fix` is misuse, exit 2. Fix a finding by moving
- * the prerequisite's stage above the page in learning-paths.json, keeping its
- * note with it.
- *
- * Usage: check-tour-order   (takes no arguments: both files are always read whole)
- */
-
 import { jsonLines, needDataObject, pointer, readDataJson } from '../lib/data-json.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { STRUCTURE, structureRows } from '../lib/page-refs.js';
 import { RELATIONS } from './check-relations.js';
 import { LEARNING_PATHS } from './check-learning-paths.js';
 
-/** The verb whose record `a` requires `b`. */
 export const REQUIRES = 'prerequisite';
 
 type Obj = Record<string, unknown>;
@@ -76,7 +50,6 @@ export const spec: GateSpec = {
         judged += 1;
         if (need > at) found.push({ a, b, at, need });
       }
-      // Stage order, then the prerequisite's, so two runs print alike.
       for (const f of found.sort((x, y) => x.at - y.at || x.need - y.need)) {
         ctx.fail(
           LEARNING_PATHS,

@@ -1,49 +1,3 @@
-/**
- * Hold the command claims in the markdown to the tree (spec:
- * kb.harness.truth-sweep, claim-gate).
- *
- * A passing page can still name a `make` target that was renamed, a gate that
- * was retired or a script that moved. Each is a claim, and a reader who runs
- * it gets an error at best. The claims rule asks the change that moves a thing
- * to fix every claim naming it; this gate is the floor under that rule for the
- * one kind of claim a machine can judge without running anything: a command in
- * a shell-labelled fence.
- *
- *   read      every line of a fence labelled bash, sh, shell, zsh, console
- *             or shell-session, in the top-level markdown files, the pages
- *             under docs/ and the harness files (every AGENTS.md, TODO.md and
- *             CLAUDE.md, and all markdown under .claude/). A leading `$ ` prompt is dropped; in a
- *             console or shell-session fence only a prompted line is a
- *             command, the rest is output. A command prefix — an assignment,
- *             env, sudo, time, nohup, nice, exec, command, xargs, with their
- *             options — is read past, so the program it runs is judged.
- *   judged    `make <target>…`: each target is a rule in the Makefile, and a
- *             flag's value (`-j 4`, `-o file`) is not a target;
- *             `make gate G=<stem>`: the stem is a gate or generator under
- *             tools/src/gates or tools/src/gen; a program path, run by node,
- *             tsx, bash, sh, zsh or python or written as the command itself:
- *             on disk.
- *   skipped   a stamped file, a marked block, an unlabelled
- *             fence, an inline code span, a heredoc body, a line inside a quote
- *             left open by an earlier line, a word holding a placeholder
- *             (`<name>`, `…`, `*`, `$VAR`), everything after a `cd` on the same
- *             line, and a line whose comment says `claim-ok`. After the first
- *             word that is not a target — an assignment, a placeholder — no
- *             word of that `make` call is read as a target.
- *
- * A file is stamped when a line of its own, outside a fence, is a whole-file
- * stamp; the whole file is searched, so a stamp below frontmatter counts, and
- * a page quoting the stamp in prose or a sample is still read. A marked block
- * runs from a start marker on a line of its own to its end marker on a line
- * of its own; a start with no end is a finding, since everything after it
- * would otherwise go unread.
- *
- * What it cannot judge — a flag's meaning, a sentence in prose, a count — is
- * the claims rule's and review's (.claude/rules/claims.md).
- *
- * Usage: check-claims   (takes no arguments: a claim breaks when its target moves, anywhere)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -52,16 +6,11 @@ import { gitFiles } from '../lib/exec.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { isStamped } from '../lib/generated.js';
 
-/** Fence labels whose lines are shell commands. */
 export const SHELL_LABELS = new Set(['bash', 'sh', 'shell', 'zsh', 'console', 'shell-session']);
-/** Labels whose fences mix commands and output: only a `$ ` line is a command. */
 const PROMPTED = new Set(['console', 'shell-session']);
-/** The comment that silences one line. */
 export const OPT_OUT = 'claim-ok';
-/** Where `make gate G=<stem>` looks, in the Makefile's own order. */
 export const GATE_DIRS = ['tools/src/gates', 'tools/src/gen'];
 
-/** Is this repo-relative file one whose command claims this gate reads? */
 export function isClaimFile(file: string): boolean {
   if (!file.endsWith('.md')) return false;
   return (
@@ -72,14 +21,8 @@ export function isClaimFile(file: string): boolean {
   );
 }
 
-/**
- * A file stamped whole by a generator: its claims are fixed through its
- * source. One reading of "stamped" for every tool (lib/generated.ts), so the
- * structure gate and this one never disagree about which files are output.
- */
 export { isStamped };
 
-/** Every target the Makefile defines, from its rule lines. */
 export function makeTargets(makefile: string): Set<string> {
   const out = new Set<string>();
   for (const line of makefile.split('\n')) {
@@ -94,9 +37,7 @@ export function makeTargets(makefile: string): Set<string> {
 }
 
 export interface CommandLine {
-  /** 1-based line in the file, the first line of a continued command. */
   readonly line: number;
-  /** The command text: prompt dropped, continuations joined. */
   readonly text: string;
 }
 
@@ -106,15 +47,9 @@ const markEnd = (name: string): RegExp => new RegExp(`^\\s*<!--\\s*${name}:end\\
 
 export interface Scanned {
   readonly commands: CommandLine[];
-  /** A start marker whose end never comes, by its line and name. */
   readonly unclosed: { readonly line: number; readonly name: string } | null;
 }
 
-/**
- * Whether a quote is left open at the end of `text`, given the one open at its
- * start. Single quotes take everything literally; inside double quotes a
- * backslash escapes the next character.
- */
 export function openQuote(text: string, start: "'" | '"' | null = null): "'" | '"' | null {
   let q = start;
   for (let i = 0; i < text.length; i += 1) {
@@ -135,12 +70,10 @@ export function openQuote(text: string, start: "'" | '"' | null = null): "'" | '
   return q;
 }
 
-/** The command lines of every shell-labelled fence outside a marked block. */
 export function commandLines(text: string): CommandLine[] {
   return scanFile(text).commands;
 }
 
-/** The command lines, and a marked block left open to the end of the file. */
 export function scanFile(text: string): Scanned {
   const out: CommandLine[] = [];
   const lines = text.split('\n');
@@ -203,7 +136,6 @@ interface Word {
   readonly quoted: boolean;
 }
 
-/** One line split into simple commands, each a list of words; separators are unquoted. */
 export function simpleCommands(text: string): Word[][] {
   const out: Word[][] = [];
   let words: Word[] = [];
@@ -265,16 +197,11 @@ function findDoubleEnd(text: string, from: number): number {
   return -1;
 }
 
-/** A word that stands for something: `<name>`, `…`, a glob, a variable, a brace list. */
 export function isPlaceholder(word: string): boolean {
   return /[<>…*?$~{}[\]]|\.\.\./.test(word);
 }
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
-/**
- * Words that run the command after them, each with the options that take the
- * next word as their value; the program after them is what a claim names.
- */
 const PREFIXES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['env', new Set(['-u', '-C', '-S'])],
   ['sudo', new Set(['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '-T'])],
@@ -285,34 +212,23 @@ const PREFIXES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['command', new Set<string>()],
   ['xargs', new Set(['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'])],
 ]);
-/** make flags whose value is the next word; `-j` and `-l` take one only when it is a number. */
 const MAKE_VALUED = new Set(['-o', '--old-file', '--assume-old', '-W', '--what-if', '--new-file', '--assume-new', '-I', '--include-dir']);
 const MAKE_NUMERIC = new Set(['-j', '--jobs', '-l', '--load-average', '--max-load']);
-/** Runners whose first non-flag argument is the program they run. */
 const RUNNERS = new Set(['node', 'tsx', 'node_modules/.bin/tsx', 'bash', 'sh', 'zsh', 'python', 'python3']);
-/** Flags after which a runner has no program file: the code is inline. */
 const INLINE = new Set(['-e', '-p', '-c', '--eval', '--print']);
-/** Runner flags that take the next word as their value. */
 const VALUED = new Set(['-r', '--require', '--import', '--loader', '--env-file', '-o']);
 const PATH_WORD = /^(?:\.\/)?[\w.-]+(?:\/[\w.-]+)+$/;
 
 export interface Claim {
-  /** The simple command, as written. */
   readonly command: string;
-  /** What the tree lacks, or null when the claim holds. */
   readonly lacks: string | null;
 }
 
-/**
- * The claims one command line makes, judged against the tree at `root`.
- * `targets` is the Makefile's target set, or null when there is no Makefile.
- */
 export function judge(root: string, text: string, targets: Set<string> | null): Claim[] {
   const out: Claim[] = [];
   const exists = (p: string): boolean => fs.existsSync(path.join(root, p.replace(/^\.\//, '')));
   for (let words of simpleCommands(text)) {
     const command = words.map((w) => (w.quoted ? `"${w.text}"` : w.text)).join(' ');
-    // A command prefix and its options, or an assignment, until the program.
     for (;;) {
       const first = words[0];
       if (first === undefined) break;
@@ -328,7 +244,6 @@ export function judge(root: string, text: string, targets: Set<string> | null): 
     }
     const head = words[0];
     if (head === undefined) continue;
-    // After a `cd`, every relative path and Makefile on the line is somewhere else.
     if (head.text === 'cd' || head.text === 'pushd') return out;
 
     if (head.text === 'make') {

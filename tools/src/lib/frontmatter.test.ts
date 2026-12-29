@@ -1,10 +1,3 @@
-/**
- * The frontmatter door has two halves that must agree byte for byte: the one
- * parser (scripts/fm-json.sh over scripts/lib-frontmatter.sh) and the one
- * printer. Every assertion below runs the real shell script, so a regression in
- * either half — or a TypeScript shortcut around the script — turns this red.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -145,12 +138,6 @@ describe('frontmatter — one file', () => {
   });
 
   it('names the bare exit code when the parser fails without a word on stderr', () => {
-    // `set -e -o pipefail` can carry a nonzero status out of the script from a
-    // pipeline stage that never wrote to stderr — a crashed `awk` (killed, not
-    // erroring in its own words) is the honest way to reach that, not a stub.
-    // `run` inherits `process.env` when it is given no `env` of its own, so
-    // shadowing `awk` on `PATH` for the one call reaches the same spawn this
-    // module makes, no code path bypassed.
     const f = write('page.md', PAGE);
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-fm-bin-'));
     fs.writeFileSync(path.join(bin, 'awk'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });

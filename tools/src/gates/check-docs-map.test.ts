@@ -1,12 +1,6 @@
-/**
- * The map and the page tree reach each other both ways (spec:
- * kb.content.docs-map): every page is one link from docs/README.md or two
- * through a hub it links, and every `.md` link on the map and its hubs lands.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { MAP_PAGE, mappedTree, mapText as mapPage, PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, structureJson } from '../lib/fixtures.js';
+import { MAP_PAGE, mappedTree, mapText as mapPage, PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, REAL_TREE_TIMEOUT, structureJson } from '../lib/fixtures.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { spec as frontmatterGate } from './check-doc-frontmatter.js';
 import { CONTEXT, isHub, MAP, markdownLinksOf, spec } from './check-docs-map.js';
@@ -18,22 +12,17 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The real tree is 380-odd pages: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
 
 const PAGE_A = 'docs/reference/a.md';
 const HUB = 'docs/guides/README.md';
 const PAGE_B = 'docs/guides/b.md';
 const PAGE_C = 'docs/reference/c.md';
 
-/** A map whose rows link `targets`, several to a cell. */
 const mapText = (...cells: string[]): string =>
   ['# Docs map', '', 'Every page, one link away.', '', '| Pages | Read it when |', '| --- | --- |', ...cells.map((c) => `| ${c} | you need it |`), ''].join('\n');
 
-/** The findings a run printed. */
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[docs-map] FAIL'));
 
-/** docs-map-O1's tree: the map links A and a hub, the hub links B; the layer and C are linked nowhere. */
 function scenarioTree(): void {
   sb.write(MAP, mapText('[A](reference/a.md)', '[Guides](guides/README.md)'));
   sb.write(HUB, '# Guides\n\n- [B](b.md)\n');
@@ -67,20 +56,9 @@ it('docs-map-O1: C is the one finding; deleting A, then B, gives one finding eac
   for (const r of [unlinked, noA, noB]) for (const f of CONTEXT) expect(r.err).not.toContain(f);
 });
 
-/**
- * content-O1 and content-O2 hold the unit's three gates to one tree, so they
- * live with the last of the three to be built. The published page is the
- * fixture tree's fourth structure row.
- */
 describe('the page contract (kb.content)', () => {
   const NEW = 'docs/reference/new.md';
 
-  /**
-   * content-O1's page. This KB's block has seven required keys (`status`
-   * too), so with `owner` gone the block closes on line 8 and the body starts
-   * on line 9: the H4 opens the body there, and the H1 and its intro follow,
-   * so each of the three gates has exactly one thing to find.
-   */
   const BROKEN = [
     '---',
     'title: New',
@@ -104,7 +82,6 @@ describe('the page contract (kb.content)', () => {
   const REPAIRED = BROKEN.replace('status: stable\n', 'status: stable\nowner: Tests\n').replace('#### Too deep\n\n', '');
 
   const EXERCISE = 'docs/exercises/caching/warm-up.md';
-  /** An exercise, in its own regime: no intro before its first H2, which the shape gate would fail on a page it measured. */
   const EXERCISE_TEXT = ['---', 'description: Warm a cache before the traffic arrives.', 'area: caching', 'type: exercise', 'level: [beginner]', 'tags: [caching, latency, testing]', '---', '', '# Warm up', '', '## Try it', '', 'Fill the cache, then send the load.', ''].join('\n');
 
   const LINKS = { Alpha: 'patterns/caching/alpha.md', Tour: 'themes/tour.md', Guide: 'reference/guide.md' };
@@ -149,7 +126,6 @@ describe('the page contract (kb.content)', () => {
     expectPass(shape);
     expect(shape.out).toBe('[docs-style] OK — 4 page(s) keep the shape of docs/reference/page-rules.md');
     expect(shape.err).toBe('');
-    // Named, the exercise is still not the shape gate's to measure.
     const named = await sb.run(shapeGate, [EXERCISE]);
     expectPass(named);
     expect(named.err).toBe('');
@@ -159,7 +135,6 @@ describe('the page contract (kb.content)', () => {
     expect(map.out).toBe(`[docs-map] OK — ${MAP} reaches 5 page(s) through 0 hub(s), and every link on it leads somewhere`);
     expect(map.err).toBe('');
 
-    // The map gate still wants the exercise's link: an exercise is a page to find.
     sb.write(MAP_PAGE, mapPage({ ...LINKS, New: 'reference/new.md' }));
     expect(findings((await sb.run(spec)).err)).toEqual([`[docs-map] FAIL ${EXERCISE}: no link from ${MAP}, directly or from a hub it links — an unlisted page is a page nobody finds`]);
   });

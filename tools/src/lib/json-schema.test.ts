@@ -1,12 +1,3 @@
-/**
- * The JSON Schema door (tools/src/lib/json-schema.ts). What it defends: a
- * schema is compiled in strict mode, so a typo in a keyword fails loudly
- * rather than validating nothing; a violation comes back as one named line;
- * the closed copy the repo's own gates check is a faithful copy that leaves
- * the published schema alone; and no other module imports the validator, so it
- * stays replaceable in one place.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +20,6 @@ import { makeSandbox, REPO_ROOT, type Sandbox } from './sandbox.js';
 const ROOT = 'https://schemas.test/';
 const id = (name: string): string => `${ROOT}${name}.json`;
 
-/** What `fn` throws, so a test can look at the error itself. */
 function thrown(fn: () => unknown): unknown {
   try {
     fn();
@@ -39,7 +29,6 @@ function thrown(fn: () => unknown): unknown {
   throw new Error('expected the call to throw');
 }
 
-/** Freeze a value and everything under it, so any write to it throws. */
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     for (const child of Object.values(value)) deepFreeze(child);
@@ -48,7 +37,6 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** A value's findings as the lines a gate prints. */
 function lines(findings: readonly SchemaFinding[]): string[] {
   return findings.map(formatFinding);
 }
@@ -306,8 +294,6 @@ describe('schemaSet', () => {
     };
     const value = { a: 1, b: 2, list: ['x', 1, 2], q: 1, p: 2 };
     const first = lines(schemaSet([schema], { closed: true }).validate(id('order'), value));
-    // ajv checks `required`, then the extra members in the value's own order,
-    // then the listed members in the order the schema lists them, items by index.
     expect(first).toEqual([
       "/: must have required property 'z' (required)",
       '/: must NOT have additional property "q" (additionalProperties)',
@@ -620,11 +606,9 @@ describe('readSchemaDir', () => {
 });
 
 describe('the only module that imports ajv', () => {
-  /** An import of `ajv` or anything under it, as `from`, `import(`, `import '…'` or `require(` writes it. */
   const IMPORT_AJV = /\b(?:from|import|require)\s*\(?\s*['"]ajv\b/;
   const SELF = 'tools/src/lib/json-schema.test.ts';
 
-  /** Every `.ts` file under a repo folder, repo-relative and sorted. */
   function sources(folder: string): string[] {
     return fs
       .readdirSync(path.join(REPO_ROOT, folder), { recursive: true, encoding: 'utf8' })
@@ -663,7 +647,6 @@ describe('the only module that imports ajv', () => {
 });
 
 describe('foreignCheck', () => {
-  /** A schema strict mode refuses: an unknown format, and keywords outside ALLOWED_KEYWORDS. */
   const loose = {
     $schema: DIALECT,
     type: 'object',

@@ -1,9 +1,3 @@
-/**
- * The type-check wrapper: tsc's diagnostics, read back into the contract's
- * shapes. The compiler is the real one; the project it compiles is a fixture,
- * except in the last case, which compiles a copy of the real workspace.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -69,11 +63,6 @@ describe('the gate', () => {
   });
 
   it('says so when tsc exits without a diagnostic it can parse', async () => {
-    // tsc's own `#!/usr/bin/env node` shebang is what actually runs it, so a
-    // `node` shadowed ahead of the real one on PATH stands in for a compiler
-    // that crashed before writing a single formatted diagnostic — `run`
-    // inherits `process.env` when given no `env` of its own, so the shim
-    // reaches the same spawn this gate makes, no code path bypassed.
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-tsc-bin-'));
     fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho "internal error: something exploded" >&2\nexit 9\n', {
       mode: 0o755,
@@ -120,8 +109,6 @@ describe('parseDiagnostics', () => {
 
 describe('the real tree', () => {
   it('compiles a copy of the real workspace, counting its files by its own rule', async () => {
-    // testing-C4: the project's own files are recounted here from what its
-    // tsconfig includes — every `.ts` under src and e2e, plus vitest.config.ts.
     const walk = (dir: string): string[] =>
       fs.readdirSync(path.join(REPO_ROOT, dir), { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],

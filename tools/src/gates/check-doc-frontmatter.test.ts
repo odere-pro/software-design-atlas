@@ -1,15 +1,8 @@
-/**
- * Every page under docs/ opens with the block its regime asks for (spec:
- * kb.content.frontmatter). The title rule is why the gate exists: `title:` is
- * what the site shows and the `# H1` what GitHub shows, so a page whose two
- * names disagree is cited by the wrong one.
- */
-
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { PAGE_ALPHA, PAGE_GUIDE, pagesTree, pageText } from '../lib/fixtures.js';
+import { PAGE_ALPHA, PAGE_GUIDE, pagesTree, pageText, REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 import { STATUSES } from '../lib/page-block.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { areaIds, descriptionColonUnquoted, doubledKeys, MARKER, owner, regimeOf, spec, whyOutside, withKeys } from './check-doc-frontmatter.js';
@@ -21,16 +14,11 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The real tree is 380-odd pages: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
 
-/** The findings a run printed, one per line. */
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[frontmatter] FAIL'));
 
-/** What a finding adds when the page declares a key twice. */
 const TWICE = "this repo's reader keeps the first, a YAML reader the last or none; keep one";
 
-/** An exercise page in the regime's shape; `edit` replaces or drops lines. */
 function exercise(file: string, lines: readonly string[] = ['description: Try it.', 'area: caching', 'type: exercise', 'level: [beginner]', 'tags: [caching, latency, testing]']): void {
   sb.write(file, ['---', ...lines, '---', '', '# Try it', '', 'Body.', ''].join('\n'));
 }
@@ -51,8 +39,6 @@ it('frontmatter-O1: A lacks owner, B has two names, C writes its tags as a block
 });
 
 it('maturity-O1 (the gate half): one page with its status deleted, one with a value outside the list — two findings naming status; --fix writes only the placeholder, never a value, and still exits 1', async () => {
-  // The hub chip, the head meta, the manifest, the payload and the badge need a built
-  // site: that half is 'maturity-O1 (the built-site half)' in tools/src/site/site-sandbox.test.ts.
   const clean = sb.read(PAGE_ALPHA);
   sb.write(PAGE_ALPHA, clean.replace('status: stable\n', ''));
   sb.write(PAGE_GUIDE, pageText({ title: 'Guide', area: 'reference', status: 'finished' }));
@@ -73,7 +59,6 @@ it('maturity-O1 (the gate half): one page with its status deleted, one with a va
   const placeholder = `[frontmatter] FAIL ${PAGE_ALPHA}: status is ${MARKER} — only you can answer it`;
   expect(r.err.split('\n')).toEqual([`[frontmatter] FIXED ${PAGE_ALPHA}: added status: ${MARKER} — answer it`, placeholder, outside]);
 
-  // The placeholder stays a finding on a run without --fix, and --fix never touches it again.
   r = await sb.run(spec);
   expectFail(r);
   expect(findings(r.err)).toEqual([placeholder, outside]);
@@ -120,7 +105,6 @@ describe('the page block', () => {
   });
 
   it('holds every page, published or not, to a description of one plain line of 160 characters at most', async () => {
-    // The trap inbox and the docs map are no rows of the structure file, so docs-style never measures them.
     sb.write('docs/inbox.md', pageText({ title: 'Inbox', area: 'reference', description: 'x'.repeat(161) }));
     sb.write('docs/README.md', pageText({ title: 'Docs map', area: 'reference', description: '>' }).replace('description: >\n', 'description: >\n  folded over\n  two lines\n'));
     sb.write(PAGE_GUIDE, pageText({ title: 'Guide', area: 'reference', description: `"${'—'.repeat(160)}"` }));
@@ -157,7 +141,6 @@ describe('the page block', () => {
   });
 
   it('names a key declared twice once, at its first line, and neither judges nor repairs it', async () => {
-    // The parser reads the first line of each: an empty tags list and a status outside the list.
     const twice = pageText({ title: 'Guide', area: 'reference', owner: null, tags: '[]', status: 'bogus', extra: ['tags: [testing]', 'status: stable'] });
     sb.write(PAGE_GUIDE, twice);
     let r = await sb.run(spec);
@@ -168,7 +151,6 @@ describe('the page block', () => {
       `[frontmatter] FAIL ${PAGE_GUIDE}:6: declares status 2 times, at lines 6 and 8 — ${TWICE}`,
     ]);
 
-    // --fix adds the owner above them and leaves both pairs as written; the lines named are the page's as it now stands.
     r = await sb.run(spec, ['--fix']);
     expectFail(r);
     expect(sb.read(PAGE_GUIDE)).toBe(twice.replace('area: reference\n', 'area: reference\nowner: kb tests\n'));
@@ -333,7 +315,6 @@ describe('arguments', () => {
 
   it('does not read a committed page deleted or moved from disk and not yet staged, and still reports every other finding', async () => {
     sb.commit('pages');
-    // The converter removes a page whose site page is gone; the deletion is not staged yet.
     sb.rm(PAGE_GUIDE);
     let r = await sb.run(spec);
     expectPass(r);
@@ -432,7 +413,6 @@ describe('the helpers', () => {
 
   it('finds a key declared twice inside the block only, bounded as the parser bounds it', () => {
     expect(doubledKeys('---\nstatus: a\ntitle: T\nstatus: b\nstatus: c\n---\nstatus: d\n')).toEqual([{ key: 'status', lines: [2, 4, 5] }]);
-    // Unclosed and CRLF; an indented line and a YAML comment are no fields.
     expect(doubledKeys('---\r\ntitle: A\r\n  title: nested\r\n# title: comment\r\ntags: [a]\r\ntitle: B\r\n')).toEqual([{ key: 'title', lines: [2, 6] }]);
     expect(doubledKeys('---\ntitle: T\ntags: [a]\n---\n')).toEqual([]);
     expect(doubledKeys('# no block\ntitle: A\ntitle: B\n')).toEqual([]);

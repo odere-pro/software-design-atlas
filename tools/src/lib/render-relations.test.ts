@@ -1,8 +1,3 @@
-/**
- * The relationships block: one record per edge read from both ends, groups in
- * a fixed order, and a block that parses back as the dialect says.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parseKb, plainText } from './kb-attrs.js';

@@ -1,10 +1,3 @@
-/**
- * The glob matcher behind `make validate-changed` and every allowlist entry.
- * Two directions of wrong: too loose, and an allowlist excuses a path it was
- * never written for; too tight, and a narrowed run skips the gate holding the
- * finding.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { globToRegExp, matches } from './glob.js';
@@ -18,9 +11,6 @@ describe('globToRegExp', () => {
   });
 
   it('lets `**/` span zero segments as well as many', () => {
-    // The zero case is the one that bites: `docs/**/*.md` has to match
-    // `docs/README.md`, or the registry needs two globs for every doc gate and
-    // one of them will be forgotten.
     expect(hit('docs/**/*.md', 'docs/README.md')).toBe(true);
     expect(hit('docs/**/*.md', 'docs/reference/triage.md')).toBe(true);
     expect(hit('**/*.json', 'x.json')).toBe(true);
@@ -45,8 +35,6 @@ describe('globToRegExp', () => {
   });
 
   it('matches the whole path, never a fragment of it', () => {
-    // exceptions-C6: an entry written for one file must not excuse another
-    // that merely contains its name.
     expect(hit('tools/src/lib/sandbox.ts', 'tools/src/lib/sandbox.ts.bak')).toBe(false);
     expect(hit('sandbox.ts', 'tools/src/lib/sandbox.ts')).toBe(false);
   });

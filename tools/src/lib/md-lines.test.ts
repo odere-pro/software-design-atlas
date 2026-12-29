@@ -1,9 +1,3 @@
-/**
- * The one code reading and the one H1 rule every page gate shares
- * (page-shape-C2, C3; frontmatter-C9, C10), and the one blanking of what a
- * link reader skips (link-integrity-C1).
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { blankFrontmatter, blankInline, firstH1, hasFrontmatter, indentOf, keyLine, linkableText, mdLines, outsideCode } from './md-lines.js';

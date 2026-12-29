@@ -1,8 +1,3 @@
-/**
- * The tour and fluency blocks: one membership stored once, rendered on both
- * pages, with the ids today's pages carry.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { deriveElements, parseKb } from './kb-attrs.js';
@@ -124,7 +119,6 @@ describe('the Runs as line', () => {
 describe('renderFluency', () => {
   it('lists every theme touring the page, in the order of its notes, with its id', () => {
     expect(themesOf(CB, LP).map((p) => p.id)).toEqual(['resilience', 'observability']);
-    // The page's own order wins over profile order; a touring theme with no note goes last.
     const flipped: LearningPaths = { ...LP, notes: { ...LP.notes, [CB]: { observability: LP.notes[CB]!['observability']! } } };
     expect(themesOf(CB, flipped).map((p) => p.id)).toEqual(['observability', 'resilience']);
     expect(renderFluency(CB, LP, ctx)).toEqual([

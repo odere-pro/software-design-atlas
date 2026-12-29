@@ -1,10 +1,3 @@
-/**
- * Where a page sits: its kind from the folder of its markdown, its band and
- * group from the area that lists it, and the chain of areas above that one,
- * outermost first. Placement must hold on a structure the gate would refuse,
- * since a reader of one page is never to be stopped by another's row.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { placeOf, type PlaceKind, type PlaceStructure } from './kb-place.js';
@@ -59,7 +52,6 @@ describe('placeOf', () => {
   it('is its band and its group, for any other kind, whichever area lists it', () => {
     const hazard = placeOf(STRUCTURE, KINDS, { area: 'hazards', source: 'docs/hazards/storm.md' });
     expect(hazard).toMatchObject({ kind: 'hazard', band: 'hazard', group: 'hazard', area: 'hazards' });
-    // A theme filed in a designs tier is a theme: the kind is the folder, not the area.
     expect(placeOf(STRUCTURE, KINDS, { area: 'designs-mid', source: 'docs/themes/loop.md' })).toEqual({
       kind: 'theme',
       band: 'theme',
@@ -79,7 +71,6 @@ describe('placeOf', () => {
   it('places nothing that is not under a kind’s folder in docs/', () => {
     expect(placeOf(STRUCTURE, KINDS, { area: 'patterns', source: 'docs/reference/notes.md' })).toBeNull();
     expect(placeOf(STRUCTURE, KINDS, { area: 'patterns', source: 'docs/index.md' })).toBeNull();
-    // The folder name alone is not enough: the markdown must sit under docs/.
     expect(placeOf(STRUCTURE, KINDS, { area: 'patterns', source: 'other/patterns/x.md' })).toBeNull();
   });
 

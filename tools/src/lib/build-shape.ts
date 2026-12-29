@@ -1,59 +1,28 @@
-/**
- * The shape of a design page's build block (KB-019 of
- * docs/reference/page-rules.md), held in one place for the readers that judge
- * it: the kb-shape gate and `kb.mjs validate`. Pure: it reads mdast nodes and
- * returns problems; it reads no file and knows no allowlist.
- *
- * The block is optional on a design, which the content model decides. Where a
- * page carries it, it holds three groups in this order and nothing else:
- *
- *   stack    `polarity=stack`, 3 to 10 items: each component as the board
- *            names it, the service it runs on and an open alternative
- *   cost     `polarity=cost`, 2 to 5 items: the monthly total first, then its
- *            drivers
- *   upkeep   `polarity=upkeep`, 3 to 5 items: who builds it, who runs it, what
- *            they watch and what pages them
- *
- * Each group is one bulleted list of `- **Lead** — note` items, each at most 60
- * words with the lead counted and nothing nested under it, and the block runs
- * at most 300 words. The first cost item dates its prices (`as of yyyy-mm`) in
- * its note, or is the in-process form whose lead is `Nothing to run`, for a
- * design that runs inside its caller and has no servers to price.
- */
-
 import type { List, ListItem } from 'mdast';
 
 import { leadItemProblems, type ShapeProblem } from './examples-shape.js';
 import { wordCount } from './explain-shape.js';
 import { plainText, readKb, type Nodes } from './kb-attrs.js';
 
-/** The groups, in the order the block holds them, each with its item bounds. */
 export const BUILD_GROUPS = [
   { polarity: 'stack', min: 3, max: 10 },
   { polarity: 'cost', min: 2, max: 5 },
   { polarity: 'upkeep', min: 3, max: 5 },
 ] as const;
-/** An item's word bound, its lead counted. */
 export const BUILD_ITEM_WORDS_MAX = 60;
-/** The whole block's word bound, every item counted. */
 export const BUILD_WORDS_MAX = 300;
-/** The lead of the first cost item of a design with no servers to price. */
 export const NOTHING_TO_RUN = 'Nothing to run';
-/** The date the first cost item's prices carry. */
 const AS_OF = /\bas of \d{4}-(0[1-9]|1[0-2])\b/;
 
-/** The spaced dash between an item's lead and its note. */
 const DASH = ' — ';
 
 const lineOf = (n: Nodes): { line?: number } => (n.position === undefined ? {} : { line: n.position.start.line });
 
-/** An item's words, the lead counted and the dash not: the count `leadItemProblems` bounds. */
 export function itemWords(item: ListItem): number {
   const head = item.children[0];
   return head?.type === 'paragraph' ? wordCount(plainText(head).replace(DASH, ' ')) : 0;
 }
 
-/** An item's bold lead and the note after its dash, as plain text; empty strings when the item is not in that form. */
 export function leadAndNote(item: ListItem): { lead: string; note: string } {
   const head = item.children[0];
   if (head?.type !== 'paragraph' || head.children[0]?.type !== 'strong') return { lead: '', note: '' };
@@ -62,11 +31,6 @@ export function leadAndNote(item: ListItem): { lead: string; note: string } {
   return { lead: lead.trim(), note: rest.startsWith(DASH) ? rest.slice(DASH.length).trim() : '' };
 }
 
-/**
- * Every way the nodes under a build heading break KB-019. `nodes` are the
- * block's nodes after its `##` heading; the meta lines (html nodes) are
- * skipped.
- */
 export function buildProblems(nodes: readonly Nodes[]): ShapeProblem[] {
   const out: ShapeProblem[] = [];
   const content = nodes.filter((n) => n.type !== 'html');
@@ -115,7 +79,6 @@ export function buildProblems(nodes: readonly Nodes[]): ShapeProblem[] {
     }
   }
   if (words > BUILD_WORDS_MAX) {
-    // Words come only from content, so the block holds a first node to point at.
     out.push({ message: `the build block is ${String(words)} words — at most ${String(BUILD_WORDS_MAX)}`, ...lineOf(content[0] as Nodes) });
   }
   return out;

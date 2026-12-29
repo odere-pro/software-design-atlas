@@ -1,50 +1,3 @@
-/**
- * Hold `docs/data/relations.json` to the typed graph it is (a KB extension of
- * spec kb.data: the one source for every edge between two pages).
- *
- * The file holds one record per EDGE, not per side: a verb written on one page
- * and its inverse on the other are one record,
- *
- *   { a, verb, b, note_a, note_b, group_a?, group_b?, maps_a?, maps_b?, maps_label_a?, maps_label_b? }
- *
- * so the two-sided rule the HTML build enforced — every edge declared on both
- * pages, the same way round — is structural here: a record cannot say one side
- * without the other. What is left to hold, each a finding at the record's line:
- *
- *   closed      a record has exactly the keys above; `verb` is one of the
- *               closed verbs `content-model.json` lists (relations.verbs), and
- *               it is the pair's first verb there, so `x has-variant y` is
- *               always written `y variant-of x` and an edge has one spelling
- *   both sides  `note_a` and `note_b` are both present (`""` for a side with
- *               no note); a missing one is the one-way edge of the HTML era
- *   resolved    `a` and `b` are published pages — rows of site-structure.json
- *               — and differ
- *   one edge    one pair of pages carries a verb family (a verb and its
- *               inverse) once: the same edge twice is a duplicate, and
- *               `x variant-of y` beside `y variant-of x` a contradiction.
- *               Different families on one pair (`combines-with` and
- *               `often-confused-with`) are two true things and stay.
- *   groups      a `group_*` heading is present only when it is not the side's
- *               verb label, and `group_order` pins, for a published page, only
- *               groups that page's sides sit under, each once
- *   exposed     `exposed-to` runs from a pattern or a design to a hazard, so
- *               its written side sits on a page under docs/patterns/ or
- *               docs/designs/ and its other side under docs/hazards/
- *   maps        a `maps_*` sits only on a side that reads `implements`, and
- *               names a table row of that side's own page — its `mapping`
- *               (capability) or `matrix` (comparison) block
- *   pinned      a `maps_*` carries its `maps_label_*`, the plain text of the
- *               row's first cell, and that row still reads it: row ids are
- *               positional, so a row inserted above a pin moves it onto
- *               another row, and the label is what notices. The finding names
- *               the row the label sits on now. A label with no map is a finding.
- *
- * The verbs and the pages come from the two other data files, so a missing or
- * unreadable one is a finding against it, never a crash or a silent pass.
- *
- * Usage: check-relations   (takes no arguments: the file is always read whole)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -58,13 +11,10 @@ export const RELATIONS = 'docs/data/relations.json';
 export const CONTENT_MODEL = 'docs/data/content-model.json';
 export const STRUCTURE = 'docs/data/site-structure.json';
 
-/** The keys of the file itself, and of one record. */
 export const FILE_KEYS = ['version', 'updated', 'note', 'relations', 'group_order'];
 export const RECORD_KEYS = ['a', 'verb', 'b', 'note_a', 'note_b', 'group_a', 'group_b', 'maps_a', 'maps_b', 'maps_label_a', 'maps_label_b'];
-/** The verb a side must read for it to map to a table row. */
 export const MAPS_VERB = 'implements';
 
-/** The verb that says a page is exposed to a hazard, and the folders of the pages it may join. */
 export const EXPOSED_VERB = 'exposed-to';
 export const EXPOSED_FROM: readonly string[] = ['docs/patterns/', 'docs/designs/'];
 export const EXPOSED_TO: readonly string[] = ['docs/hazards/'];
@@ -75,7 +25,6 @@ export interface Verb {
   readonly inverse: string;
 }
 
-/** The closed verbs by id, and which one of each pair is the one written. */
 export interface VerbTable {
   readonly byId: ReadonlyMap<string, Verb>;
   readonly written: ReadonlySet<string>;
@@ -85,11 +34,6 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/**
- * The verb table `content-model.json` carries, or the reason it cannot be
- * used. A pair is written by the verb listed first; a symmetric verb is its
- * own inverse, so it is always the one written.
- */
 export function verbTable(model: unknown): VerbTable | string {
   const verbs = isObj(model) && isObj(model['relations']) ? model['relations']['verbs'] : undefined;
   if (!Array.isArray(verbs) || verbs.length === 0) return 'has no relations.verbs list';
@@ -112,7 +56,6 @@ export function verbTable(model: unknown): VerbTable | string {
   return { byId, written };
 }
 
-/** Every published page's source, by slug: the rows of the structure file. */
 export function publishedPages(structure: unknown): Map<string, string> | null {
   const areas = isObj(structure) ? structure['areas'] : undefined;
   if (!Array.isArray(areas)) return null;
@@ -126,7 +69,6 @@ export function publishedPages(structure: unknown): Map<string, string> | null {
   return out;
 }
 
-/** Load a data file the gate cannot do without; a missing one is a finding against it. */
 function needed(ctx: GateContext, rel: string, why: string): { value: unknown; text: string } | null {
   const read = readDataJson(ctx, rel);
   if (read === 'missing') ctx.fail(rel, `is missing — ${why}`);
@@ -169,7 +111,6 @@ export const spec: GateSpec = {
     }
 
     const seen = new Map<string, Edge>();
-    /** The group labels each page's sides sit under, for group_order. */
     const labels = new Map<string, Set<string>>();
     const maps: { slug: string; id: string; key: string; label: unknown; name: string; line: number | undefined }[] = [];
     let sides = 0;
@@ -205,7 +146,6 @@ export const spec: GateSpec = {
       }
       if (a === b) fail('relates a page to itself');
       if (verb.id === EXPOSED_VERB || inverse.id === EXPOSED_VERB) {
-        // The page that reads "exposed-to" is `a` when the record writes it, `b` when it writes the inverse.
         const [exposed, threat] = verb.id === EXPOSED_VERB ? [a, b] : [b, a];
         const under = (slug: string, dirs: readonly string[]): boolean => dirs.some((d) => (pages.get(slug) as string).startsWith(d));
         if (pages.has(exposed) && !under(exposed, EXPOSED_FROM)) {
@@ -219,7 +159,6 @@ export const spec: GateSpec = {
         if (!pages.has(slug)) fail(`${slug} is no published page — ${STRUCTURE} has no row with that slug`);
       }
 
-      // One edge per pair and verb family, compared in the written direction.
       const edge: Edge = verbs.written.has(verb.id)
         ? { from: a, to: b, verb, line }
         : { from: b, to: a, verb: inverse, line };
@@ -234,7 +173,6 @@ export const spec: GateSpec = {
         );
       }
 
-      // Each side: the heading it sits under, and the row it maps to.
       for (const [s, slug, v] of [
         ['a', a, verb],
         ['b', b, inverse],
@@ -263,7 +201,6 @@ export const spec: GateSpec = {
       }
     });
 
-    // Each mapped page is parsed once, whatever number of edges map into it.
     const rowsOf = new Map<string, Map<string, string>>();
     for (const m of maps) {
       const source = pages.get(m.slug) ?? '';

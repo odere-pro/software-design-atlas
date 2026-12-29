@@ -1,16 +1,9 @@
-/**
- * The KB's own page rules, KB-001 to KB-020 of docs/reference/page-rules.md:
- * placement, slugs, block order per kind, the dialect's data layer, sketch
- * languages, the KB's frontmatter keys, the explain block, the description block and the selfcheck block. Findings are in
- * the rule-id shape and carry the rule's anchor.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { KIND_BODY, PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, pagesTree, pageText, structureJson, THEME_BODY } from '../lib/fixtures.js';
+import { KIND_BODY, PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, pagesTree, pageText, REAL_TREE_TIMEOUT, structureJson, THEME_BODY } from '../lib/fixtures.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { RULES_PAGE } from './check-docs-style.js';
 import { ALLOWLIST, problemFindings, readContentModel, readRows, RETIRED_RULES, RULE, ruleOf, spec } from './check-kb-shape.js';
@@ -23,12 +16,8 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The real tree is 380-odd pages: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
-
 const ALPHA_KEYS = ['aliases: [A]', 'solves: [one symptom, another symptom, a third symptom]'];
 
-/** The kb-shape allowlist, with one entry per `match`, each covering `covers` (the explain ratchet by default). */
 function allow(matches: readonly string[], covers?: string, maxWords?: number): void {
   const entries = matches.map((match, i) => ({
     name: `batch-${String(i + 1)}`,
@@ -42,15 +31,12 @@ function allow(matches: readonly string[], covers?: string, maxWords?: number): 
   sb.write(ALLOWLIST, `${JSON.stringify({ version: 1, updated: '2026-10-01', note: 'fixture', entries }, null, 2)}\n`);
 }
 
-/** Rewrite the pattern page's body; the block keeps its KB keys unless `extra` says otherwise. */
 function alpha(body: string, extra: string[] = ALPHA_KEYS): void {
   sb.write(PAGE_ALPHA, pageText({ extra }, body));
 }
 
-/** The line of the first line of `file` holding `needle`. */
 const lineOf = (file: string, needle: string): number => sb.read(file).split('\n').findIndex((l) => l.includes(needle)) + 1;
 
-/** Run the gate and hand back its finding lines as `ID file:line`, messages dropped. */
 async function found(argv: string[] = []): Promise<string[]> {
   const r = await sb.run(spec, argv);
   return r.err
@@ -110,7 +96,6 @@ describe('KB-001 · placement', () => {
 });
 
 describe('KB-021 · headings a kind fixes', () => {
-  /** The fixture model with the pattern kind fixing its sketch block's heading. */
   const fix = (heading: string): void => {
     const model = JSON.parse(sb.read('docs/data/content-model.json')) as { kinds: { id: string; headings?: Record<string, string> }[] };
     for (const k of model.kinds) if (k.id === 'pattern') k.headings = { sketch: heading };
@@ -137,7 +122,6 @@ describe('KB-002 · slugs', () => {
   });
 
   it('blames the page no row lists, even where its folder sorts before the listed page', async () => {
-    // buffers/ sorts before caching/: the stray copy is still the one to move or rename.
     sb.write('docs/patterns/buffers/alpha.md', sb.read(PAGE_ALPHA));
     expect(await found()).toEqual(['KB-001 docs/patterns/buffers/alpha.md:1', 'KB-002 docs/patterns/buffers/alpha.md:1']);
     const r = await sb.run(spec);
@@ -250,14 +234,11 @@ describe('KB-010 · sketch languages', () => {
 
   it('allows go on a pattern page of the concurrency area only', async () => {
     const goBody = KIND_BODY.replace('```typescript summary="TypeScript — the whole idea"', '```go summary="Go — the whole idea"');
-    // Pattern, area caching: refused, with the way out.
     alpha(goBody);
     expectFail(await sb.run(spec), `KB-010 ${PAGE_ALPHA}:${String(lineOf(PAGE_ALPHA, '```go'))} sketch language "go" is for pattern pages of area concurrency only — write this sketch in typescript`);
-    // Pattern, area concurrency: passes.
     sb.write(PAGE_ALPHA, pageText({ area: 'concurrency', extra: ALPHA_KEYS }, goBody));
     sb.write('docs/data/site-structure.json', structureJson({ concurrency: [PAGE_ALPHA], 'themes-data': [PAGE_THEME], reference: [PAGE_GUIDE] }));
     expectPass(await sb.run(spec));
-    // Theme page of any area: refused (a theme is not a pattern).
     sb.write(PAGE_THEME, pageText({ title: 'Tour', area: 'themes-data' }, `${THEME_BODY}\n\`\`\`go\nx := 1\n\`\`\`\n`));
     expectFail(await sb.run(spec), 'sketch language "go" is for pattern pages of area concurrency only');
   });
@@ -266,7 +247,6 @@ describe('KB-010 · sketch languages', () => {
 describe('KB-014 · the explain block', () => {
   const head = '## Explained\n<!--meta block=explain-->\n\n';
   const costs = '- **Latency.** One more hop.\n- **Upkeep.** Someone owns the thresholds.\n\n';
-  /** KIND_BODY with its explain block replaced by `block` (heading and all). */
   const withExplain = (block: string): string => KIND_BODY.replace(/## Explained\n[^]*?(?=## Trade-offs)/, `${block}\n\n`);
   const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 
@@ -370,7 +350,6 @@ describe('KB-014 · the explain block', () => {
     expectFail(await sb.run(spec), 'the next element is a paragraph that does not open with **Example.**');
     alpha(withExplain(`${head}${words(10)}\n\n${costs}**Example.** ${words(200)}`));
     expectFail(await sb.run(spec), 'the example is 200 words — at most 120');
-    // The explain ratchet does not excuse a missing costs list.
     alpha(withExplain(`${head}${words(10)}\n\n**Example.** e`));
     expectFail(await sb.run(spec), 'no costs list');
   });
@@ -456,7 +435,6 @@ describe('KB-015 · the description block', () => {
     expectFail(await sb.run(spec), 'the description is 101 words');
     allow([PAGE_ALPHA], 'description');
     expectPass(await sb.run(spec));
-    // A listed page that now passes leaves its entry stale.
     alpha(withDescription(words(10)));
     expectFail(await sb.run(spec), 'excuses nothing');
   });
@@ -550,7 +528,6 @@ describe('KB-019 and KB-020 · a design\'s build and growth blocks', () => {
   const UPKEEP = group('Team and upkeep', 'upkeep', ['- **Build** — two engineers, four weeks.', '- **Run** — one engineer.', '- **Watch** — the hit rate.']);
   const STEPS = ['- **Step 1 · One store** — The smallest design.', '- **Step 2 · A cache** — Reads outgrow the store.', '- **Step 3 · Counter blocks** — Writes contend.'];
 
-  /** The fixture model with a design kind that requires both blocks, and a design page in the tree. */
   const design = (build: string | null, growth: string | null): void => {
     const model = JSON.parse(sb.read('docs/data/content-model.json')) as {
       kinds: unknown[];
@@ -666,7 +643,6 @@ describe('arguments and inputs', () => {
   });
 
   it('never widens the set: a named working file with no row, or a slug the inbox shares, is skipped as the whole run skips it', async () => {
-    // What `make validate-changed` hands over after an edit to the trap inbox or the docs map.
     sb.write('docs/inbox.md', pageText({ title: 'Inbox', area: 'reference' }, '## Traps\n\nNone yet.\n'));
     sb.write('docs/patterns/caching/inbox.md', pageText({ title: 'Inbox', extra: ALPHA_KEYS }, KIND_BODY));
     sb.write('docs/data/site-structure.json', structureJson({ caching: [PAGE_ALPHA, 'docs/patterns/caching/inbox.md'], 'themes-data': [PAGE_THEME], reference: [PAGE_GUIDE] }));
@@ -713,7 +689,6 @@ describe('arguments and inputs', () => {
   it('skips a malformed row', () => {
     sb.write('docs/data/site-structure.json', JSON.stringify({ areas: [{ id: 'a', pages: [{ slug: 'x' }, { slug: 'y', source: 'docs/y.md' }] }, { pages: [{ slug: 'z', source: 'docs/z.md' }] }, { id: 'b' }] }));
     expect(readRows(sb.dir)).toEqual([{ area: 'a', slug: 'y', source: 'docs/y.md', line: 1 }]);
-    // A row written with an escaped slash is not found as text: it sits on the file's first line.
     sb.write('docs/data/site-structure.json', '{\n  "areas": [\n    { "id": "a", "pages": [{ "slug": "y", "source": "docs\\/y.md" }] }\n  ]\n}\n');
     expect(readRows(sb.dir)?.[0]?.line).toBe(1);
   });
@@ -725,9 +700,7 @@ describe('the rules page', () => {
     const anchors = [...text.matchAll(/<a id="([A-Z]+-\d+)"><\/a>/g)].map((m) => m[1] as string);
     const page = Array.from({ length: 9 }, (_, i) => `PAGE-00${String(i)}`);
     expect(anchors).toEqual([...page, ...[...Object.values(RULE), ...RETIRED_RULES].sort()]);
-    // A retired rule keeps its anchor and is never emitted.
     expect(Object.values(RULE)).not.toEqual(expect.arrayContaining([...RETIRED_RULES]));
-    // Each row names its deciding gate, or review.
     for (const id of anchors) expect(text.split('\n').find((l) => l.includes(`<a id="${id}">`)), id).toMatch(/\| (?:\[`[a-z-]+`\]|review)[^|]*\|$/);
   });
 });

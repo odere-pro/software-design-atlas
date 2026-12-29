@@ -1,9 +1,3 @@
-/**
- * The claim gate: the command claims in shell fences hold against the tree,
- * and nothing that is not a claim — a marked block, an unlabelled fence, an
- * inline span, a placeholder — is judged as one.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { CLAIMS_MAKEFILE, claimsTree } from '../lib/fixtures.js';

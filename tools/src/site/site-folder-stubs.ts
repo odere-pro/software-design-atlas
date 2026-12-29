@@ -1,24 +1,3 @@
-/**
- * The post-build pass that makes a hub's folder address work.
- *
- * Astro writes a hub as `patterns.html` beside the folder `patterns/`, so a
- * static host answers `/patterns.html` and has nothing for `/patterns/`, the
- * address a reader gets by cutting the end off a page's URL. This pass writes
- * `<folder>/index.html` for every hub that has a folder of the same name: a
- * document of a few lines that sends the browser on to the hub.
- *
- * The step is a relative `meta refresh`, so it works from a folder on disk as
- * it does from a server, with a plain link under it for a browser that follows
- * no refresh. The file is not a page: it carries no facts, no chrome and no
- * bundle, asks search engines not to index it, and names the hub as canonical.
- * The programs that walk every built page leave it out through `isFolderStub`
- * in tools/src/lib/site-routes.ts.
- *
- * Runs last in `postbuild` in site/package.json, so no other pass meets one.
- *
- * Usage: site-folder-stubs [--dist <dir>]   (default site/dist)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,7 +7,6 @@ import { DIST, publicRoot, readStructure } from './site-output.js';
 
 const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The stub for the hub at `route` (`/a/b.html`), written at `/a/b/index.html`. */
 export function stubFor(route: string, label: string, root: URL): string {
   const hub = `../${path.posix.basename(route)}`;
   const name = escapeHtml(label);
@@ -48,7 +26,6 @@ export function stubFor(route: string, label: string, root: URL): string {
   ].join('\n');
 }
 
-/** Write the stub of every hub that has a folder under `dist`; the paths written, relative to it. */
 export function writeStubs(dist: string, structure: Structure, root: URL): string[] {
   const labels = new Map(structure.areas.map((a) => [a.id, a.label]));
   const out: string[] = [];

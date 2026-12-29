@@ -1,24 +1,3 @@
-/**
- * Hold `docs/data/tracks.json` to the pages the site publishes: the Start-here
- * tracks on the home page and the tier of each page a track stages.
- *
- *   file       a closed record: version, updated, note, tracks, tiers
- *   tracks     4 to 6, each a closed record `{ id, label, blurb, themes }` with
- *              a unique id and 3 to 6 themes
- *   themes     every theme is a profile id of docs/data/learning-paths.json
- *              (its tour renders on the theme page), names a published page
- *              under /themes/ whose status is not draft, and is listed once
- *              per track
- *   tiers      a closed record of page slug to `intro`, `core` or `advanced`;
- *              every key is a published slug, and every theme a track lists
- *              has one (a page no track stages needs none)
- *
- * A missing file is no finding: there is no track to check. A file that does
- * not parse is one finding naming it.
- *
- * Usage: check-tracks   (takes no arguments: the file is always read whole)
- */
-
 import { jsonLines, pointer, readDataJson } from '../lib/data-json.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { type STATUSES } from '../lib/page-block.js';
@@ -27,9 +6,7 @@ import { FILE_KEYS, isTier, THEME_COUNT, TIERS, TRACK_COUNT, TRACK_KEYS, TRACKS_
 import { LEARNING_PATHS } from './check-learning-paths.js';
 
 export const STRUCTURE = 'docs/data/site-structure.json';
-/** The route folder a theme page sits in. */
 export const THEME_FOLDER = '/themes/';
-/** The status a staged theme may not declare, one of lib/page-block.ts's list. */
 export const DRAFT: (typeof STATUSES)[number] = 'draft';
 
 type Obj = Record<string, unknown>;
@@ -56,7 +33,6 @@ export const spec: GateSpec = {
       if (!(FILE_KEYS as readonly string[]).includes(k)) fail(`unknown key "${k}" — the file holds ${FILE_KEYS.join(', ')}`, at(k));
     }
 
-    // Published theme pages and their status, from the structure file.
     const structure = readDataJson(ctx, STRUCTURE);
     if (structure === 'missing') ctx.fail(STRUCTURE, 'is missing — every theme is checked against the pages it publishes');
     const rows = typeof structure === 'string' ? null : structureRows(structure.value);
@@ -67,7 +43,6 @@ export const spec: GateSpec = {
     const bySlug = new Map(rows.rows.map((r) => [r.slug, r]));
     const facts = pageFacts(ctx.root, rows.rows.filter((r) => r.route.startsWith(THEME_FOLDER)));
 
-    // The profile ids a theme must be one of.
     const lp = readDataJson(ctx, LEARNING_PATHS);
     const profileIds = new Set<string>();
     if (lp !== 'missing' && lp !== 'invalid' && isObj(lp.value) && Array.isArray(lp.value['profiles'])) {

@@ -1,11 +1,3 @@
-/**
- * The JSON validity gate. Two things a shell pipeline could not do are what
- * this suite is really about: a finding that names the file and its line, and
- * a run that reports every bad file rather than the first. The data-file
- * header is the third: a single source that does not say what it is for is
- * one nobody knows how to edit.
- */
-
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +22,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A data file's bytes, header first. */
 const dataFile = (extra: Record<string, unknown> = {}): string =>
   `${JSON.stringify({ version: 1, updated: '2026-09-23', note: 'fixture', ...extra }, null, 2)}\n`;
 
@@ -44,9 +35,6 @@ describe('the scan set', () => {
   });
 
   it('does not skip a directory that merely starts with an excluded name', () => {
-    // `tmpfiles/` is not `tmp/`, and `site/distribution.json` is not
-    // `site/dist/`. A prefix match on the path, not on the segment, would
-    // silently stop checking both.
     expect(isExcluded('site/distribution.json')).toBe(false);
     expect(isExcluded('tmpfiles/x.json')).toBe(false);
   });
@@ -101,7 +89,6 @@ describe('the finding', () => {
     expectFail(r);
     expect(r.err).toContain('the scan set is wrong');
   });
-
 });
 
 describe('a data file owes its source header', () => {
@@ -163,8 +150,6 @@ describe('named files', () => {
   });
 
   it('drops a named path that is not JSON rather than complaining about it', async () => {
-    // `make validate-changed` matches on a coarse glob and hands over what it
-    // matched; a `.md` in that list is the caller being generous, not wrong.
     sb.write('page.md', '# hi\n');
     sb.write('a.json', '{}');
     const r = await sb.run(spec, ['page.md', 'a.json']);
@@ -180,10 +165,6 @@ describe('named files', () => {
   });
 
   it('skips a named path that is not a regular file, a FIFO included, silently', async () => {
-    // `existsSync` cannot tell a file from a directory or a FIFO. A directory
-    // would fail the read anyway; a FIFO would not fail, it would wait for a
-    // writer forever. A writer waits here, so a read the stat guard failed to
-    // stop comes back as a third parsed file instead of hanging the run.
     sb.mkdir('folder.json');
     const fifo = path.join(sb.dir, 'pipe.json');
     expect(spawnSync('mkfifo', [fifo]).status).toBe(0);
@@ -198,11 +179,7 @@ describe('named files', () => {
     }
   });
 
-  // Root ignores file modes, so the permission failure this test needs cannot be produced.
   it.skipIf(!PERMISSIONS_ENFORCED)('skips a file it cannot read, rather than crashing the whole run', async () => {
-    // A file can pass `statSync().isFile()` and still fail the read that
-    // follows it — permission denied is the ordinary, reproducible case, but
-    // the guard is for anything a stat cannot see coming.
     const abs = sb.write('locked.json', '{"a": 1}');
     fs.chmodSync(abs, 0o000);
     sb.write('a.json', '{}');
@@ -286,9 +263,6 @@ describe('oracle scenarios', () => {
 
 describe('the real tree', () => {
   it('parses every JSON file this repository holds, counting them by its own rule', async () => {
-    // testing-C4: the count is recounted here without the gate's code — git's
-    // own listing of tracked and not-ignored files, filtered by the three
-    // excluded trees and node_modules at any depth, written out again.
     const listed = spawnSync(
       'git',
       ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.json'],
@@ -301,8 +275,6 @@ describe('the real tree', () => {
         fs.existsSync(path.join(REPO_ROOT, f)),
     );
     const data = real.filter((f) => f.startsWith('docs/data/'));
-    // Copied, not read in place: the case reads the real files and writes only
-    // its sandbox (testing-C1).
     sb.write('.gitignore', fs.readFileSync(path.join(REPO_ROOT, '.gitignore'), 'utf8'));
     for (const f of real) sb.copyRepo(f);
 

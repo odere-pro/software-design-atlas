@@ -1,10 +1,3 @@
-/**
- * The colocation gate: every module and every hook has a test, or an
- * allowlist entry that says why not. Two directions of default-deny are the
- * point — an untested thing fails, and so does an exception that no longer
- * excuses anything.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -91,9 +84,6 @@ describe('modules', () => {
   });
 
   it('treats a suite git still lists but the disk no longer has as not covering anything', async () => {
-    // `git ls-files --cached` answers from the index, not the working tree: a
-    // committed file removed by hand (never `git rm`) still lists, and the
-    // suite it would have been has nothing to import from any more.
     sb.write('tools/src/gates/check-new.ts', 'export {};\n');
     sb.write('tools/src/gates/other.test.ts', "import { checkNew } from './check-new.js';\n");
     sb.commit('add both');
@@ -177,7 +167,6 @@ describe('the allowlist', () => {
   it('matches a whole-path pattern, and never a fragment', async () => {
     sb.write(ALLOWLIST, allowlistJson([entry({ match: 'tools/src/**/untested.ts' })]));
     expectPass(await sb.run(spec));
-    // exceptions-C6: an entry naming only part of the path excuses nothing.
     sb.write(ALLOWLIST, allowlistJson([entry({ match: 'untested.ts' })]));
     const r = await sb.run(spec);
     expectFail(r, 'tools/src/lib/untested.ts: has no test');
@@ -244,12 +233,10 @@ describe('misuse', () => {
 
 describe('oracle scenarios', () => {
   it('testing-O1: a new module fails, an entry clears it, a deleted hook test fails naming the hook', async () => {
-    // One module has a sibling test (the fixture), one hook's test names it.
     sb.write(`${HOOK_DIR}guard.sh`, '#!/usr/bin/env bash\nexit 0\n');
     sb.write('tools/src/hooks/guard.test.ts', "const HOOK = '.claude/hooks/guard.sh';\n");
     expectPass(await sb.run(spec));
 
-    // A module lands with no sibling test and no allowlist entry.
     sb.write('tools/src/lib/landed.ts', 'export {};\n');
     const landed = await sb.run(spec);
     expectFail(landed);
@@ -258,13 +245,11 @@ describe('oracle scenarios', () => {
         `import it from a suite in tools/src/lib/, or add a reasoned entry to ${ALLOWLIST}`,
     );
 
-    // An entry with a reason is added: 0, the summary counting covered modules.
     sb.write(ALLOWLIST, allowlistJson([entry({ name: 'landed', match: 'tools/src/lib/landed.ts' })]));
     const excused = await sb.run(spec);
     expectPass(excused);
     expect(excused.out).toBe('[test-colocation] 1 modules and 1 hook have tests; 1 allowlist entry applied');
 
-    // The hook's test is deleted: 1, naming the hook.
     sb.rm('tools/src/hooks/guard.test.ts');
     const hookless = await sb.run(spec);
     expectFail(hookless);
@@ -273,24 +258,20 @@ describe('oracle scenarios', () => {
   });
 
   it('exceptions-O1: plant, excuse, blank the reason, then an entry left behind', async () => {
-    // A gate over committed files runs clean, its allowlist empty.
     sb.commit('clean');
     expectPass(await sb.run(spec));
 
-    // One unrecognized thing is planted: exit 1, one finding naming that file.
     sb.write('tools/src/lib/planted.ts', 'export {};\n');
     const planted = await sb.run(spec);
     expectFail(planted);
     expect(planted.err.split('\n')).toEqual([expect.stringContaining('FAIL tools/src/lib/planted.ts: ')]);
 
-    // An allowlist entry with a non-empty reason exits 0; blanking it exits 1.
     const plantEntry = entry({ name: 'planted', match: 'tools/src/lib/planted.ts' });
     sb.write(ALLOWLIST, allowlistJson([plantEntry]));
     expectPass(await sb.run(spec));
     sb.write(ALLOWLIST, allowlistJson([{ ...plantEntry, reason: '' }]));
     expectFail(await sb.run(spec), 'entry "planted" has an empty reason');
 
-    // Deleting the plant but keeping its entry: exit 1, naming the entry.
     sb.write(ALLOWLIST, allowlistJson([plantEntry]));
     sb.rm('tools/src/lib/planted.ts');
     const leftover = await sb.run(spec);
@@ -301,9 +282,6 @@ describe('oracle scenarios', () => {
 
 describe('the real tree', () => {
   it('finds a test for every module and hook in this repository, counting them by its own rule', async () => {
-    // testing-C4: the modules are recounted by a walk written here — every
-    // `.ts` under tools/src that is neither a test nor a declaration — and the
-    // hooks by a listing of .claude/hooks. Copied in, so nothing real is written.
     const walk = (dir: string): string[] =>
       fs.readdirSync(path.join(REPO_ROOT, dir), { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
@@ -318,7 +296,6 @@ describe('the real tree', () => {
     sb.rm('tools');
     sb.copyRepo('tools/src', ALLOWLIST);
     if (hooks.length > 0) sb.copyRepo('.claude/hooks');
-    // A hook's test may live beside the suite in tests/hooks/, as the bash ones do.
     if (fs.existsSync(path.join(REPO_ROOT, 'tests/hooks'))) sb.copyRepo('tests/hooks');
 
     const r = await sb.run(spec);

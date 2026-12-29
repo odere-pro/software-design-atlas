@@ -1,11 +1,3 @@
-/**
- * The relations gate over docs/data/relations.json. Every case plants one
- * fault in a clean fixture tree and asserts the whole answer — exit status,
- * the exact finding lines and the record's line — because a gate that says
- * "something is wrong" somewhere in a file of 1,300 records has not said
- * enough. The last block runs it on the real tree.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -46,13 +38,11 @@ afterEach(() => sb.cleanup());
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[relations] FAIL'));
 const FAIL = `[relations] FAIL ${RELATIONS}`;
 
-/** Run the gate over the fixture tree with `records` as the edges. */
 async function withRecords(records: readonly unknown[], extra: Readonly<Record<string, unknown>> = {}) {
   relationsTree(sb, records, extra);
   return sb.run(spec);
 }
 
-/** The line a record opens on: the line above its `"a"` key, which the test keeps unique. */
 const recordLine = (a: string): number => lineOf(sb.read(RELATIONS), `"a": "${a}"`) - 1;
 
 const edge = (a: string, verb: string, b: string, more: Readonly<Record<string, unknown>> = {}): RecordFixture => ({
@@ -298,7 +288,6 @@ describe('groups and mapped rows', () => {
     ]);
     expectFail(r);
     const text = sb.read(RELATIONS);
-    // The first and second store records open on the line above their "a" key.
     const [first, third] = text.split('\n').flatMap((l, i) => (l.includes('"a": "store"') ? [i] : []));
     expect(findings(r.err)).toEqual([
       `${FAIL}:${String(first)}: store implements alpha: maps_a is not an element id`,

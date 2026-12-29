@@ -1,53 +1,10 @@
-/**
- * A theme's tour and a page's "where it shows up" list, rendered from
- * `docs/data/learning-paths.json` (dialect D-81, D-82). Pure: no file is read
- * here. The generator that splices these blocks into pages and answers --check,
- * tools/src/gen/gen-tours.ts, wraps these functions.
- *
- * THE DATA
- *
- *   profiles   one per theme, in hub order: `{ id, label, stages }`,
- *              `stages` the member pages' routes in tour order (D-02 routes,
- *              `.html` included).
- *   notes      `notes[<member route>][<theme slug>]`, a route's themes in the
- *              order the member page lists them in its fluency block —
- *                role          the one-line role (plain text)
- *                tour          the tour paragraph (markdown inline, its links
- *                              relative to the THEME page, where it renders)
- *                fluency       the member's own sentence about the theme
- *                              (markdown inline, links relative to the MEMBER
- *                              page); "" when it has none
- *                heading       the step heading's text (plain), only when the
- *                              theme words it other than the member's title
- * *
- * THE BLOCKS
- *
- *   tour      ### [<heading or member title>](<relative .md>) {#tour-<member>}
- *
- *             <tour>
- *
- *             **Runs as:** <name>, <name>.
- *
- *             The "Runs as" line is the member's own data, never the theme's:
- *             its wild names and registered capability products
- *             (tools/src/lib/runs-as.ts). A stage with neither has no line.
- *
- *   fluency   - [<theme title>](<relative .md>) — <fluency> {#fluency-<theme>}
- *
- *             One item per profile whose stages hold the page, in the order
- *             of the page's notes (its authored order), then any touring
- *             profile the notes do not name, in profile order.
- */
-
 import { blockStamp } from './generated.js';
 import { printSuffix } from './kb-attrs.js';
 import { escapeMdText, guardTrailingBrace, relativeMd } from './md-text.js';
 import type { PageRef } from './render-relations.js';
 
 export const LEARNING_PATHS_SRC = 'docs/data/learning-paths.json';
-/** The name the block stamps carry: the P3c generator that will own the blocks. */
 export const GENERATOR = 'gen-tours';
-/** The marked blocks' names. */
 export const TOUR_BLOCK = 'tour';
 export const FLUENCY_BLOCK = 'fluency';
 
@@ -61,7 +18,6 @@ export interface TourNote {
   readonly role: string;
   readonly tour: string;
   readonly fluency: string;
-  /** The step heading's own text, when it is not the member's title. */
   readonly heading?: string;
 }
 
@@ -73,15 +29,12 @@ export interface LearningPaths {
   readonly notes: Readonly<Record<string, Readonly<Record<string, TourNote>>>>;
 }
 
-/** What one tour stage runs as: the product names it ships under. */
 export interface RunsAs {
   readonly names: readonly string[];
 }
 
 export interface TourContext {
-  /** Every page, by route. */
   readonly pages: ReadonlyMap<string, PageRef>;
-  /** Each member's "Runs as", by its slug; a member it does not hold gets no line. */
   readonly runsAs?: ReadonlyMap<string, RunsAs>;
 }
 
@@ -102,13 +55,11 @@ function suffix(id: string): string {
   return printSuffix({ id });
 }
 
-/** The "Runs as" paragraph of a stage, or null when the member names nothing it runs as. */
 export function runsAsLine(r: RunsAs | undefined): string | null {
   if (r === undefined || r.names.length === 0) return null;
   return `**Runs as:** ${r.names.map((n) => escapeMdText(n)).join(', ')}.`;
 }
 
-/** The lines inside a theme's `tour` marked block. */
 export function renderTour(themeSlug: string, lp: LearningPaths, ctx: TourContext): string[] {
   const profile = lp.profiles.find((p) => p.id === themeSlug);
   if (profile === undefined) throw new Error(`learning paths: no profile "${themeSlug}"`);
@@ -128,10 +79,6 @@ export function renderTour(themeSlug: string, lp: LearningPaths, ctx: TourContex
   return lines;
 }
 
-/**
- * The profiles whose tours hold `route`, in the order of the route's notes —
- * the member page's own order — then the rest in profile order.
- */
 export function themesOf(route: string, lp: LearningPaths): Profile[] {
   const touring = lp.profiles.filter((p) => p.stages.includes(route));
   const noted = Object.keys(lp.notes[route] ?? {});
@@ -142,7 +89,6 @@ export function themesOf(route: string, lp: LearningPaths): Profile[] {
   return touring.map((p, i) => ({ p, i })).sort((x, y) => rank(x.p) - rank(y.p) || x.i - y.i).map((x) => x.p);
 }
 
-/** The lines inside a page's `fluency` marked block. */
 export function renderFluency(route: string, lp: LearningPaths, ctx: TourContext): string[] {
   const self = page(ctx, route, 'the page');
   const items: string[] = [];

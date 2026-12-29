@@ -1,52 +1,3 @@
-/**
- * Hold the prerequisite graph to its rules before anything is built from it
- * (spec: kb.learning.prerequisites, graph-gate).
- *
- * `docs/data/prerequisites.json` opens with its source header, then `records`:
- * one `{ id, label, definition, route, requires, related }` per page. In this
- * KB gen-prerequisites writes it from relations.json, so most of what is held
- * here holds by construction — the gate still reads the file as if a person
- * had written it, because a generator bug is exactly what it exists to catch.
- * Each finding sits at the line of the record it is about — except a finding
- * about the edges themselves (a cycle, a stable page requiring a draft, an
- * orphan), which sits at the line of the edge in docs/data/relations.json
- * whenever that file holds it, since that is the file an author changes and
- * this one is generated (data-C6, source-file-C8):
- *
- *   header     the file opens with version, updated and note; without them,
- *              or unparseable, it is one finding and nothing else is judged
- *              (prerequisites-C1)
- *   closed     a record holds exactly the six keys, none missing; `id` is
- *              kebab-case and unique; no id is listed twice in one record's
- *              `requires` or `related` (prerequisites-C1)
- *   acyclic    `requires` holds no cycle, a record requiring itself included;
- *              each strongly connected set of records is ONE finding naming
- *              every id in it (prerequisites-C2)
- *   resolved   every id in `requires` and `related` is declared, and every
- *              `route` is one the structure file produces (prerequisites-C3).
- *              An edge to an undeclared id feeds no other check.
- *   reciprocal `related` is listed both ways; each missing direction is one
- *              finding naming both (prerequisites-C4). A record listing
- *              itself as related is a finding too: a neighbour is another page.
- *              The summary counts each pair of pages once.
- *   reached    another record names it in `requires` or `related`, or a
- *              learning-path stage is its route (prerequisites-C5); with no
- *              learning-path file only edges count. A record the gate's own
- *              list excuses (docs/data/allow/prerequisites.json, matched
- *              against its route) is not an orphan; an entry that excuses
- *              nothing is a finding.
- *   maturity   no page whose status is `stable` requires a page whose status
- *              is `draft`; each such edge is one finding naming both
- *              (prerequisites-C11, learning-C3). The status is the one the
- *              page at the record's route declares; a page that declares none,
- *              or is not on disk, is not judged.
- *
- * One run reports every finding, and the gate never repairs: `--fix` is
- * misuse, exit 2 (prerequisites-C6).
- *
- * Usage: check-prerequisites   (takes no arguments: the file is always read whole)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -72,7 +23,6 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-/** Does the parsed file open with its source header, in order and well typed? */
 export function hasHeader(file: Obj): boolean {
   return (
     Object.keys(file).slice(0, HEADER_KEYS.length).join(' ') === HEADER_KEYS.join(' ') &&
@@ -83,11 +33,6 @@ export function hasHeader(file: Obj): boolean {
   );
 }
 
-/**
- * The sets of ids that require one another round a cycle: every strongly
- * connected set of two or more, and every id that requires itself, each in
- * the order of `ids`. Tarjan's algorithm, over declared ids only.
- */
 export function cycles(ids: readonly string[], requires: ReadonlyMap<string, readonly string[]>): string[][] {
   const index = new Map<string, number>();
   const low = new Map<string, number>();
@@ -121,23 +66,16 @@ export function cycles(ids: readonly string[], requires: ReadonlyMap<string, rea
   return found.sort((x, y) => rank(x) - rank(y));
 }
 
-/** Two or more ids for a sentence: `'a' and 'b'`, `'a', 'b' and 'c'`. A cycle of one has its own words. */
 const quoted = (ids: readonly string[]): string => {
   const q = ids.map((id) => `'${id}'`);
   return `${q.slice(0, -1).join(', ')} and ${q.at(-1) as string}`;
 };
 
-/** Line numbers for a sentence: `line 4`, `lines 4 and 9`, `lines 4, 9 and 12`. */
 export function lineList(lines: readonly number[]): string {
   if (lines.length === 1) return `line ${String(lines[0])}`;
   return `lines ${lines.slice(0, -1).join(', ')} and ${String(lines.at(-1))}`;
 }
 
-/**
- * Where the relations file writes each prerequisite edge: the line of its
- * record, by `a` then `b`. Empty when the file is missing or does not parse —
- * the relations gate names that — and a finding then stays at its record.
- */
 export function sourceEdges(root: string): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>();
   const abs = path.join(root, RELATIONS);
@@ -164,7 +102,6 @@ export function sourceEdges(root: string): Map<string, Map<string, number>> {
 interface Rec {
   readonly id: string;
   readonly line: number | undefined;
-  /** `''` when the record has none worth checking; its own finding says why. */
   readonly route: string;
   readonly requires: readonly string[];
   readonly related: readonly string[];
@@ -214,7 +151,6 @@ export const spec: GateSpec = {
       return '';
     }
 
-    // ---- each record, closed and well typed ----
     const recs = new Map<string, Rec>();
     (list as unknown[]).forEach((r, n) => {
       const line = at('records', n);
@@ -253,7 +189,6 @@ export const spec: GateSpec = {
     });
     const ids = [...recs.keys()];
 
-    // ---- resolved: ids declared, routes produced; an unresolved edge feeds nothing below ----
     const requires = new Map<string, string[]>();
     const related = new Map<string, string[]>();
     for (const r of recs.values()) {
@@ -278,11 +213,9 @@ export const spec: GateSpec = {
       }
     }
 
-    // Findings about edges point at the relations file when it holds them.
     const source = sourceEdges(ctx.root);
     const edgeLine = (from: string, to: string): number | undefined => source.get(from)?.get(to);
 
-    // ---- acyclic ----
     for (const set of cycles(ids, requires)) {
       const inSet = new Set(set);
       const onIt = set.flatMap((from) => (requires.get(from) as string[]).filter((to) => inSet.has(to)).map((to) => edgeLine(from, to)));
@@ -299,7 +232,6 @@ export const spec: GateSpec = {
       ctx.fail(RELATIONS, `${what}; unlink ${which}, at ${lineList(lines)}`, lines[0]);
     }
 
-    // ---- reciprocal ----
     const pairs = new Set<string>();
     for (const r of recs.values()) {
       for (const to of related.get(r.id) as string[]) {
@@ -308,20 +240,17 @@ export const spec: GateSpec = {
       }
     }
 
-    // ---- reached ----
     const named = new Set<string>();
     for (const [from, tos] of [...requires, ...related]) for (const to of tos) if (to !== from) named.add(to);
     for (const r of recs.values()) {
       if (named.has(r.id) || stages.has(r.route) || excused.excuses(r.route)) continue;
       const what = `record '${r.id}' is an orphan — no other record requires it or lists it as related, and no learning path stages its route`;
-      // An orphan is only ever a page that requires: its first such edge is where its edges are written.
       const first = Math.min(...(source.get(r.id)?.values() ?? []));
       if (Number.isFinite(first)) ctx.fail(RELATIONS, what, first);
       else fail(what, r.line);
     }
     if (allow !== null) for (const e of excused.unused()) ctx.fail(ALLOWLIST, `entry "${e.name}" excuses no record — delete it`);
 
-    // ---- maturity: a stable page never requires a draft one ----
     const onGraph = new Set([...recs.values()].map((r) => r.route));
     const sr = typeof structure === 'string' ? null : structureRows(structure.value);
     const rows = (sr?.rows ?? []).filter((row) => onGraph.has(row.route));

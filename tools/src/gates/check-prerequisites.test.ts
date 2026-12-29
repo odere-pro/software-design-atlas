@@ -1,12 +1,3 @@
-/**
- * The prerequisite gate over docs/data/prerequisites.json. The two oracle
- * scenarios come first — prerequisites-O1 (a cycle, a missing record, an
- * unpublished route, `--fix`) and learning-O3 (a stable page requiring a
- * draft one, and the same graph with no status declared) — then one planted
- * fault per rule, each asserting the exact finding and its line, and last the
- * real tree, which is held equal to the relations file it is built from.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,7 +18,6 @@ afterEach(() => sb.cleanup());
 
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[prerequisites] FAIL'));
 const FAIL = `[prerequisites] FAIL ${PREREQUISITES}`;
-/** The line a record opens on: the line above its `"id"` key. */
 const recordLine = (id: string): number => lineOf(sb.read(PREREQUISITES), `"id": "${id}"`) - 1;
 
 async function withRecords(records: readonly unknown[], statuses: Readonly<Record<string, string | null>> = {}) {
@@ -253,7 +243,6 @@ describe('the graph', () => {
 });
 
 describe('a finding about an edge points at the relations file that holds it', () => {
-  /** The relations file behind a graph: one prerequisite record per requires edge, after one of another verb. */
   function relationsFor(records: readonly PrereqRecord[], skip: readonly string[] = []): string {
     const edges = records.flatMap((r) => r.requires.filter((b) => !skip.includes(`${r.id} ${b}`)).map((b) => ({ a: r.id, verb: 'prerequisite', b, note_a: '', note_b: '' })));
     const text = json({ ...HEADER, relations: [{ a: 'alpha', verb: 'combines-with', b: 'gamma', note_a: '', note_b: '' }, ...edges] });
@@ -263,7 +252,7 @@ describe('a finding about an edge points at the relations file that holds it', (
   const edgeAt = (text: string, a: string, b: string): number => {
     const lines = text.split('\n');
     const i = lines.findIndex((l, n) => l.includes(`"a": "${a}"`) && lines[n + 1]?.includes('"prerequisite"') && lines[n + 2]?.includes(`"b": "${b}"`));
-    return i; // the record opens on the line above its "a" key
+    return i;
   };
 
   it('a cycle: at its first edge, naming every edge line on it; a cycle the relations file does not hold stays at its record', async () => {
@@ -353,7 +342,6 @@ describe('the allowlist', () => {
     expectPass(r);
     expect(r.out.endsWith('every record reached (1 allowlist entry applied)')).toBe(true);
 
-    // delta, no longer required by beta, is a second orphan under a second entry.
     prereqTree(sb, [PREREQ_RECORDS[0], record('beta'), PREREQ_RECORDS[2], PREREQ_RECORDS[3], record('starting')]);
     sb.write(ALLOWLIST, json({ ...HEADER, entries: [entry('/themes/*.html'), { ...entry('/hazards/*.html'), name: 'hazards' }] }));
     r = await sb.run(spec);
@@ -431,7 +419,6 @@ describe('the real tree', () => {
         e.verb === 'prerequisite' ? [`${e.a} requires ${e.b}`] : symmetric.has(e.verb) ? [`${e.a} related ${e.b}`, `${e.b} related ${e.a}`] : [],
       ),
     );
-    // A list, not a set: a neighbour listed twice (two symmetric verbs on one pair) must show here.
     const ours = pre.records.flatMap((r) => [...r.requires.map((b) => `${r.id} requires ${b}`), ...r.related.map((b) => `${r.id} related ${b}`)]);
     expect(ours.filter((x, i) => ours.indexOf(x) !== i)).toEqual([]);
     expect(ours.filter((x) => !theirs.has(x))).toEqual([]);

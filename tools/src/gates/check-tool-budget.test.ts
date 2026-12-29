@@ -1,14 +1,3 @@
-/**
- * The tool budget gate (tools/src/gates/check-tool-budget.ts) over the kb
- * record fixture: a pass with a shape for every tool, a call over a planted
- * tiny ceiling, a call the knowledge base refuses and a refusal measured as
- * an answer, a tool no shape names, the tool that writes measured on a dry
- * run against a store outside the tree, the paths past each ceiling and at a
- * `take` that matches nothing, and misuse for a budgets file that is missing
- * or not its shape, for a writing shape that is not dry and for a path that
- * writes.
- */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { writeRecordFixture } from '../lib/fixtures.js';
@@ -28,7 +17,6 @@ afterEach(() => {
 
 const HEAD = { version: 1, updated: '2026-11-08', note: 'The fixture budgets.' };
 
-/** A path over the fixture page: its usage block, then a check of the citation that block ends with. */
 const CITED = {
   name: 'cited',
   over: 'pages',
@@ -40,11 +28,9 @@ const CITED = {
   refusals: 0,
 };
 
-/** A budgets file over the fixture: one question, one page, one band, one document, one citation and one path, with these shapes. */
 const budgets = (shapes: readonly Record<string, unknown>[], lists: Record<string, unknown> = {}): string =>
   `${JSON.stringify({ ...HEAD, queries: ['threads hang dependency'], pages: ['breaker'], bands: ['distributed'], docs: ['breaker/card'], cites: ['breaker#usage'], paths: [CITED], toolsList: 20000, ...lists, shapes }, null, 2)}\n`;
 
-/** A shape for every tool, each ceiling far over what the fixture answers. */
 const ROOMY = [
   { name: 'find-8', tool: 'atlas_find', args: { limit: 8 }, over: 'queries', ceiling: 2500 },
   { name: 'brief', tool: 'atlas_brief', args: {}, over: 'queries', ceiling: 4000 },
@@ -64,7 +50,6 @@ describe('check-tool-budget', () => {
     const r = await sb.run(spec);
     expectPass(r);
     expect(r.out).toMatch(/^\[tool-budget\] 10 calls over 10 call shapes are inside their ceilings; the largest share is \d+%, .*; 1 runs of 1 paths are inside theirs; tools\/list is [\d,]+ of 20,000$/m);
-    // The dry reindex wrote nothing to the tree: no corpus, no store, no lock.
     expect(sb.exists('site/dist/rag')).toBe(false);
     expect(sb.exists('tmp')).toBe(false);
   });
@@ -170,7 +155,6 @@ describe('check-tool-budget', () => {
       const r = await sb.run(spec);
       expectFail(r);
       expect(r.err.trim()).toBe('[tool-budget] FAIL docs/data/tool-budgets.json: path cited for id "breaker", step 2 (atlas_resolve) finds no "cite" in the answer before it, by /^nothing (x)$/');
-      // The one atlas_resolve call is the shape's own.
       expect(call.mock.calls.filter(([p]) => (p as { name: string }).name === 'atlas_resolve')).toHaveLength(1);
     });
 

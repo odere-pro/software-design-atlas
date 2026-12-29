@@ -1,13 +1,3 @@
-/**
- * The CI problem matcher and the gate contract are two halves of one promise:
- * every finding a gate can emit lands as an inline annotation on the diff.
- * They live in different files read by different machinery, so nothing else
- * would notice when a new output shape quietly stops matching. This test holds
- * the two files together (contract-C8): every emittable shape either matches
- * exactly one matcher pattern with the right captures, or is named here as
- * deliberately excluded.
- */
-
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { matcherOwners as owners, problemMatchers, type Matcher, type MatcherPattern } from './fixtures.js';
@@ -34,7 +24,6 @@ afterEach(() => {
   sandboxes.length = 0;
 });
 
-/** Run a one-off gate body and return the stderr lines it produced. */
 async function emitted(run: (ctx: GateContext) => void, name = 'demo'): Promise<string[]> {
   const s = makeSandbox();
   sandboxes.push(s);
@@ -95,9 +84,6 @@ describe('every emittable shape is matched or deliberately excluded', () => {
   });
 
   it('failLine is excluded on purpose: no file token means no diff row', async () => {
-    // A gate reaches for failLine only when the finding is not about one file
-    // (a missing registry, a stale generated output). If this shape ever
-    // matched, the annotation would land on a garbage path.
     const [line] = await emitted((ctx) => ctx.failLine('missing docs/data/gates.json'));
     expect(owners(line as string)).toEqual([]);
   });
@@ -117,9 +103,6 @@ describe('every emittable shape is matched or deliberately excluded', () => {
   });
 
   it('the two FAIL patterns never both claim one line', async () => {
-    // `file` in kb-gate is [^\s:]+ — it cannot swallow the `:12` that makes a
-    // line kb-gate-line's. If someone loosens that character class, both
-    // patterns fire and GitHub annotates the finding twice.
     const plain = await emitted((ctx) => ctx.fail('a.md', 'x'));
     const numbered = await emitted((ctx) => ctx.fail('a.md', 'x', 3));
     expect(owners(plain[0] as string)).toHaveLength(1);

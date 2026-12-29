@@ -1,23 +1,3 @@
-/**
- * Hold every action and container image a workflow runs to an immutable pin.
- *
- * A floating tag (`actions/checkout@v4`, `image: ollama/ollama`) is code the
- * tag's owner can change after review, and the release and nightly jobs run
- * with a write token. A full commit SHA, or an image digest, names bytes that
- * cannot move. The comment after a `uses:` pin keeps the version a person
- * would otherwise have to look up.
- *
- *   uses: owner/repo[/path]@<40 hex> # v1.2.3
- *   image: name:tag@sha256:<64 hex>
- *   uses: docker://name:tag@sha256:<64 hex>
- *
- * A local action (`uses: ./path`) is this repo's own code and needs no pin.
- * Workflows are read line by line, never with a YAML parser, as
- * check-gates-sync does.
- *
- * Usage: check-workflow-pins   (takes no arguments)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +9,6 @@ const VERSION_COMMENT = /^#\s*v\d[\w.+-]*\s*$/;
 const IMAGE_PIN = /^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
 const DOCKER_PIN = /^docker:\/\/[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
 
-/** A `key: value  # comment` line, the value unquoted. */
 function readKey(line: string, key: string): { value: string; comment: string } | null {
   const m = new RegExp(`^\\s*(?:- )?${key}:\\s*(.*?)\\s*$`).exec(line);
   if (m === null) return null;

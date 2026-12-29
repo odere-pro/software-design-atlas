@@ -1,16 +1,10 @@
-/**
- * Every link in the repository's markdown leads somewhere (spec:
- * kb.gates.link-integrity, repo-gate): targets exist, fragments are in their
- * file's anchor set, a path-only label names its target, and fences and code
- * spans hold no links.
- */
-
 import fs from 'node:fs';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { anchorSet, headingsOf, headingSlugs, headingText, labelPath, labelTargets, slugOf, spec, withoutEmphasis } from './check-repo-links.js';
+import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 
 let sb: Sandbox;
 beforeEach(() => {
@@ -21,13 +15,9 @@ afterEach(() => {
   sb.cleanup();
 });
 
-/** The real tree is 480-odd files: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
 
-/** The findings a run printed, one per line. */
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[repo-links] FAIL'));
 
-/** The rules page the scenarios cite: one table row per rule, each with its anchor. */
 const RULES = [
   '# Rules',
   '',
@@ -70,7 +60,6 @@ describe('link-integrity-O1 (the repository half)', () => {
       '[repo-links] FAIL docs/a.md:5: links docs/gone.md, which does not exist',
     ]);
     expect(r.err.split('\n').filter((l) => l !== '')).toHaveLength(2);
-    // The repository gate never reads a built site: it is not there, and nothing asks for it.
     expect(sb.exists('site/dist')).toBe(false);
   });
 });

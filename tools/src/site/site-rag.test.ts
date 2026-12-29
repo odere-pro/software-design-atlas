@@ -1,11 +1,3 @@
-/**
- * The RAG pass (tools/src/site/site-rag.ts) over the record fixture tree, with
- * no built site: it writes every document of the set, `docs.jsonl` and
- * `rag.json` under `<dist>/rag`, byte for byte what tools/src/rag/rag.ts
- * builds, replaces the folder whole on every run, removes it in a tree with no
- * knowledge base, and writes nothing when a page is refused.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,10 +19,8 @@ afterEach(() => sb.cleanup());
 const BREAKER = 'docs/patterns/distributed/resilience/breaker.md';
 const RAG = 'site/dist/rag';
 
-/** What the builder makes of the sandbox's tree. */
 const built = (): RagSet => ragOf(new Corpus(sb.dir));
 
-/** Every file under `rel`, relative to it, sorted. */
 function filesUnder(rel: string): string[] {
   const root = path.join(sb.dir, rel);
   const out: string[] = [];
@@ -148,10 +138,8 @@ describe('site-rag', () => {
   describe('writeRag with a scope', () => {
     const IN_THE_WILD = /## In the wild[\s\S]*?(?=## Operating it)/;
 
-    /** The folder `dist` holds under rag/, every file with its text. */
     const tree = (dist: string): Record<string, string> => Object.fromEntries(filesUnder(`${dist}/rag`).map((f) => [f, sb.read(`${dist}/rag/${f}`)]));
 
-    /** The sandbox's tree after one page's prose changes, and again after one of its blocks goes. */
     const next = (drop: boolean): RagSet => {
       sb.write(BREAKER, sb.read(BREAKER).replace('your threads wait.', 'your threads queue.'));
       if (drop) sb.write(BREAKER, sb.read(BREAKER).replace(IN_THE_WILD, ''));

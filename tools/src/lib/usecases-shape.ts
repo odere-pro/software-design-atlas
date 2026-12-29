@@ -1,35 +1,14 @@
-/**
- * The shape of a page's usecases block (KB-018 of docs/reference/page-rules.md),
- * held in one place for the readers that judge it: the kb-shape gate and
- * `kb.mjs validate`. Pure: it reads mdast nodes and returns problems; it reads
- * no file and knows no allowlist.
- *
- * The block is optional on every kind but a theme, which the content model
- * decides. Where a page carries it, it holds one bulleted list of 3 to 6 items
- * and nothing else. Each item is one line, `- **Lead** — note`, of at most 60
- * words with the lead counted, and nothing nests under it. The item form is
- * judged by `leadItemProblems` in examples-shape.ts, which the examples block
- * shares.
- */
-
 import type { List } from 'mdast';
 
 import { leadItemProblems, type ShapeProblem } from './examples-shape.js';
 import type { Nodes } from './kb-attrs.js';
 
-/** How many items the block holds. */
 export const USECASES_MIN = 3;
 export const USECASES_MAX = 6;
-/** An item's word bound, its lead counted. */
 export const USECASE_WORDS_MAX = 60;
 
 const lineOf = (n: Nodes): { line?: number } => (n.position === undefined ? {} : { line: n.position.start.line });
 
-/**
- * Every way the nodes under a usecases heading break KB-018. `nodes` are the
- * block's nodes after its `##` heading; the meta line (an html node) is
- * skipped.
- */
 export function usecasesProblems(nodes: readonly Nodes[]): ShapeProblem[] {
   const out: ShapeProblem[] = [];
   const content = nodes.filter((n) => n.type !== 'html');

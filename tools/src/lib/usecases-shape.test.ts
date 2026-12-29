@@ -1,14 +1,8 @@
-/**
- * The usecases block's shape (KB-018), judged on parsed nodes: what passes and
- * each way to fail.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parseKb, type Nodes } from './kb-attrs.js';
 import { usecasesProblems } from './usecases-shape.js';
 
-/** The nodes under a usecases heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## Use cases\n<!--meta block=usecases-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const item = (n: number): string => `- **Case ${String(n)}** — A real situation.`;

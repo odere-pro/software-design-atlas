@@ -1,38 +1,19 @@
-/**
- * The search oracle gate: a file of cases that both rankings answer passes
- * with its count, each way a path can miss is one finding naming the query, the
- * hit, the wish and the path, a case limited to `find` is held to that path
- * alone, and a broken file is named before anything runs, a case with no
- * `set`, one outside the closed list, and a `via: hybrid` case labelled `core`
- * among it. A blind case committed at HEAD and removed or edited since is a
- * finding naming it, read from the root's HEAD or, in a hook's extract with no
- * commit, from the repository KB_HEAD_REPO names.
- *
- * The golden set is optional: a tree without one passes as if the gate knew
- * nothing of it, and a tree with one is held to its shape and to its committed
- * cases, with the count of its cases in the summary. The rules themselves are
- * tested beside tools/src/lib/search-golden.ts; the suite here proves that the
- * gate applies them.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
-import { writeKbFixture } from '../lib/fixtures.js';
+import { REAL_TREE_TIMEOUT, writeKbFixture } from '../lib/fixtures.js';
 import { GOLDEN_SRC } from '../lib/search-golden.js';
 import { appendOnlyFindings, judge, SETS, shapeFindings, spec, SRC, type OracleCase } from './check-search-oracle.js';
 
 let sb: Sandbox;
-// The pre-commit hook sets KB_HEAD_REPO for every gate and suite it runs; each test starts without it.
 const hookRepo = process.env['KB_HEAD_REPO'];
 beforeEach(() => {
   delete process.env['KB_HEAD_REPO'];
   sb = makeSandbox();
   writeKbFixture(sb.dir);
-  // A HEAD with no oracle at it: the append-only check has nothing to hold, and says nothing.
   sb.commit('fixture');
 });
 afterEach(() => {
@@ -41,11 +22,6 @@ afterEach(() => {
   else process.env['KB_HEAD_REPO'] = hookRepo;
 });
 
-/**
- * Write an oracle of `cases`, labelling each case that names no `set` the way
- * the real file does: a `via: hybrid` case `paraphrase`, any other `core`. The
- * shape of `set` itself is tested on `shapeFindings` below.
- */
 function oracle(cases: readonly Record<string, unknown>[], extra: Record<string, unknown> = {}): void {
   const labelled = cases.map((c) => ({ ...c, set: c['set'] ?? (c['via'] === 'hybrid' ? 'paraphrase' : 'core') }));
   sb.write(SRC, `${JSON.stringify({ version: 1, updated: '2026-09-30', note: 'n', cases: labelled, ...extra }, null, 2)}\n`);
@@ -154,7 +130,7 @@ describe('check-search-oracle', () => {
     const r = await capture(spec, [], REPO_ROOT);
     expectPass(r);
     expect(r.out.trim()).toMatch(/^\[search-oracle\] \d+ queries hold on kb\.mjs find(; \d+ via hybrid left to make rag-eval)?(; \d+ golden cases hold their shape)?$/);
-  }, 60_000);
+  }, REAL_TREE_TIMEOUT);
 
   it('keeps the case-study cases the real oracle was given (real tree)', () => {
     const { cases } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, SRC), 'utf8')) as { cases: OracleCase[] };

@@ -1,8 +1,3 @@
-/**
- * An unpinned reference has to fail with the file and line, and a pinned one,
- * a local action and a comment have to pass.
- */
-
 import { afterEach, beforeEach, describe, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';

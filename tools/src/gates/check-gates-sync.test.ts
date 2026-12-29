@@ -1,12 +1,3 @@
-/**
- * The point of this gate is one sentence: renaming a step in the workflow
- * without touching the registry has to fail, and the message has to say which
- * side is missing. That is registry-O1, below. The rest guard the other
- * directions — an unregistered step, a command that drifted inside a
- * registered step, a triage anchor nobody wrote, a program nothing runs, a
- * count nobody updated.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -55,7 +46,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A triage page with these sections, its count filled in from the sandbox's registry. */
 const triage = (headings: readonly string[]): string =>
   triagePage(headings, JSON.parse(sb.read(SRC)) as Registry);
 
@@ -65,7 +55,6 @@ function editRegistry(fn: (r: RegistryFixture) => void): void {
   sb.write(SRC, `${JSON.stringify(r, null, 2)}\n`);
 }
 
-/** The same workflow plus a job that checks nothing — a reporting job. */
 const WITH_REPORT_JOB = [
   WORKFLOW,
   '  report:',
@@ -101,9 +90,6 @@ describe('reading our workflows', () => {
   });
 
   it('closes a step on a mis-indented line, not only on the next key or blank', () => {
-    // Six spaces with no `- ` is neither a step opener nor step-body content
-    // (that starts at eight) — a stray line at the step's own indent still
-    // has to end it, or the next step's fields would read as the first one's.
     const text = [
       'jobs:',
       '  a:',
@@ -163,8 +149,6 @@ describe('comparing one command across files', () => {
   });
 
   it('matches where a command starts, never mid-path', () => {
-    // registry-C3: `tools/node_modules/.bin/tsx` ends with the wired text and
-    // runs a binary that is not there.
     expect(runsCommand('node_modules/.bin/tsx a.ts', 'node_modules/.bin/tsx a.ts')).toBe(true);
     expect(runsCommand('@node_modules/.bin/tsx a.ts', 'node_modules/.bin/tsx a.ts')).toBe(true);
     expect(runsCommand('tools/node_modules/.bin/tsx a.ts', 'node_modules/.bin/tsx a.ts')).toBe(false);
@@ -218,8 +202,6 @@ describe('the gate', () => {
 
   it('catches the command drifting inside a step that kept its name', async () => {
     sb.write(WF, WORKFLOW.replace('check-widget.ts', 'check-widget.ts --only-some-of-it'));
-    // Still a superstring, so still fine — drift is a command that no longer
-    // CONTAINS the registered one.
     expectPass(await sb.run(spec));
     sb.write(WF, WORKFLOW.replace('tools/src/gates/check-widget.ts', 'tools/src/gates/other.ts'));
     expectFail(await sb.run(spec), "does not run the registry's command");
@@ -240,9 +222,6 @@ describe('the gate', () => {
   });
 
   it('lets a claimed row skip the per-job crowd count when it names no job', async () => {
-    // ci_job is how a shared job's crowding is tallied, and it is also how
-    // checkJobs knows the job holds a gate; drop it and both back off, which
-    // this reads as the job going unclaimed rather than as a crash.
     editRegistry((r) => {
       delete (r.gates[0] as Gate).ci_job;
     });
@@ -296,9 +275,6 @@ describe('the gate', () => {
   });
 
   it('excuses a person-only gate from wired/wired_note — nothing runs it to compare', async () => {
-    // hasCode short-circuits on the first run place that is 'local' or has a
-    // workflow behind it; a person-only gate (no 'local', its one place with
-    // no workflow) has to check that place before it is excused.
     editRegistry((r) => {
       r.gates.push({ ...HUMAN_GATE, id: 'someone-else-reads-it' });
     });
@@ -347,9 +323,6 @@ describe('the gate', () => {
   });
 
   it('says nothing about a missing workflow that no row claims to run in', async () => {
-    // A place can exist in runs_values (documentation-only, or not yet wired
-    // to a gate) with no row pointing at it — a missing file there is not a
-    // registry/reality mismatch, since reality promised nothing.
     editRegistry((r) => {
       r.runs_values['nightly'] = { meaning: 'a nightly.yml step', workflow: '.github/workflows/nightly.yml' };
     });
@@ -357,10 +330,6 @@ describe('the gate', () => {
   });
 
   it('skips the change-place jobs check entirely when its workflow file is missing', async () => {
-    // checkJobs and checkConditionalJobs both read the CHANGE_PLACE workflow
-    // a second time; a row can still claim to run there even though the file
-    // itself is gone, and both checks have to back off rather than crash on
-    // a read of nothing.
     editRegistry((r) => {
       (r.runs_values['ci'] as { workflow?: string }).workflow = '.github/workflows/gone.yml';
     });
@@ -371,8 +340,6 @@ describe('the gate', () => {
   });
 
   it('reads no workflow the registry does not name', async () => {
-    // legacy.yml runs the pre-migration build; nothing registers it, so a
-    // step there is none of this gate's business.
     sb.write('.github/workflows/legacy.yml', 'jobs:\n  legacy:\n    steps:\n      - name: make check\n        run: make check\n');
     expectPass(await sb.run(spec));
   });
@@ -454,9 +421,6 @@ describe('jobs', () => {
   });
 
   it('treats a registry with no setup_steps map as having none, not every step excused', async () => {
-    // setup_steps is required by the type, but the file on disk is read as
-    // plain JSON — a hand-edited registry.json missing the key entirely is
-    // not a type error until something reads it, and this is that something.
     editRegistry((r) => {
       delete (r as Partial<RegistryFixture>).setup_steps;
     });
@@ -480,8 +444,6 @@ describe('jobs', () => {
 
 describe('the local side, now that the Makefile lists nothing', () => {
   it('accepts a driven gate that the Makefile never names', async () => {
-    // The whole point of the driver: `validate` is one line, and the gate list
-    // lives in the registry. A Makefile text search would fail this.
     expect(DRIVER_MAKEFILE).not.toContain('check-widget');
     expectPass(await sb.run(spec));
   });
@@ -549,9 +511,6 @@ describe('the local side, now that the Makefile lists nothing', () => {
   });
 
   it('has nothing to text-search the Makefile for when an undriven local gate names no wired command either', async () => {
-    // wired_note is the row's own admission that nothing compares the two
-    // sides — the Makefile search this describe block is named for has no
-    // command to look for.
     editRegistry((r) => {
       r.gates.push({
         ...(r.gates[0] as Gate),
@@ -656,8 +615,6 @@ describe('the gate count', () => {
   });
 
   it('says nothing about the count in a file that carries no gate-count markers at all', async () => {
-    // A file can exist and even be COUNT_FILES-eligible without ever having
-    // grown the block — nothing to splice into means nothing to compare.
     sb.write(
       TRIAGE,
       ['# Triage a red gate', '', 'Hand-written prose that must survive every regeneration.', '', '## Widget check', ''].join('\n'),
@@ -668,8 +625,6 @@ describe('the gate count', () => {
 
 describe('oracle scenarios', () => {
   it('registry-O1: a consistent row passes; a workflow-only step rename gives two findings on the workflow file', async () => {
-    // The row names its CI job and step, local command and runbook anchor,
-    // matching the change workflow, the program and a triage heading.
     const r0 = await sb.run(spec);
     expectPass(r0);
     expect(r0.out.split('\n')).toHaveLength(1);
@@ -688,15 +643,12 @@ describe('the real tree', () => {
   const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, SRC), 'utf8')) as Registry;
 
   it('agrees with the real Makefile, workflow, programs and triage page, counting the rows', async () => {
-    // testing-C4: the rows are recounted from the registry's JSON by this
-    // test, and the workflows from the run places that name a file.
     const workflows = Object.values(real.runs_values).filter((p) => p.workflow !== undefined).length;
     sb.rm('docs');
     sb.rm('.github');
     sb.rm('tools');
     sb.rm('Makefile');
     sb.copyRepo(SRC, TRIAGE, ...COUNT_FILES, 'Makefile', 'tools/src/gates', 'tools/src/gen');
-    // A row may run a program outside those two folders (the migration's, until the cutover).
     for (const g of real.gates) for (const p of programsOf(g)) if (!sb.exists(p)) sb.copyRepo(p);
     for (const p of Object.values(real.runs_values)) if (p.workflow !== undefined) sb.copyRepo(p.workflow);
 
@@ -708,9 +660,6 @@ describe('the real tree', () => {
   });
 
   it('holds each row to its program: name, file arguments and repair agree both ways', async () => {
-    // registry-C8 and gates-C2: a row's `positional` and `fixable` match what
-    // its program declares, and the bracketed name every finding leads with is
-    // the row's id — so a finding line always finds its row.
     for (const g of real.gates) {
       const program = programsOf(g)[0];
       expect(program, `${g.id} names no program`).toBeDefined();
@@ -722,7 +671,6 @@ describe('the real tree', () => {
   });
 
   it("holds a freshness check's fix to its generator's repair command", async () => {
-    // registry-C8: each generator's own FIX is what its STALE lines print.
     const checks = real.gates.filter((row) => row.wired?.includes('--check') === true);
     expect(checks.length).toBeGreaterThan(0);
     for (const g of checks) {

@@ -1,40 +1,3 @@
-/**
- * The synonym table's rules (KB extension; the kb-vocab skill's "The synonym
- * table"): docs/data/search-synonyms.json bridges the words a searcher types
- * to the words the pages use, and kb.mjs find reads it (tools/src/kb/rank.ts).
- * A bridge that breaks a rule never fires, or fires on the wrong pages, and
- * nothing else would say so: the table loads, and the search simply finds less.
- *
- * Two layers, `curated` and `expansions`, each an object of key → targets.
- * Every key, in both:
- *   - is a lowercase word of letters only, two or more of them — a query
- *     word is split on spaces and only words of two letters or more score
- *     (search-score.ts, queryTerms), so `ai` and `ml` can be keys, and a
- *     digit is never a stem or a synonym;
- *   - is not a stopword (search-score.ts, STOP): the scorer drops it first;
- *   - has one to four targets, none repeated and none the key itself;
- *   - names only targets in the corpus vocabulary: the words, two letters
- *     or more, of every page-tree page's declared facts (slug, title,
- *     description, aliases, tags, solves), which is what both scorers match a
- *     synonym against. A target outside it matches no fact of any page.
- * Every `expansions` key also:
- *   - names no target that contains the key, since the scorers match by
- *     substring and the key already found that word (the rule is one way:
- *     `alerting → alert` is the point of a bridge);
- *   - is not a `curated` key too: a curated key takes its value whole, so the
- *     expansion would be dead;
- *   - sits in sorted order, so a diff shows one key added or dropped.
- * And `expansionMeta.entries` counts the `expansions` keys. The meta's hash
- * and date are a hand stamp at a release boundary; no rule reads them.
- *
- * `curated` keeps its hand-picked order and may bridge a word to a longer one
- * (`cache → cached`): it is the small layer where a person chose every pair.
- * What no program can check stays the skill's: a target that means something
- * else in this corpus, a target on forty pages, a bridge added for the count.
- *
- * Usage: check-search-synonyms   (no arguments)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -47,13 +10,10 @@ import { readStructure } from '../site/site-output.js';
 
 export const SRC = 'docs/data/search-synonyms.json';
 
-/** The most targets one key may name. */
 export const MAX_TARGETS = 4;
 
-/** A key the scorers can use: a lowercase word of two letters or more. */
 export const KEY = /^[a-z]{2,}$/;
 
-/** The words, two letters or more, lowercased, of a text. */
 export function wordsOf(text: string): string[] {
   return text
     .toLowerCase()
@@ -61,10 +21,6 @@ export function wordsOf(text: string): string[] {
     .filter((w) => w.length >= 2);
 }
 
-/**
- * The corpus vocabulary: every word of every page-tree page's declared facts.
- * A row whose file is gone adds nothing; the structure gate names it.
- */
 export function factVocabulary(root: string): Set<string> {
   const placed = placedPages(readStructure(root))
     .filter(fromPageTree)
@@ -84,7 +40,6 @@ export function factVocabulary(root: string): Set<string> {
   return out;
 }
 
-/** Every broken rule of the table, one message each, in file order; empty when it holds. */
 export function synonymFindings(data: unknown, vocabulary: ReadonlySet<string>): string[] {
   if (!isObject(data)) return ['is not a JSON object'];
   const out: string[] = [];

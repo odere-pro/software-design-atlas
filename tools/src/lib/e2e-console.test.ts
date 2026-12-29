@@ -1,7 +1,3 @@
-/**
- * The console judgement behind the e2e fixture (tools/src/lib/e2e-console.ts).
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { judgeConsole, type ExpectedConsole } from './e2e-console.js';

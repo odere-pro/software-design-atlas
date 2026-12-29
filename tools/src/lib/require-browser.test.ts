@@ -1,5 +1,3 @@
-/** The browser requirement: only the exact value 1 turns a missing browser into a finding. */
-
 import { describe, expect, it } from 'vitest';
 
 import { browserRequired, REQUIRE_BROWSER } from './require-browser.js';

@@ -1,8 +1,3 @@
-/**
- * The folder stubs: a hub's folder address leads to the hub, from disk and from
- * a server.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';

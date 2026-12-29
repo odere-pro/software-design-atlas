@@ -1,14 +1,8 @@
-/**
- * The build block's shape (KB-019), judged on parsed nodes: what passes and
- * each way to fail.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { buildProblems, itemWords, leadAndNote } from './build-shape.js';
 import { parseKb, type ListItem, type Nodes } from './kb-attrs.js';
 
-/** The nodes under a build heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## Build it\n<!--meta block=build-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const group = (heading: string, polarity: string, items: readonly string[]): string => `### ${heading}\n<!--meta polarity=${polarity}-->\n\n${items.join('\n')}\n`;
@@ -23,7 +17,6 @@ const messages = (body: string): string[] => buildProblems(nodesOf(body)).map((p
 const item = (n: number): string => `- **Part ${String(n)}** — A note.`;
 const items = (n: number): string[] => Array.from({ length: n }, (_, i) => item(i + 1));
 
-/** The first list item of a markdown list. */
 const itemOf = (md: string): ListItem => {
   const list = parseKb(md).tree.children[0];
   if (list?.type !== 'list') throw new Error('no list');

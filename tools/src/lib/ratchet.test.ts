@@ -1,8 +1,3 @@
-/**
- * The kb-shape ratchets: one allowlist per rule, an entry's `covers` choosing
- * its rule, and `maxWords` holding a description to the length it was listed at.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import type { AllowEntry } from './allowlist.js';

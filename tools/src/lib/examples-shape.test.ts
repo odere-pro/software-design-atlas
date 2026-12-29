@@ -1,14 +1,8 @@
-/**
- * The examples block's shape (KB-017), judged on parsed nodes: what passes and
- * each way to fail, and the item form the usecases block shares.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { examplesProblems, leadItemProblems } from './examples-shape.js';
 import { parseKb, type ListItem, type Nodes } from './kb-attrs.js';
 
-/** The nodes under an examples heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## Examples\n<!--meta block=examples-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const group = (polarity: string, items: readonly string[]): string => `### ${polarity}\n<!--meta polarity=${polarity}-->\n\n${items.join('\n')}\n`;
@@ -18,7 +12,6 @@ const BAD = group('bad', ['- **Trip on one error** — It flaps.', '- **Share on
 const messages = (body: string): string[] => examplesProblems(nodesOf(body)).map((p) => p.message);
 const fence = (lang: string, lines: number, meta = ''): string => `\n  \`\`\`${lang}${meta === '' ? '' : ` ${meta}`}\n${Array.from({ length: lines }, (_, i) => `  line${String(i)}`).join('\n')}\n  \`\`\`\n`;
 
-/** The first list item of a markdown list. */
 const itemOf = (md: string): ListItem => {
   const list = parseKb(md).tree.children[0];
   if (list?.type !== 'list') throw new Error('no list');

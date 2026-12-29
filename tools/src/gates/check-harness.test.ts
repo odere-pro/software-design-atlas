@@ -1,11 +1,3 @@
-/**
- * The shape gate over `.claude/`. What it defends is reachability: a skill no
- * description routes to, a verifier that can write, a hook that talks on input
- * it cannot read and a folder nothing checks each fail a session quietly. Every
- * case below is one of those, planted on a harness the gate passes; the last
- * block runs the gate on the real harness and recounts it by a plain walk.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -47,7 +39,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The finding lines a run printed. */
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[harness-shape] FAIL'));
 
 const SKILL = '.claude/skills/widget/SKILL.md';
@@ -263,7 +254,6 @@ describe('skills (self-check-C3)', () => {
 
 describe('description size (the harness listing budget)', () => {
   const one = async (): Promise<string[]> => findings((await sb.run(spec)).err);
-  /** A quoted description of exactly `n` characters holding a trigger and a boundary. */
   const sized = (n: number): string => {
     const head = 'Use when needed. Not for gadgets. ';
     return `"${head}${'x'.repeat(n - head.length)}"`;
@@ -286,7 +276,6 @@ describe('description size (the harness listing budget)', () => {
 
   it('fails all the skills together over the budget, naming the total, and passes at it', async () => {
     harnessTree(sb);
-    // 46 skills at the cap, plus the fixture's own, leave room for one more of a few hundred characters.
     for (let i = 0; i < 46; i += 1) sb.write(`.claude/skills/skill${i}/SKILL.md`, skillText(`skill${i}`, sized(DESCRIPTION_CAP)));
     const widget = (skillText('widget').match(/description: (.*)\n/)?.[1] as string).length;
     const room = DESCRIPTIONS_BUDGET - (46 * DESCRIPTION_CAP + widget);
@@ -486,16 +475,12 @@ describe('agents (skills-and-agents-C4, -C5, -C9)', () => {
     const clean = await sb.run(spec);
     expectPass(clean);
 
-    // The fixture tree the verifier is handed, read back in review: a build
-    // file with one target, a page naming a target it lacks on line 3 and an
-    // existing path on line 5.
     sb.write('Makefile', 'build:\n\t@true\n');
     sb.write('docs/page.md', '# A page\n\nRun `make deploy` to ship.\n\nThe gate lives in `Makefile`.\n');
     const page = sb.read('docs/page.md').split('\n');
     expect(page[2]).toContain('make deploy');
     expect(sb.read('Makefile')).not.toMatch(/^deploy:/m);
     expect(sb.exists((page[4] as string).match(/`([^`]+)`/)?.[1] as string)).toBe(true);
-    // The reply that fixture earns fits the shape the definition states.
     const reply = [
       'docs/page.md:3 — "make deploy" — Makefile:1 defines only build — stale',
       'checked: 2 claims on docs/page.md',
@@ -520,10 +505,6 @@ describe('agents (skills-and-agents-C4, -C5, -C9)', () => {
     sb.copyRepo(CLAIM, TRIAGE);
     const text = sb.read(TRIAGE);
 
-    // The fixture: the driver's own failure block for a registered gate — the
-    // real inbox-cap row, run over an inbox of 21 entries. The driver spawns a
-    // row's local_command, so that one field runs this checkout's program by
-    // absolute path; every field the block prints is the row's own.
     const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs/data/gates.json'), 'utf8')) as Registry;
     const row = real.gates.find((g) => g.id === 'inbox-cap') as Gate;
     const program = `node_modules/.bin/tsx ${shellQuote(path.join(REPO_ROOT, 'tools/src/gates/check-inbox.ts'))}`;
@@ -538,7 +519,6 @@ describe('agents (skills-and-agents-C4, -C5, -C9)', () => {
     expect(block[0]).toMatch(/^\[inbox-cap\] FAIL docs\/inbox\.md: 21 entries, cap 20/);
     expect(block.slice(-3)).toEqual([`   repro: ${row.command}`, `   fix:   ${row.fix}`, `   more:  ${row.runbook}`]);
 
-    // Read back against the row: the answers that fixture earns, in the shape the definition states.
     const answers = {
       gate: /^\[([\w-]+)\] FAIL /.exec(block[0] as string)?.[1],
       repro: (block.at(-3) as string).replace(/^ {3}repro: /, ''),
@@ -835,7 +815,6 @@ describe('misuse', () => {
 });
 
 describe('the real harness', () => {
-  /** A plainer count: every folder under .claude/skills/ holding a SKILL.md, every .md agent, rule and .sh hook. */
   const count = (dir: string, keep: (name: string) => boolean): number =>
     fs.readdirSync(path.join(REPO_ROOT, '.claude', dir)).filter(keep).length;
 

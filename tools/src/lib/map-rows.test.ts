@@ -1,8 +1,3 @@
-/**
- * The rows an implements edge may pin: the body rows of a mapping or matrix
- * block, each with its label, and nothing outside those blocks.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { STORE_PAGE } from './fixtures.js';
@@ -17,10 +12,8 @@ describe('mapRows', () => {
       ['mapping-row-2', 'Queues'],
     ]);
     expect([...mapRows(matrix + choosing)]).toEqual([['matrix-row-1', 'Scale']]);
-    // A table above the first block heading sits in no block at all.
     expect([...mapRows('| a | b |\n| --- | --- |\n| 1 | 2 |\n')]).toEqual([]);
   });
-
 
   it('reads a label as plain text, its link and emphasis taken off', () => {
     const page = '## Mapping\n<!--meta block=mapping-->\n\n| Capability | AWS |\n| --- | --- |\n| **Managed** [cache](../x.md) | ElastiCache |\n';

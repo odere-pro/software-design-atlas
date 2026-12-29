@@ -1,20 +1,3 @@
-/**
- * The bash test suite passes (spec: kb.gates.testing; kb.harness.hooks,
- * hook-tests).
- *
- * The hooks under `.claude/hooks/` are bash, and so are their tests:
- * `tests/**\/*.test.sh`, run by `tests/run.sh`. That runner is the suite for a
- * person — one PASS or FAIL line per file, a failing file's transcript under
- * it — and it reports on stdout, in its own shape. This wrapper runs the same
- * runner and keeps the gate contract: one summary line when clean, and on
- * failure one line per failed assertion,
- * `[tests-bash] FAIL <test file>:<line>: <assertion label>`, at the line
- * `tests/lib.sh` reports it from. A file that failed without a parsed
- * assertion — a crash, a lost EXIT trap — is one finding naming the file.
- *
- * Usage: check-bash-suite   (takes no arguments: the suite runs whole)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -35,7 +18,6 @@ export interface Transcript {
   readonly assertions: number;
 }
 
-/** What `tests/run.sh` said, as findings and counts. */
 export function parseTranscript(out: string): Transcript {
   const findings: SuiteFinding[] = [];
   let files = 0;
@@ -108,8 +90,6 @@ export const spec: GateSpec = {
     const t = parseTranscript(r.stdout);
     for (const f of t.findings) ctx.fail(f.file, f.what, f.line);
     if (r.status !== 0 && ctx.findings === 0) {
-      // `split('\n')` on any string, empty included, always answers at least
-      // one element, so `.at(-1)` is never the array's `undefined`.
       const said = r.stderr.trim().split('\n').at(-1) as string;
       ctx.fail(RUNNER, `exited ${r.status} and named no failing test: ${said}`);
     }

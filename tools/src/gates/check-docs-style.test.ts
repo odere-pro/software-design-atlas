@@ -1,12 +1,6 @@
-/**
- * Every published page keeps one shape, PAGE-001 to PAGE-008 of
- * docs/reference/page-rules.md (spec: kb.content.page-shape). Findings are in
- * the rule-id shape and carry the rule's anchor; code fences are invisible.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, pagesTree, pageText, structureJson } from '../lib/fixtures.js';
+import { PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, pagesTree, pageText, REAL_TREE_TIMEOUT, structureJson } from '../lib/fixtures.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { measuredSet, pageFindings, publishedSources, RULES_PAGE, shaped, spec } from './check-docs-style.js';
 
@@ -17,13 +11,9 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The real tree is 380-odd pages: on a loaded machine one run outlasts the suite's default. */
-const REAL_TREE_TIMEOUT = 180_000;
 
-/** The finding ids and lines one page body gives, as `ID:line`. */
 const ids = (text: string, type: 'md' | 'mdx' = 'md', desc: string | undefined = 'Fine.'): string[] => pageFindings(text, type, desc).map((f) => `${f.id}:${String(f.line)}`);
 
-/** A page body with its H1, intro and one section; lines are numbered from 1. */
 const page = (...body: string[]): string => ['---', 'description: Fine.', '---', '', '# Title', '', 'Intro.', '', ...body].join('\n');
 
 it('page-shape-O1: an H4 on line 12 fails PAGE-002 there; four backticks hide a #### sample until it moves out', async () => {
@@ -128,7 +118,6 @@ describe('arguments', () => {
   });
 
   it('never widens the set: a named working file, unlisted page or stamped hub is skipped, as the whole run skips it', async () => {
-    // What `make validate-changed` hands over after an edit to the trap inbox or the map's rows.
     const inbox = 'docs/inbox.md';
     const unlisted = 'docs/patterns/caching/unlisted.md';
     const hub = 'site/src/content/docs/caching/index.mdx';

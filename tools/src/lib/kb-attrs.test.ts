@@ -1,17 +1,8 @@
-/**
- * The markdown dialect's data layer: every citation anchor a page has today
- * must come back from its markdown on the same element. The id table is the
- * contract three converters and a round-trip build against, so each row is
- * pinned here.
- */
-
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-// A plain object passed to runSync() is normalised into a throwaway VFile
-// rather than mutated in place, so inspecting `.messages` needs the real class.
 import { VFile } from 'vfile';
 
 import {
@@ -40,7 +31,6 @@ import {
   type Root,
 } from './kb-attrs.js';
 
-/** id → element, for the assertions below. */
 function byId(md: string): Map<string, KbElement> {
   const { tree } = parseKb(md);
   const m = new Map<string, KbElement>();
@@ -190,7 +180,6 @@ describe('applyKbAttrs — the carriers', () => {
   it('gives a list item the suffix at the end of its first paragraph', () => {
     const m = byId('## V\n<!--meta block=variations-->\n\n- **A** — one. {#first}\n- **B** — two.\n');
     expect(m.get('first')).toMatchObject({ kind: 'item', text: 'A — one.' });
-    // An explicit id takes no number, so the next item is the first numbered one.
     expect(m.get('variations-item-1')).toMatchObject({ kind: 'item', text: 'B — two.' });
   });
 
@@ -235,7 +224,6 @@ describe('applyKbAttrs — the carriers', () => {
     expect(els.find((e) => e.id === 'deepdives-ul-1')).toMatchObject({ kind: 'list' });
     expect(els.find((e) => e.id === 'deepdives-why')).toMatchObject({ kind: 'sketch', text: 'Why' });
     expect(els.find((e) => e.id === 'deepdives-p-1')).toMatchObject({ text: 'Because.' });
-    // No block-form paragraph survives as content.
     expect(els.some((e) => e.text.includes('{'))).toBe(false);
   });
 
@@ -246,7 +234,6 @@ describe('applyKbAttrs — the carriers', () => {
     expect(gluedRow.map((p) => p.message)).toEqual([expect.stringContaining('became a row')]);
     const afterPara = parseKb('Text.\n\n{#y}\n');
     expect(afterPara.problems.map((p) => p.message)).toEqual([expect.stringContaining('must follow a table')]);
-    // Refused, so kept: the brace line is still on the page for the author to fix.
     expect(deriveElements(afterPara.tree).map((e) => e.text)).toEqual(['Text.', '{#y}']);
     const badBody = parseKb('- one\n\n{colour=red}\n');
     expect(badBody.problems.map((p) => p.message)).toEqual([expect.stringContaining('unknown key "colour"')]);
@@ -267,9 +254,6 @@ describe('applyKbAttrs — the carriers', () => {
   });
 
   it('keeps an escaped block-form brace line as text too, the same consistency check', () => {
-    // The paragraph's own decoded text has already lost the backslash by the
-    // time this reads it; only comparing it against the raw source (what the
-    // author actually typed) tells an escape from a real block-form suffix.
     const md = '- one\n\n\\{#y}\n';
     const { tree, problems } = parseKb(md);
     expect(problems).toEqual([]);
@@ -283,9 +267,6 @@ describe('applyKbAttrs — the carriers', () => {
   });
 
   it('names a synthetic node with no position, rather than inventing a line', () => {
-    // A parsed tree carries positions; a node an earlier plugin in the
-    // pipeline generated does not (unist makes position optional), and the
-    // finding has to omit the line rather than claim one.
     const tree = {
       type: 'root',
       children: [{ type: 'paragraph', children: [{ type: 'text', value: '{#y}' }] }],
@@ -318,9 +299,6 @@ describe('applyKbAttrs — the carriers', () => {
   });
 
   it('falls back to the processed info string on a tree read with no source', () => {
-    // Without `source` a fence's meta comes from CommonMark's own `code.meta`
-    // instead of a raw re-slice of the line — the same fallback a caller that
-    // only has a tree, never the original markdown, always takes.
     const tree = unified().use(remarkParse).use(remarkGfm).parse('## S\n<!--meta block=structure-->\n\n```mermaid caption="C"\nx\n```\n');
     expect(applyKbAttrs(tree)).toEqual([]);
     expect(deriveElements(tree).find((e) => e.kind === 'figure')).toMatchObject({ text: 'C' });
@@ -385,8 +363,6 @@ describe('applyKbAttrs — the carriers', () => {
       'requirement=fr belongs under the requirements block, not the description block',
     ]);
     expect(msgs('## R\n<!--meta block=requirements-->\n\n### F\n<!--meta requirement=nfr-->\n\n## P\n<!--meta block=production-->\n\n### K\n<!--meta polarity=check-->\n')).toEqual([]);
-    // An H3 fact before any H2 at all, or under one with no block= fact,
-    // names "outside a block" rather than a block that never applied.
     expect(msgs('### F\n<!--meta requirement=fr-->\n')).toEqual([
       'requirement=fr belongs under the requirements block, not outside a block',
     ]);
@@ -419,10 +395,6 @@ describe('the remark plugin', () => {
   });
 
   it('reads the file value as source in every shape vfile hands it, string, absent or a Buffer', () => {
-    // applyKbAttrs needs `source` to tell an escaped brace from a real one:
-    // `\{#y}` after a list is text, not a block-form suffix. A
-    // string or a Buffer carries it; a file with no value cannot, and the
-    // brace is then read as the suffix it looks like.
     const md = '- one\n\n\\{#y}\n';
     const processor = unified().use(remarkParse).use(remarkGfm).use(remarkKbAttrs);
     const shape = (file: VFile): string[][] => {
@@ -446,8 +418,6 @@ describe('the remark plugin', () => {
   });
 
   it('omits place rather than inventing one, for a problem with no line', () => {
-    // A node an earlier plugin in the pipeline generated carries no
-    // position (unist makes it optional), so a problem on one has no line.
     const processor = unified().use(remarkParse).use(remarkGfm).use(remarkKbAttrs);
     const tree = {
       type: 'root',
@@ -864,9 +834,6 @@ describe('deriveElements and plainText', () => {
   });
 
   it('plainText reads an image with no alt text as empty, not undefined', () => {
-    // remark-parse always writes `alt`, but mdast makes it optional, and the
-    // plugin also reads image nodes that earlier plugins in a pipeline build
-    // without one.
     const node = { type: 'paragraph', children: [{ type: 'image', url: 'x.png' }] } as unknown as Parameters<
       typeof plainText
     >[0];

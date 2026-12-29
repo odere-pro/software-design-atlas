@@ -1,63 +1,3 @@
-/**
- * Hold every harness file to its written shape (spec: kb.harness.self-check,
- * shape-gate and folder-list; the shapes themselves are
- * kb.harness.skills-and-agents, kb.harness.scoped-rules and kb.harness.hooks).
- *
- * A skill or agent description written as a plain scalar holding a colon and
- * a space fails: strict YAML reads `key: value` inside one as a nested
- * mapping, so the value is quoted. A skill or agent body that cites an element
- * as `<page>.html#<id>` fails: pages are markdown, so a citation is
- * `<page>.md#<id>`, and only a `site/…` path or a `file://` URL may name a
- * built `.html` page.
- *
- * A skill whose description never says when to use it is a skill no session
- * reaches for; a verifier holding a shell can change the tree it reports on; a
- * hook that prints on input it cannot read decides something nobody asked. No
- * page gate reads `.claude/`, so this one does, folder by folder:
- *
- *   the list    `CLAUDE_DIRS` below is the one list of the folders directly
- *               under `.claude/`. A folder it does not name is a finding: the
- *               tooling parks its own folders there too, and a walk cannot
- *               tell one of those from a harness one, so each costs a row
- *               saying what its files are and what holds them. The route gate
- *               (check-harness-routes.ts) reads the same list.
- *   an entry    a skill is a folder holding SKILL.md; an agent, a rule, a
- *               hook and a workflow are one file each, of the extension its
- *               row names. A folder in place of a file, or a file of another
- *               extension, is a finding.
- *   a skill     frontmatter `name` (its folder's) and a `description` holding
- *               a trigger ("Use when …") and a boundary ("Not for …"); a body
- *               that states the gap, then numbered steps, then ends with a
- *               "Done means" list. The harness shows each description from one
- *               shared budget and drops what does not fit, so a description is
- *               at most DESCRIPTION_CAP characters and all the skills' together
- *               at most DESCRIPTIONS_BUDGET.
- *   an agent    frontmatter `name` (its file's), a `description` with the same
- *               trigger and boundary, a `tools` list, and a section headed as
- *               its reply, holding the fixed shape its caller re-checks. The
- *               two verifiers declare exactly Read, Glob and Grep. The claim
- *               verifier's reply section holds its finding line, citing a page
- *               line and a tree line, and says it closes on exactly two lines,
- *               `checked:` then `untestable:`, with nothing after them; the
- *               triage agent's holds its five answers.
- *   a rule      the checks in ../lib/rules.ts: a description, and `paths` as
- *               a list of globs (a core rule always; another names its `act`).
- *   a hook      executable; run on an empty and on a non-JSON payload it exits
- *               0, prints nothing and finishes within its wired timeout (10 s
- *               at most); wired in `.claude/settings.json`, which wires no hook
- *               that is not there.
- *
- * `docs/data/allow/harness-shape.json` ships empty. An entry may excuse one
- * named skill's description and body findings — never a missing SKILL.md, name
- * or description — and needs a reason, an owner and a since date. An entry
- * that excuses nothing is a finding.
- *
- * With no `.claude/` folder there is nothing to hold: the run exits 0 and
- * counts zero. It takes no arguments.
- *
- * Usage: check-harness   (0 clean, 1 findings, 2 misuse)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -70,26 +10,15 @@ import { outsideFences } from '../lib/context-docs.js';
 
 export const CLAUDE = '.claude';
 
-/** What an entry of one folder is: a folder holding one file, or one file of these extensions. */
 export type EntryShape = { readonly folder: string } | { readonly ext: readonly string[] };
 
-/** One row of the folder list (spec: kb.harness.self-check.folder-list). */
 export interface ClaudeDir {
-  /** The shape this gate holds each entry to, or null where the row says what holds it instead. */
   readonly type: 'skill' | 'agent' | 'rule' | 'hook' | null;
-  /** What one entry is, or null when the folder's entries are not this repo's to judge. */
   readonly entry: EntryShape | null;
-  /** The extensions the route gate reads here for links and untracked paths; empty reads nothing. */
   readonly reads: readonly string[];
-  /** Who holds the entries, in a sentence; for a typed row, the gate that shapes them. */
   readonly heldBy: string;
 }
 
-/**
- * Every folder directly under `.claude/`, and what the repo does with it. The
- * one list: this gate and the route gate both read it, and a folder missing
- * from it fails here.
- */
 export const CLAUDE_DIRS: Readonly<Record<string, ClaudeDir>> = {
   agents: {
     type: 'agent',
@@ -97,9 +26,6 @@ export const CLAUDE_DIRS: Readonly<Record<string, ClaudeDir>> = {
     reads: ['.md'],
     heldBy: 'this gate: frontmatter, a trigger and a boundary, a tools list and a reply section',
   },
-  // `claude plugin eval` cases for the harness, run against `.claude/` as the plugin `atlas`
-  // (manifest in `.claude/.claude-plugin/`). Each case is a folder holding case.yaml, a
-  // scaffold and nothing a session reads as a route, so the route gate reads nothing here.
   evals: {
     type: null,
     entry: { folder: 'case.yaml' },
@@ -124,16 +50,12 @@ export const CLAUDE_DIRS: Readonly<Record<string, ClaudeDir>> = {
     reads: ['.md'],
     heldBy: 'this gate: frontmatter, a trigger and a boundary, the gap, numbered steps and "Done means"',
   },
-  // A Workflow-tool script: code, but its prompts are prose a session acts on,
-  // so the route gate reads it like a skill. No specification shapes it beyond
-  // the one file of its extension.
   workflows: {
     type: null,
     entry: { ext: ['.mjs'] },
     reads: ['.mjs'],
     heldBy: 'review, and the route gate for its links and untracked paths',
   },
-  // Other sessions' checkouts (git-excluded): each judged by the gates running inside it.
   worktrees: {
     type: null,
     entry: null,
@@ -142,29 +64,17 @@ export const CLAUDE_DIRS: Readonly<Record<string, ClaudeDir>> = {
   },
 };
 
-/** Where this gate's excuses live. */
 export const ALLOWLIST = 'docs/data/allow/harness-shape.json';
-/** Where the hooks are wired. */
 export const SETTINGS = '.claude/settings.json';
 
-/** The tools a verifier declares, exactly (skills-and-agents-C4). */
 export const VERIFIER_TOOLS: readonly string[] = ['Read', 'Glob', 'Grep'];
 
-/** What a verifier's reply section must hold. */
 export interface VerifierShape {
   readonly role: string;
-  /** Literal parts the section states, each somewhere in it. */
   readonly reply: readonly string[];
-  /** The lines the reply ends on, in order, on consecutive lines with nothing after them but a fence close or a blank line. */
   readonly closing?: readonly string[];
 }
 
-/**
- * The two verifier agents and the reply each one states (skills-and-agents-C5,
- * -C9): the claim verifier's finding line — the page line, the claim, the tree
- * line it cites, the severity — and its exactly two closing lines; the triage
- * agent's five answers.
- */
 export const VERIFIERS: Readonly<Record<string, VerifierShape>> = {
   'claim-audit': {
     role: 'the claim verifier',
@@ -177,22 +87,14 @@ export const VERIFIERS: Readonly<Record<string, VerifierShape>> = {
   },
 };
 
-/** The two payloads a hook must answer with silence and exit 0 (self-check-C5). */
 export const HOOK_PAYLOADS: readonly (readonly [label: string, input: string])[] = [
   ['an empty payload', ''],
   ['a non-JSON payload', 'not json {'],
 ];
 
-/**
- * The longest the gate waits for a hook on one payload, in seconds. The runtime
- * kills a hook at its wired `timeout`; on input it cannot read a hook answers
- * at once, so the gate holds it to that timeout and never waits past this.
- */
 export const HOOK_LIMIT_S = 10;
 
-/** The most characters one skill description may hold; the harness lists each description from a shared budget. */
 export const DESCRIPTION_CAP = 350;
-/** The most characters all the skills' descriptions may hold together; the harness drops descriptions past its listing budget. */
 export const DESCRIPTIONS_BUDGET = 16_500;
 
 const TRIGGER = /\bUse when\b/;
@@ -203,12 +105,9 @@ const NUMBERED_ITEM = /^\d+[.)][ \t]+\S/;
 const LIST_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S/;
 const DONE = /^Done means\b/i;
 const REPLY = /\b(?:reply|replies|return|returns)\b/i;
-/** A token ending `.html#<id>`: the run of path characters before it, the anchor after. */
 const HTML_CITATION = /[^\s`()"'<>[\]]*\.html#[\w-]*/g;
-/** A YAML block-scalar marker in place of a value: `|`, `>`, `|-`, `>+`, `>2` … */
 const BLOCK_SCALAR = /^[|>][-+]?\d*[-+]?$/;
 
-/** The folders directly under `.claude/`, by name, sorted; dot-prefixed ones are the OS's. */
 export function claudeDirs(root: string): string[] {
   const abs = path.join(root, CLAUDE);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) return [];
@@ -219,7 +118,6 @@ export function claudeDirs(root: string): string[] {
     .sort();
 }
 
-/** The entries of one listed folder, repo-relative and sorted, dot-prefixed names skipped. */
 export function entriesOf(root: string, dir: string): string[] {
   return fs
     .readdirSync(path.join(root, dir), { withFileTypes: true })
@@ -228,7 +126,6 @@ export function entriesOf(root: string, dir: string): string[] {
     .sort();
 }
 
-/** The file lines of `text` with the frontmatter block and every fence blanked. Line numbers are kept. */
 export function bodyLines(text: string): string[] {
   const lines = outsideFences(text).split('\n');
   if (lines[0] === '---') {
@@ -238,30 +135,18 @@ export function bodyLines(text: string): string[] {
   return lines;
 }
 
-/** The 1-based line of a frontmatter key in `text`, or undefined. */
 export function keyLine(text: string, key: string): number | undefined {
   const at = text.split('\n').findIndex((l) => l.startsWith(`${key}:`));
   return at === -1 ? undefined : at + 1;
 }
 
 export interface SkillBody {
-  /** Numbered steps before "Done means": numbered headings and top-level numbered items. */
   readonly steps: number;
-  /** 1-based line of the first step, or null. */
   readonly firstStep: number | null;
-  /** Prose before the first step, which is where the gap is stated. */
   readonly gap: boolean;
-  /** Whether the body ends with a "Done means" heading holding a list. */
   readonly done: 'ok' | 'missing' | 'not-last' | 'empty';
 }
 
-/**
- * A skill body's shape (skills-and-agents-C2): the gap, numbered steps, then
- * the done conditions. A step is a heading whose text opens with a number
- * (`## 1. Name the gate`) or a top-level numbered item; one under "Done
- * means" is a condition, not a step. The "Done means" heading, at level two or
- * three, must be the last heading and hold a list.
- */
 export function skillBody(text: string): SkillBody {
   const lines = bodyLines(text);
   let steps = 0;
@@ -298,12 +183,6 @@ export function skillBody(text: string): SkillBody {
   return { steps, firstStep, gap, done };
 }
 
-/**
- * What is wrong with a description, as one sentence, or null: a value the
- * repo's frontmatter reader cannot take (it reads one line, so a folded
- * `description: >-` comes back as the marker), then a missing trigger or
- * boundary.
- */
 export function descriptionProblem(description: string): string | null {
   if (BLOCK_SCALAR.test(description.trim())) {
     return `its description is a YAML block scalar (${description.trim()}) — write it on one line: the repo's one frontmatter reader, scripts/fm-json.sh, takes single-line values`;
@@ -311,12 +190,10 @@ export function descriptionProblem(description: string): string | null {
   return descriptionGap(description);
 }
 
-/** The length of a description in characters, as a reader counts them (an astral character is one). */
 export function descriptionLength(description: string): number {
   return Array.from(description).length;
 }
 
-/** A sentence naming a description longer than DESCRIPTION_CAP, or null. */
 export function descriptionLengthProblem(description: string): string | null {
   const n = descriptionLength(description);
   return n > DESCRIPTION_CAP
@@ -324,17 +201,12 @@ export function descriptionLengthProblem(description: string): string | null {
     : null;
 }
 
-/** A sentence naming a total of skill descriptions over DESCRIPTIONS_BUDGET, or null. */
 export function descriptionsBudgetProblem(total: number): string | null {
   return total > DESCRIPTIONS_BUDGET
     ? `the skill descriptions hold ${total} characters together, over the budget of ${DESCRIPTIONS_BUDGET} — the harness drops the descriptions past its listing budget, so those skills are never offered; shorten the longest`
     : null;
 }
 
-/**
- * The value text of a frontmatter key exactly as written (quotes included),
- * read from the file's first block, or null when the key is not in it.
- */
 export function rawFrontmatterValue(text: string, key: string): string | null {
   const lines = text.split('\n');
   if (lines[0] !== '---') return null;
@@ -345,13 +217,6 @@ export function rawFrontmatterValue(text: string, key: string): string | null {
   return null;
 }
 
-/**
- * A sentence for a description written as a plain scalar that holds a colon
- * and a space, or null. Strict YAML reads `a: b` inside a plain scalar as a
- * nested mapping; a quoted string (double or single) and a block scalar are
- * safe, and the block scalar has its own finding. A missing description has
- * its own finding too, so null in is null out.
- */
 export function descriptionQuoting(raw: string | null): string | null {
   if (raw === null) return null;
   const v = raw.trim();
@@ -361,7 +226,6 @@ export function descriptionQuoting(raw: string | null): string | null {
     : null;
 }
 
-/** The `.html#` citations in a body, as `{ token, line }`, skipping a `site/…` path and a `file://` URL. */
 export function htmlCitations(text: string): { token: string; line: number }[] {
   const out: { token: string; line: number }[] = [];
   const lines = bodyLines(text);
@@ -375,12 +239,10 @@ export function htmlCitations(text: string): { token: string; line: number }[] {
   return out;
 }
 
-/** The sentence for one `.html#` citation. */
 export function htmlCitationProblem(token: string): string {
   return `cites ${token} — a page is markdown now, so cite an element as <page>.md#<id>; only a site/… path or a file:// URL may name a built .html page`;
 }
 
-/** What a description lacks of its trigger and boundary, as one sentence, or null. */
 export function descriptionGap(description: string): string | null {
   const trigger = TRIGGER.test(description);
   const boundary = BOUNDARY.test(description);
@@ -393,7 +255,6 @@ export function descriptionGap(description: string): string | null {
     : 'its description says what it is not for but not when to use it — add a "Use when …" trigger';
 }
 
-/** The problems with a skill body, each one sentence, and the line to cite where there is one. */
 export function bodyProblems(text: string): { what: string; line?: number }[] {
   const b = skillBody(text);
   const out: { what: string; line?: number }[] = [];
@@ -415,18 +276,12 @@ export function bodyProblems(text: string): { what: string; line?: number }[] {
   return out;
 }
 
-/** An agent's `tools`, from an inline list or a comma-separated string. */
 export function toolsOf(value: FmValue | undefined): string[] {
   if (value === undefined) return [];
   const items = Array.isArray(value) ? [...(value as readonly string[])] : (value as string).split(',');
   return items.map((t) => t.trim()).filter((t) => t !== '');
 }
 
-/**
- * The section an agent states its reply in: the first heading at level two or
- * three that names a reply or a return, down to the next heading at its level
- * or above. Null when there is none.
- */
 export function replySection(text: string): string | null {
   const lines = bodyLines(text);
   for (let i = 0; i < lines.length; i += 1) {
@@ -440,19 +295,12 @@ export function replySection(text: string): string | null {
       if (next !== null && (next[1] as string).length <= level) break;
       body.push(lines[j] as string);
     }
-    // The fences were blanked for reading headings; the shape itself is often
-    // fenced, so the section's text is read back from the file.
     const raw = text.split('\n').slice(i + 1, i + 1 + body.length);
     return raw.join('\n');
   }
   return null;
 }
 
-/**
- * Whether a reply section ends on its closing lines: each in order on
- * consecutive lines, the last followed by nothing but a fence close or a
- * blank line. A problem sentence, or null.
- */
 export function closingProblem(reply: string, closing: readonly string[]): string | null {
   const lines = reply.split('\n').map((l) => l.trim());
   const first = lines.findIndex((l) => l.startsWith(closing[0] as string));
@@ -467,10 +315,6 @@ export function closingProblem(reply: string, closing: readonly string[]): strin
   return null;
 }
 
-/**
- * The limit, in seconds, the gate holds each wired hook to: the smallest
- * `timeout` any command naming it declares, never above HOOK_LIMIT_S.
- */
 export function hookLimits(settings: unknown): Map<string, number> {
   const out = new Map<string, number>();
   const hooks = (settings as { hooks?: unknown } | null)?.hooks;
@@ -493,12 +337,6 @@ export function hookLimits(settings: unknown): Map<string, number> {
   return out;
 }
 
-/**
- * What one hook does with one payload, run as the runtime runs it: by its
- * path, from the root, with the project folder set, and killed at `limit`
- * seconds as the runtime kills it at its timeout. A problem sentence, or null
- * when it exits 0, prints nothing and finishes in time.
- */
 export function hookProblem(root: string, file: string, label: string, input: string, limit = HOOK_LIMIT_S): string | null {
   let r;
   try {
@@ -514,7 +352,6 @@ export function hookProblem(root: string, file: string, label: string, input: st
   return null;
 }
 
-/** Every `.claude/hooks/<file>` the hook commands of a parsed settings file name. */
 export function wiredHooks(settings: unknown): Set<string> {
   const out = new Set<string>();
   const hooks = (settings as { hooks?: unknown } | null)?.hooks;
@@ -534,11 +371,6 @@ export function wiredHooks(settings: unknown): Set<string> {
   return out;
 }
 
-/**
- * `.claude/settings.json`, parsed, or undefined when it is missing or is not
- * JSON. A missing file is a finding only when there are hooks to wire; one that
- * is not JSON always is.
- */
 export function readSettings(ctx: GateContext, hooks: readonly string[]): unknown {
   const abs = path.join(ctx.root, SETTINGS);
   if (!fs.existsSync(abs)) {
@@ -553,11 +385,6 @@ export function readSettings(ctx: GateContext, hooks: readonly string[]): unknow
   }
 }
 
-/**
- * The hooks folder and a parsed `.claude/settings.json` agree both ways: every
- * hook is wired to an event, and every hook command names a hook that is
- * there. With no settings to read, readSettings has said what is wrong.
- */
 export function checkWiring(ctx: GateContext, hooks: readonly string[], settings: unknown): void {
   if (settings === undefined) return;
   const wired = wiredHooks(settings);
@@ -578,7 +405,6 @@ export const spec: GateSpec = {
       return '[harness-shape] no .claude/ folder — 0 harness files checked';
     }
 
-    // ---- the folder list ----------------------------------------------------
     const present = claudeDirs(ctx.root);
     for (const name of present) {
       if (name in CLAUDE_DIRS) continue;
@@ -589,7 +415,6 @@ export const spec: GateSpec = {
       );
     }
 
-    // ---- entry shapes, and the files each type reads ------------------------
     const found: { file: string; type: ClaudeDir['type'] }[] = [];
     for (const [name, d] of Object.entries(CLAUDE_DIRS)) {
       const dir = `${CLAUDE}/${name}`;
@@ -630,7 +455,6 @@ export const spec: GateSpec = {
     const hooks = ofType('hook');
     const others = ofType(null).length;
 
-    // ---- skills and agents: one parser spawn for every frontmatter ----------
     const fm = frontmatterMany(ctx.root, [...skills, ...agentFiles], { lists: true });
     const text = (file: string): string => fs.readFileSync(path.join(ctx.root, file), 'utf8');
     const str = (v: FmValue | undefined): string => (typeof v === 'string' ? v : '');
@@ -667,7 +491,6 @@ export const spec: GateSpec = {
       shape.push(...bodyProblems(src));
       for (const c of htmlCitations(src)) shape.push({ what: htmlCitationProblem(c.token), line: c.line });
       if (shape.length === 0) continue;
-      // A withheld list (null) excuses nothing: the Allowlist over it is empty.
       if (list.excuses(file)) {
         excused += 1;
         continue;
@@ -718,8 +541,6 @@ export const spec: GateSpec = {
       if (reply === null) {
         ctx.fail(file, 'states no reply shape — give it a section headed as its reply ("## Reply") holding the fixed shape its caller re-checks');
       } else if (verifier !== undefined) {
-        // A part may wrap across lines in the definition's prose, so runs of
-        // whitespace read as one space on both sides.
         const flat = reply.replace(/\s+/g, ' ');
         const lacking = verifier.reply.filter((part) => !flat.includes(part.replace(/\s+/g, ' ')));
         if (lacking.length > 0) {
@@ -733,11 +554,9 @@ export const spec: GateSpec = {
       if (!agents.has(base)) ctx.fail(`${CLAUDE}/agents/${base}.md`, `is missing — ${v.role} is one of the two read-only verifiers every harness keeps`);
     }
 
-    // ---- rules --------------------------------------------------------------
     const rules = readRules(ctx.root);
     for (const p of ruleProblems(rules)) ctx.fail(p.file, p.what);
 
-    // ---- hooks: executable, silent and quick on what they cannot read, wired
     const settings = readSettings(ctx, hooks);
     const limits = hookLimits(settings);
     for (const file of hooks) {

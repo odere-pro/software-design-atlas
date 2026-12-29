@@ -1,9 +1,3 @@
-/**
- * The wrapper that turns `tests/run.sh` into a gate. The transcript parser is
- * pinned on hand-written transcripts; the end-to-end cases run the real runner
- * and the real assertion library over a one-file suite in a sandbox.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { bashSuiteTree } from '../lib/fixtures.js';
@@ -51,8 +45,6 @@ describe('parseTranscript', () => {
   });
 
   it('ignores a transcript line shaped like `| …` outside any open block', () => {
-    // With no FAIL block open there is no file to attribute a line to, even
-    // one shaped exactly like a failed assertion and its place.
     const t = parseTranscript(
       [
         '== kb bash test suite (bash 5.2), 8 at a time ==',

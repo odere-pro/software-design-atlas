@@ -1,15 +1,3 @@
-/**
- * The fixtures the suites are built out of, held to the promises they make.
- *
- * A harness bug does not fail loudly; it makes other tests agree with whatever
- * is in front of them. An `omit` that left `undefined` behind instead of
- * removing a key, or a matcher reader that quietly returned nothing, would
- * leave every suite reading it green. So the behaviours nothing else would
- * notice are asserted here. The shapes themselves are held by the type
- * checker: a required field added to a typed fixture fails `tsc` in this
- * workspace rather than in a suite.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { matcherOwners, omit, problemMatchers } from './fixtures.js';

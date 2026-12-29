@@ -1,9 +1,3 @@
-/**
- * The tag list's one reader. Each helper answers the question its caller
- * actually has — which facet, which heading, which topic — and none of them
- * throws on a list that is not in shape: that is the gate's finding to make.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { makeSandbox, type Sandbox } from './sandbox.js';
@@ -46,8 +40,6 @@ describe('the constants', () => {
   });
 
   it('gives an exercise a higher floor and the same ceiling as a page', () => {
-    // An exercise may span topics where a page may not, so its floor is higher;
-    // it is mirrored as a page, so its ceiling cannot be.
     expect(COUNTS.exercise.min).toBeGreaterThan(COUNTS.page.min);
     expect(COUNTS.exercise.max).toBe(COUNTS.page.max);
     expect(COUNTS.page).toEqual({ min: 2, max: 5 });

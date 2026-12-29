@@ -1,12 +1,3 @@
-/**
- * The key-order check (tools/src/lib/schema-order.ts). What it defends: an
- * object whose keys come in another order than its schema lists them is named
- * with where it is and what was written against what the schema lists, however
- * deep it sits (in a list, in a map, behind a `$ref`, in one branch of a union),
- * keys the schema does not list are left out of the comparison, and a schema
- * that cannot be followed says so instead of passing a value.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { CLI_OUTPUT_SCHEMAS, schemaDir } from '../contract/contract.js';
@@ -14,7 +5,6 @@ import { readSchemaDir } from './json-schema.js';
 import { keyOrderProblems, keyOrderProblemsOf, type Definitions, type OrderSchema } from './schema-order.js';
 import { REPO_ROOT } from './sandbox.js';
 
-/** An object schema listing `names` in that order. */
 const listing = (...names: string[]): OrderSchema => ({ properties: Object.fromEntries(names.map((n) => [n, {}])) });
 
 describe('keyOrderProblems', () => {

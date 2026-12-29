@@ -1,14 +1,8 @@
-/**
- * The selfcheck block's shape (KB-016), judged on parsed nodes: what passes and
- * each way to fail.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parseKb, type Nodes } from './kb-attrs.js';
 import { selfcheckProblems } from './selfcheck-shape.js';
 
-/** The nodes under a selfcheck heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## Check yourself\n<!--meta block=selfcheck-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const quote = (q: string, a: string): string => `> **${q}**\n>\n> ${a}`;

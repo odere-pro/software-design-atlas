@@ -1,67 +1,28 @@
-/**
- * The shape of a page's explain block (KB-014 of docs/reference/page-rules.md),
- * held in one place for the two readers that judge it: the kb-shape gate and
- * `kb.mjs validate`. Pure: it reads mdast nodes and returns problems; it reads
- * no file and knows no allowlist.
- *
- * The block holds, in this order and nothing else:
- *
- *   one paragraph   60 to 180 words, not opening with a bold label; it may
- *                   link a term on its first use or gloss it in parentheses
- *   a costs list    2 to 4 bullets, each opening with a bold lead and running
- *                   at most 25 words: what the pattern costs. Required on a
- *                   pattern page, optional on any other kind
- *   one example     a paragraph opening with the bold label `Example.` and
- *                   running at most 120 words (the label is not counted), or
- *                   one non-mermaid fence of at most 25 lines with a caption
- *
- * A problem carries a `ratchet` when an allowlist entry of the kb-shape gate
- * may excuse it while its rewrite is pending: `explain` for a missing example
- * or a word bound on the paragraph, `costs` for a missing costs list. Every
- * other problem (no paragraph, a bold label, a second paragraph, a malformed
- * example or costs list) is never excusable.
- */
-
 import type { ListItem } from 'mdast';
 
 import type { Ratchet } from './ratchet.js';
 import { plainText, readKb, type Nodes, type Paragraph } from './kb-attrs.js';
 
-/** The explanation paragraph's word bounds. */
 export const EXPLAIN_WORDS_MIN = 60;
 export const EXPLAIN_WORDS_MAX = 180;
-/** The kind whose pages must carry a costs list in the explain block. */
 export const COSTS_KIND = 'pattern';
-/** How many bullets the costs list holds, and the words of each (the bold lead counts). */
 export const COSTS_MIN = 2;
 export const COSTS_MAX = 4;
 export const COST_WORDS_MAX = 25;
-/** The example paragraph's word bound, label excluded. */
 export const EXAMPLE_WORDS_MAX = 120;
-/** The example fence's line bound. */
 export const EXAMPLE_FENCE_LINES_MAX = 25;
-/** The label an example paragraph opens with. */
 export const EXAMPLE_LABEL = 'Example.';
 
 export interface ExplainProblem {
   readonly message: string;
-  /** The 1-based source line of the node the problem is about, when it has one. */
   readonly line?: number;
-  /**
-   * The ratchet an allowlist entry may excuse it under, or null when nothing
-   * may: `explain` is a missing example or a word bound on the paragraph,
-   * `costs` a missing costs list.
-   */
   readonly ratchet: Ratchet | null;
 }
 
-/** What a page's kind asks of the block beyond the paragraph. */
 export interface ExplainOptions {
-  /** The costs list is required (a pattern page); otherwise it is optional. */
   readonly costsRequired?: boolean;
 }
 
-/** The words of a text: runs of non-space characters. */
 export function wordCount(text: string): number {
   const t = text.trim();
   return t === '' ? 0 : t.split(/\s+/).length;
@@ -69,13 +30,11 @@ export function wordCount(text: string): number {
 
 const lineOf = (n: Nodes): { line?: number } => (n.position === undefined ? {} : { line: n.position.start.line });
 
-/** Does a paragraph open with a bold run? Returns that run's text, or null. */
 function boldLead(node: Paragraph): string | null {
   const first = node.children[0];
   return first?.type === 'strong' ? plainText(first) : null;
 }
 
-/** The finding for one costs bullet that breaks the list's shape, or null. */
 function costProblem(item: ListItem): string | null {
   const para = item.children[0];
   if (item.children.length !== 1 || para?.type !== 'paragraph') return 'a costs bullet is one paragraph of text';
@@ -84,11 +43,6 @@ function costProblem(item: ListItem): string | null {
   return words > COST_WORDS_MAX ? `a costs bullet is ${String(words)} words — at most ${String(COST_WORDS_MAX)}` : null;
 }
 
-/**
- * Every way the nodes under an explain heading break KB-014. `nodes` are the
- * block's nodes after its `##` heading and its meta line; a stray html node
- * (the meta line) is skipped.
- */
 export function explainProblems(nodes: readonly Nodes[], options: ExplainOptions = {}): ExplainProblem[] {
   const content = nodes.filter((n) => n.type !== 'html');
   const out: ExplainProblem[] = [];
@@ -112,7 +66,6 @@ export function explainProblems(nodes: readonly Nodes[], options: ExplainOptions
     }
   }
 
-  // The costs list, when there is one, sits between the paragraph and the example.
   const costs = afterText[0]?.type === 'list' ? afterText[0] : undefined;
   const [example, ...rest] = costs === undefined ? afterText : afterText.slice(1);
   if (costs === undefined) {

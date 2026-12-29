@@ -1,9 +1,3 @@
-/**
- * The page block's lists hold together: the block is closed over exactly the
- * required, optional and KB keys, each once, and the exercise regime keeps
- * its own level list (spec: kb.content.frontmatter, value-lists).
- */
-
 import { expect, it } from 'vitest';
 
 import { DESCRIPTION_MAX, descriptionProblem, EXERCISE_KEYS, KB_KEYS, LEVELS, OPTIONAL, PAGE_KEYS, REQUIRED, STATUSES } from './page-block.js';

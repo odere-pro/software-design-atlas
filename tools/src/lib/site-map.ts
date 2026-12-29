@@ -1,23 +1,3 @@
-/**
- * What the map page draws, worked out from the data files and the pages
- * (the `map` area of docs/data/site-structure.json):
- *
- *   stackData   the pattern-to-product index: every pattern, in reading order,
- *               against the cloud product that sells it — today's
- *               scripts/build-stack-page.mjs, read from docs/ instead of site/.
- *               A pattern a capability `implements` with a pinned mapping row
- *               shows that row's four service cells, copied; one with no pin
- *               links the capability's whole table; the rest are dashes. A dash
- *               is a verdict only where docs/data/stack.json gives one: a band
- *               note, or a pattern's own reason, says no cloud sells it by
- *               nature (state `none`); every other dash records a gap in the
- *               index, never a verdict on the market. A comparison that
- *               implements the pattern rides along as a chip.
- *
- * It reads `root` and writes nothing: the site component that draws it
- * (site/src/components/StackIndex) calls it at build time.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -33,17 +13,13 @@ import { areaChain, fromPageTree, placedPages, type PlacedPage, type Structure, 
 
 export const STRUCTURE = 'docs/data/site-structure.json';
 export const RELATIONS = 'docs/data/relations.json';
-/** Which dashes are verdicts: the bands, and the single patterns, no cloud sells by nature. */
 export const STACK = 'docs/data/stack.json';
-/** The product registry: provider → the name a mapping cell says → its documentation URL. */
 export const PRODUCTS = 'docs/data/products.json';
 
-/** The top area the patterns sit under; its children are the bands of the stack index. */
 export const PATTERNS = 'patterns';
 export const CAPABILITIES = 'capabilities';
 export const COMPARISONS = 'comparisons';
 
-/** A relation record, as far as the maps read one. */
 export interface Relation {
   readonly a: string;
   readonly verb: string;
@@ -51,7 +27,6 @@ export interface Relation {
   readonly maps_a?: string;
 }
 
-/** The published pages of the page tree, each with its kind. */
 function treePages(structure: Structure): (PlacedPage & { kind: StructureArea })[] {
   return placedPages(structure)
     .filter(fromPageTree)
@@ -60,11 +35,6 @@ function treePages(structure: Structure): (PlacedPage & { kind: StructureArea })
 
 const readJson = <T>(root: string, rel: string): T => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')) as T;
 
-// ---------------------------------------------------------------------------
-// The stack index
-// ---------------------------------------------------------------------------
-
-/** The four service columns a mapping row carries after its label, and their headings. */
 export const SERVICE_COLUMNS: readonly { readonly provider: string; readonly label: string }[] = [
   { provider: 'aws', label: 'AWS' },
   { provider: 'azure', label: 'Azure' },
@@ -74,13 +44,6 @@ export const SERVICE_COLUMNS: readonly { readonly provider: string; readonly lab
 
 export const DASH = '—';
 
-/**
- * The dashes that are verdicts (docs/data/stack.json): `bands` maps a band's
- * area id to the note that says why no row in it is for sale, and `patterns`
- * maps one pattern's slug to the reason no cloud sells it. A claim leaves the
- * file the moment a capability implements the pattern: `buildStack` refuses
- * it rather than print it wrong.
- */
 export interface StackNotes {
   readonly bands: Readonly<Record<string, string>>;
   readonly patterns: Readonly<Record<string, string>>;
@@ -88,35 +51,22 @@ export interface StackNotes {
 
 export const NO_NOTES: StackNotes = { bands: {}, patterns: {} };
 
-/** A link to a page: its title and route (a fragment kept). */
 export interface StackLink {
   readonly title: string;
   readonly href: string;
 }
 
 export interface StackRow {
-  /** The row's anchor: `stack-<pattern>`, then `-2`, `-3` for a pattern's later rows. */
   readonly id: string;
   readonly pattern: StackLink;
-  /**
-   * `mapped`: a pinned mapping row's cells. `linked`: a capability implements
-   * the pattern with no row pinned, so every cell links its whole table.
-   * `none`: no capability does, and stack.json says none sells it by nature.
-   * `gap`: no capability does, and nothing says why.
-   */
   readonly state: 'mapped' | 'linked' | 'none' | 'gap';
-  /** Why no cloud sells the pattern, on a `none` row whose band carries no note of its own. */
   readonly reason?: string;
-  /** Where the cells come from: the mapping row's own label, or the capability's name. */
   readonly source?: StackLink & { readonly html: string };
-  /** Four cells of inner HTML, one per service column. */
   readonly cells: readonly string[];
-  /** The comparisons arguing the product choice, on the pattern's first row only. */
   readonly compare: readonly (StackLink & { readonly criterion?: string })[];
 }
 
 export interface StackGroup {
-  /** A band's group label; absent when the band is not subdivided. */
   readonly label?: string;
   readonly rows: readonly StackRow[];
 }
@@ -131,10 +81,8 @@ export interface StackBand {
 
 export interface StackData {
   readonly bands: readonly StackBand[];
-  /** Patterns listed, and how many of them a capability or a comparison implements. */
   readonly patterns: number;
   readonly covered: number;
-  /** Patterns a capability sells, those no cloud sells by nature, and the rest: not mapped yet. */
   readonly sold: number;
   readonly byNature: number;
   readonly open: number;
@@ -143,20 +91,13 @@ export interface StackData {
 
 const childAreas = (structure: Structure, id: string): StructureArea[] => structure.areas.filter((a) => a.nestUnder === id);
 
-/**
- * The bands of the stack index, in the structure file's order: the areas
- * directly under `patterns` that hold a page themselves or through the areas
- * nested under them. The map page generator writes one heading per band.
- */
 export function patternBands(structure: Structure): StructureArea[] {
   const holds = (a: StructureArea): boolean => a.pages.length > 0 || childAreas(structure, a.id).some(holds);
   return childAreas(structure, PATTERNS).filter(holds);
 }
 
-/** Link every registered product in one cell for one provider's column. */
 export type Linkify = (html: string, provider: string) => string;
 
-/** The phrasing content of one table cell as inner HTML, its links made routes. */
 export function cellHtml(children: readonly PhrasingContent[], fromSource: string, routes: ReadonlyMap<string, string>): string {
   const clone = structuredClone(children) as PhrasingContent[];
   const walk = (nodes: readonly PhrasingContent[]): void => {
@@ -176,7 +117,6 @@ export function cellHtml(children: readonly PhrasingContent[], fromSource: strin
   return html.replace(/^<p>/, '').replace(/<\/p>$/, '');
 }
 
-/** Every table row of one page's markdown, by its id: the row's cells as phrasing content. */
 export function tableRows(markdown: string): Map<string, PhrasingContent[][]> {
   const { tree } = parseKb(markdown);
   const out = new Map<string, PhrasingContent[][]>();
@@ -192,15 +132,8 @@ export function tableRows(markdown: string): Map<string, PhrasingContent[][]> {
   return out;
 }
 
-/** Text with its HTML characters escaped, for a cell built here rather than copied. */
 export const escapeHtml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/**
- * The stack index. `read` answers a page source's markdown; `linkify` links the
- * products in one cell for its column; `notes` says which dashes are verdicts.
- * Throws when a note claims no cloud sells a pattern some capability sells (the
- * note would be a lie), or names a band or pattern the index does not hold.
- */
 export function buildStack(
   structure: Structure,
   relations: readonly Relation[],
@@ -221,7 +154,6 @@ export function buildStack(
     return hit;
   };
 
-  // pattern → every page that implements it, capabilities then comparisons, each in reading order.
   const sources = new Map<string, { page: (typeof pages)[number]; maps?: string }[]>();
   for (const r of relations) {
     const src = bySlug.get(r.a);
@@ -286,7 +218,6 @@ export function buildStack(
           compare: i === 0 ? compare : [],
         };
       }
-      // Called for the label and for each column the row has: never past its end.
       const html = (at: number): string => cellHtml(cells[at] as PhrasingContent[], s.page.source, routes);
       return {
         id: id(i),
@@ -342,19 +273,8 @@ export function buildStack(
   return { bands, patterns, covered, sold, byNature, open: patterns - sold - byNature, rows: rowCount };
 }
 
-/**
- * Regions of a cell the linker must not touch, matched whole so the scan skips
- * them: an existing `<a>` (a cell's own link to a comparison page wins for that
- * name), a `<code>` identifier, and any lone tag, so a name is never put into
- * an attribute value.
- */
 const PROTECTED = /<a\b[^>]*>[\s\S]*?<\/a>|<code\b[^>]*>[\s\S]*?<\/code>|<[^>]+>/gi;
 
-/**
- * Link every registered product name in one mapping cell, for one provider's
- * column, with the registry's pattern (`productPattern` in runs-as.ts: longest
- * name first, never inside a longer word).
- */
 export function linkerOf(products: Readonly<Record<string, Readonly<Record<string, string>>>>): Linkify {
   const matchers = new Map<string, RegExp | null>();
   const matcherFor = (provider: string): RegExp | null => {
@@ -379,13 +299,11 @@ export function linkerOf(products: Readonly<Record<string, Readonly<Record<strin
   };
 }
 
-/** The product registry's linker, read from `root`'s products.json. */
 export async function productLinker(root: string): Promise<Linkify> {
   const data = JSON.parse(await fs.promises.readFile(path.join(root, PRODUCTS), 'utf8')) as { products?: Record<string, Record<string, string>> };
   return linkerOf(data.products ?? {});
 }
 
-/** The stack notes, read from `root`'s stack.json; a tree without one has no verdicts. */
 export function readStackNotes(root: string): StackNotes {
   const file = path.join(root, STACK);
   if (!fs.existsSync(file)) return NO_NOTES;
@@ -393,7 +311,6 @@ export function readStackNotes(root: string): StackNotes {
   return { bands: data.bands ?? {}, patterns: data.patterns ?? {} };
 }
 
-/** The stack index, read from `root`. */
 export async function stackData(root: string): Promise<StackData> {
   return buildStack(
     readJson<Structure>(root, STRUCTURE),

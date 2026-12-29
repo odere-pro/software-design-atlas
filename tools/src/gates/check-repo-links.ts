@@ -1,52 +1,3 @@
-/**
- * Every link in the repository's markdown leads somewhere (spec:
- * kb.gates.link-integrity, repo-gate). Renames, reworded headings and moved
- * anchors leave links that read as working and go nowhere; this gate is what
- * says so before a reader finds out.
- *
- * What it reads: every markdown file git lists (`*.md`, `*.mdx`), committed or
- * not, minus built output and installed dependencies (link-integrity-C1). It
- * never reads the built site (C9). Each file is read, and its anchor set
- * built, once per run (C10).
- *
- * What a link is: an inline link or image, `[label](target)`, read by
- * `inlineLinks` in lib/links.ts. The frontmatter block, code (fenced or
- * indented), inline code spans and HTML comments hold no links (C1): they are
- * blanked before the read, line for line, so a finding keeps its line.
- *
- * How a target resolves (link-resolver, the rule both link gates share):
- * `isExternal` targets are somebody else's; a root-absolute one (`/x`) is a
- * site route and skipped; the rest drops its query and fragment and resolves
- * from the linking file's folder. Then (C2-C4):
- *
- *   missing   a target that is not on disk with the case it is written in,
- *             or that climbs out of the repository, is a finding on its
- *             line. A directory is present.
- *   anchor    a fragment into a markdown file, or a bare `#fragment`, must be
- *             in that file's anchor set. A fragment into any other file type
- *             is not checked.
- *   label     a label that is only a path — a slash and an extension, in
- *             backticks or not — names its target: resolved from the linking
- *             file's folder, the repository root or the page tree, it must be
- *             the file the link goes to. A basename, a directory, a sentence
- *             and an image's text claim nothing.
- *
- * A markdown file's anchor set: the slug of every heading outside code, ATX
- * or setext (the heading's text as a reader sees it, emphasis marks gone,
- * lower-cased, punctuation dropped, each space a hyphen; a repeat gains -1,
- * -2), every `id` and `name` attribute value, and on a
- * page under the page tree every id the markdown dialect gives an element —
- * a block heading's block name, an explicit `{#id}`, a positional id
- * (lib/kb-attrs.ts). That last part is how a citation such as
- * `circuit-breaker.md#tradeoffs-con-2` holds.
- *
- * Findings are `[repo-links] FAIL <file>:<line>: <what>`, naming the resolved
- * target and any fragment that failed. Named files narrow the files whose
- * links are read; every target is still resolved against the whole tree.
- *
- * Usage: check-repo-links [file …]   (0 pass · 1 findings · 2 misuse)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -58,36 +9,21 @@ import { blankFrontmatter, blankInline, outsideCode } from '../lib/md-lines.js';
 
 export const NAME = 'repo-links';
 
-/** The page tree: its pages also offer the ids the markdown dialect gives. */
 export const PAGE_TREE = 'docs/';
 
-/** What git lists that this gate reads. */
 export const MARKDOWN: readonly string[] = ['*.md', '*.mdx'];
 
-/** Built output and installed dependencies: never read, even when git lists them. */
 export const SKIP: readonly RegExp[] = [/(?:^|\/)node_modules\//, /^site\/dist\//, /^site\/\.astro\//];
 
-/** A markdown file, whose fragments are checked. */
 const IS_MARKDOWN = /\.mdx?$/;
-
-// ---------------------------------------------------------------------------
-// Anchors
-// ---------------------------------------------------------------------------
 
 const ATX = /^ {0,3}#{1,6}(?:[ \t]+(.*?))?[ \t]*$/;
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 
-/** A setext underline: up to three spaces, then a run of `=` or of `-`. */
 const SETEXT = /^ {0,3}(?:=+|-+)[ \t]*$/;
 
-/** A line that is no paragraph text: a list item, a quote, a table row, HTML, a heading or a rule. */
 const NOT_PARAGRAPH = /^ {0,3}(?:[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|[>|<]|#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$)/;
 
-/**
- * Emphasis delimiters dropped, as a reader sees the text: `_x_`, `__x__`,
- * `*x*` and `**x**` become `x`, while an underscore inside a word stays, as in
- * snake_case. A code span keeps what it holds.
- */
 export function withoutEmphasis(text: string): string {
   const pair = /(^|[^\p{L}\p{N}\\])(_{1,3}|\*{1,3})(?=\S)(.*?\S)\2(?![\p{L}\p{N}])/gu;
   return text
@@ -104,7 +40,6 @@ export function withoutEmphasis(text: string): string {
     .join('');
 }
 
-/** A heading's raw text as a reader sees it: suffix, links, tags, entities, escapes and emphasis gone. */
 function readerText(raw: string): string {
   const text = splitTrailingSuffix(raw)?.text ?? raw;
   return withoutEmphasis(
@@ -115,19 +50,12 @@ function readerText(raw: string): string {
   ).replace(/\\([!-/:-@[-`{-~])/g, '$1');
 }
 
-/** An ATX heading line's text as a reader sees it, or null when the line is no heading. */
 export function headingText(line: string): string | null {
   const m = ATX.exec(line);
   if (m === null) return null;
   return readerText((m[1] ?? '').replace(/(?:^|[ \t]+)#+$/, ''));
 }
 
-/**
- * Every heading of a body whose code is blanked, ATX and setext, in document
- * order. A setext heading is the paragraph above a line of `=` or `-`; a
- * `---` after a blank line is a rule, and one under a list item, a quote or
- * a table row is no underline.
- */
 export function headingsOf(body: string): string[] {
   const out: string[] = [];
   let para: string[] = [];
@@ -150,7 +78,6 @@ export function headingsOf(body: string): string[] {
   return out;
 }
 
-/** A heading's slug before repeats: lower-cased, punctuation dropped, each space a hyphen. */
 export function slugOf(heading: string): string {
   return heading
     .toLowerCase()
@@ -158,7 +85,6 @@ export function slugOf(heading: string): string {
     .replace(/ /g, '-');
 }
 
-/** Heading slugs in document order, a repeat gaining -1, -2, as GitHub gives them. */
 export function headingSlugs(headings: readonly string[]): string[] {
   const taken = new Map<string, number>();
   return headings.map((h) => {
@@ -177,11 +103,9 @@ export function headingSlugs(headings: readonly string[]): string[] {
   });
 }
 
-/** Every anchor a markdown file offers a fragment. */
 export function anchorSet(file: string, text: string): Set<string> {
   const body = outsideCode(text);
   const out = new Set(headingSlugs(headingsOf(body)));
-  // An attribute of its own: `data-name="x"` names nothing a fragment can reach.
   for (const m of blankInline(body).matchAll(/(?<![\w-])(?:id|name)[ \t]*=[ \t]*(?:"([^"]*)"|'([^']*)')/g)) out.add(m[1] ?? (m[2] as string));
   if (file.startsWith(PAGE_TREE)) {
     for (const e of deriveElements(parseKb(blankFrontmatter(text)).tree)) if (e.id !== undefined) out.add(e.id);
@@ -189,15 +113,6 @@ export function anchorSet(file: string, text: string): Set<string> {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Labels
-// ---------------------------------------------------------------------------
-
-/**
- * The path a label claims, or null when it claims none: the label must be a
- * path and nothing else — optional backticks around text with no space, a
- * slash, and an extension (a fragment after it is dropped).
- */
 export function labelPath(label: string): string | null {
   const bare = /^`([^`]*)`$/.exec(label.trim())?.[1] ?? label.trim();
   if (/[\s`[\]()]/.test(bare) || /^[a-z][a-z0-9+.-]*:/i.test(bare)) return null;
@@ -205,15 +120,10 @@ export function labelPath(label: string): string | null {
   return claimed.includes('/') && /\.[A-Za-z0-9]+$/.test(claimed) ? claimed : null;
 }
 
-/** The files a claimed path can name: from the linking file's folder, the root, the page tree. */
 export function labelTargets(file: string, claimed: string): string[] {
   const p = path.posix;
   return [p.join(p.dirname(file), claimed), claimed.replace(/^\/+/, ''), p.join(PAGE_TREE, claimed)].map((x) => p.normalize(x));
 }
-
-// ---------------------------------------------------------------------------
-// The gate
-// ---------------------------------------------------------------------------
 
 const decode = (s: string): string => {
   try {
@@ -287,7 +197,6 @@ export const spec: GateSpec = {
         if (frag !== null && IS_MARKDOWN.test(file) && fs.statSync(abs).isFile() && !anchorsOf(file).has(frag)) {
           ctx.fail(f, `links ${file}#${frag}, and ${file} has no heading or id "${frag}"`, line);
         }
-        // The label as written: the blanked read hides a backticked label.
         const claimed = link.image ? null : labelPath(lined.slice(link.at - link.label.length, link.at));
         if (claimed !== null && !labelTargets(f, claimed).includes(file)) {
           ctx.fail(f, `the label names ${claimed}, and the link goes to ${file}`, line);

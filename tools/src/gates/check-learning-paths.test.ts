@@ -1,11 +1,3 @@
-/**
- * The learning-path gate over docs/data/learning-paths.json. The oracle
- * scenario comes first, in both route spellings — the spec's slashed routes and
- * this KB's file routes (dialect D-02) — because the gate compares strings and
- * must not care which one the structure file uses. Then one planted fault per
- * rule, each asserting the exact finding and its line, and last the real tree.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -39,10 +31,6 @@ const notes = (err: string): string[] => err.split('\n').filter((l) => l.startsW
 const FAIL = `[learning-paths] FAIL ${LEARNING_PATHS}`;
 
 describe('learning-paths-O1', () => {
-  /**
-   * Three published routes, one profile. The profile is named after one of
-   * the three pages, as every profile here is: its tour renders there.
-   */
   const scenario = (areas: Readonly<Record<string, readonly FixtureRow[]>>) => async (stage: string) => {
     learningTree(sb, [{ id: 'everyone', label: 'Everyone', stages: [Object.values(areas)[0]?.[0]?.route, stage] }], null, areas);
     return sb.run(spec);
@@ -161,7 +149,6 @@ describe('profiles', () => {
 
   it('says nothing on stderr when every published route is on a path', async () => {
     const pages = [row('patterns', 'alpha'), row('patterns', 'beta')];
-    // The profile is named after a page it stages, so no page is left off every path.
     learningTree(sb, [{ id: 'alpha', label: 'A', stages: pages.map((p) => p.route) }], null, { patterns: pages });
     const r = await sb.run(spec);
     expectPass(r);

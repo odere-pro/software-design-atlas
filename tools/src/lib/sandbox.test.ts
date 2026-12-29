@@ -1,22 +1,3 @@
-/**
- * The test harness, tested.
- *
- * This file's subject is excluded from the coverage report because it exists
- * only for tests, which is exactly why it is worth pinning: every gate test in
- * tools/ concludes what it concludes through this code, so a bug here does not
- * fail — it quietly weakens every assertion in the suite. Two properties
- * matter most.
- *
- * `makeSandbox` must produce a real git repo at a realpath'd location
- * (testing-C2), because a gate resolves its root by asking git: on macOS
- * `mkdtemp` hands back /var/… and git reports /private/var/…, and a gate
- * comparing the two finds them different for reasons no one would guess.
- *
- * `cleanup` must delete the sandbox and nothing else. It removes the *parent*
- * of the project dir, which is the kind of thing that is right until someone
- * refactors it.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,25 +28,16 @@ afterEach(() => {
   while (open.length > 0) open.pop()?.cleanup();
 });
 
-// A real file under a tree that outlives the migration: tools/ is where the
-// gate framework lives from P1 on, so these never point at a retired path.
 const REAL_FILE = 'tools/src/lib/gate.ts';
 
-// ---------------------------------------------------------------------------
-// The sandbox is a real repo, somewhere else
-// ---------------------------------------------------------------------------
 describe('makeSandbox', () => {
   it('creates a git repository on branch main', () => {
     const sb = fresh();
     expect(fs.existsSync(path.join(sb.dir, '.git'))).toBe(true);
-    // symbolic-ref, not `rev-parse --abbrev-ref`: before the first commit the
-    // branch is unborn and rev-parse answers the literal string "HEAD".
     expect(sb.git('symbolic-ref', '--short', 'HEAD').stdout.trim()).toBe('main');
   });
 
   it('does not inherit the machine’s init.defaultBranch', () => {
-    // The driver's narrowed run diffs against a base ref by name; a sandbox
-    // that came up on `master` would fail only on the machines configured so.
     const sb = fresh();
     sb.write('a.md', 'x');
     sb.commit('first');
@@ -73,8 +45,6 @@ describe('makeSandbox', () => {
   });
 
   it('gives git an identity, so a commit does not need the machine to have one', () => {
-    // Without this a commit fails on a fresh CI runner with "please tell me who
-    // you are", which reads like a broken test rather than a broken setup.
     const sb = fresh();
     sb.write('a.txt', 'x');
     sb.commit('first');
@@ -88,7 +58,6 @@ describe('makeSandbox', () => {
   });
 
   it('is not the real repository, and is not inside it', () => {
-    // The one safety property the whole suite rests on.
     const sb = fresh();
     expect(sb.dir).not.toBe(REPO_ROOT);
     expect(sb.dir.startsWith(REPO_ROOT + path.sep)).toBe(false);
@@ -111,9 +80,6 @@ describe('makeSandbox', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Files
-// ---------------------------------------------------------------------------
 describe('write / read / exists', () => {
   it('round-trips content', () => {
     const sb = fresh();
@@ -140,8 +106,6 @@ describe('write / read / exists', () => {
   });
 
   it('writes bytes exactly, with no trailing newline added', () => {
-    // Every generator test compares byte-for-byte; a helper with an opinion
-    // about trailing newlines would make those tests lie.
     const sb = fresh();
     sb.write('a.md', 'no newline');
     expect(sb.read('a.md')).toBe('no newline');
@@ -200,9 +164,6 @@ describe('snapshot', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Borrowing the real repo
-// ---------------------------------------------------------------------------
 describe('linkRepo', () => {
   it('exposes a real tree by symlink', () => {
     const sb = fresh();
@@ -235,8 +196,6 @@ describe('copyRepo', () => {
   });
 
   it('leaves the real repository untouched when the copy is edited', () => {
-    // The reason copyRepo exists at all. If this ever fails, a test run is
-    // editing the working tree.
     const sb = fresh();
     const before = fs.readFileSync(path.join(REPO_ROOT, REAL_FILE), 'utf8');
     sb.copyRepo('tools/src/lib');
@@ -273,9 +232,6 @@ describe('REPO_ROOT', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// git
-// ---------------------------------------------------------------------------
 describe('git', () => {
   it('runs in the sandbox and hands back status, stdout and stderr', () => {
     const sb = fresh();
@@ -296,9 +252,6 @@ describe('git', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Running a gate
-// ---------------------------------------------------------------------------
 const spec: GateSpec = {
   name: 'demo',
   usage: 'usage: demo',
@@ -321,8 +274,6 @@ describe('run / capture', () => {
       },
     };
     const r = await fresh().run(noisy);
-    // The summary is discarded (there was a finding); both diagnostics land
-    // on stderr, where notes live so stdout stays one summary line.
     expect(r.out).toBe('');
     expect(r.err).toBe('[demo] a note\n[demo] FAIL a.md: a finding');
   });
@@ -352,9 +303,6 @@ describe('run / capture', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// cleanup — the one that deletes things
-// ---------------------------------------------------------------------------
 describe('cleanup', () => {
   it('removes the sandbox', () => {
     const sb = makeSandbox();
@@ -364,8 +312,6 @@ describe('cleanup', () => {
   });
 
   it('removes the temp parent too, leaving nothing behind', () => {
-    // cleanup() deletes dirname(dir); if that ever became dir, every run would
-    // leak an empty kb-tools-XXXX directory into the temp dir forever.
     const sb = makeSandbox();
     const parent = path.dirname(sb.dir);
     sb.cleanup();
@@ -376,7 +322,6 @@ describe('cleanup', () => {
     const sb = makeSandbox();
     sb.linkRepo('tools');
     sb.cleanup();
-    // Following the symlink while deleting would take the real tools/ with it.
     expect(fs.existsSync(path.join(REPO_ROOT, REAL_FILE))).toBe(true);
   });
 
@@ -387,9 +332,6 @@ describe('cleanup', () => {
   });
 
   it('asks the filesystem to retry, so a busy .git cannot flake the run', () => {
-    // git writes into .git after its command has exited, the rmdir lands
-    // mid-write, and a green suite fails with ENOTEMPTY — reproducible only by
-    // luck, and gone on a rerun.
     const sb = makeSandbox();
     sb.write('a.md', 'x');
     sb.commit('base');
@@ -425,9 +367,6 @@ describe('cleanup', () => {
 });
 
 describe('the gate assertions', () => {
-  // What they are for: `expect(r.status).toBe(0)` reports "expected 1 to be
-  // +0" and throws away the gate's own finding, which is the only line that
-  // says what went wrong. These put it back (testing-C6).
   const captured = (status: number, output: string): Captured => ({
     status,
     out: output,

@@ -1,9 +1,3 @@
-/**
- * The one reader of a built page. Each case is markup a quicker pattern gets
- * wrong: a `>` inside a quoted value, a tag inside a comment or a diagram's
- * stylesheet, a `content` with no value, a region that never closes.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import {

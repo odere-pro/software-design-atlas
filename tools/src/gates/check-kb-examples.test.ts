@@ -1,11 +1,3 @@
-/**
- * The examples gate: pages whose examples and use cases echo their own prose
- * pass with a count, a page with neither block, a block that reads like
- * another page and a lead two pages share are each one finding naming the
- * page, an allowed pair passes only on its own two pages, a theme is never
- * read, and an unreadable structure file is named before any page is.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -21,21 +13,16 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The prose every fixture page carries, so its blocks can echo it. */
 const PROSE = 'Examples and use cases of a breaker: it trips after repeated failures and protects callers waiting on a slow dependency.';
 
-/** A block of items, each `- **lead** — note`. */
 const block = (heading: string, items: readonly (readonly [string, string])[]): string =>
   `## ${heading}\n<!--meta block=x-->\n\n${items.map(([lead, note]) => `- **${lead}** — ${note}`).join('\n')}\n\n`;
 
-/** A page with its prose, the given blocks, and a closing relationships block. */
 const page = (title: string, blocks: string, tail = '## How it relates\n\nNothing.\n'): string =>
   `---\ntitle: ${title}\n---\n\n# ${title}\n\n## What it is\n<!--meta block=description-->\n\n${PROSE}\n\n${blocks}${tail}`;
 
-/** A page whose blocks only reuse its own prose words. */
 const echo = (lead: string): string => block('Examples', [[lead, 'The breaker trips after repeated failures.']]);
 
-/** Write the pages and a structure file listing them, in order, each as `[id, source, text]`. */
 function tree(pages: readonly (readonly [string, string, string | null])[]): void {
   for (const [, source, text] of pages) if (text !== null) sb.write(source, text);
   const areas = pages.map(([id, source]) => ({ id: `area-${id}`, pages: [{ slug: id, source, route: `/${source.slice(5).replace(/\.md$/, '.html')}` }] }));

@@ -1,11 +1,3 @@
-/**
- * The files the site ships for machine readers (tools/src/site/site-records.ts):
- * what each one holds, over the fixture tree of the page record and over small
- * hand-made pages, one sandbox edit for each way the build refuses a page, and
- * the files written under a built folder. The real tree is read once, to hold
- * llms.txt to the pages it lists.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -41,7 +33,6 @@ const KINDS: readonly KindName[] = [
   { id: 'comparison', folder: 'comparisons' },
 ];
 
-/** A page of the knowledge base with every field a file reads; `over` changes what a test is about. */
 function kbPage(id: string, over: Partial<KbPage> = {}): KbPage {
   return {
     id,
@@ -258,7 +249,6 @@ describe('readContract over the fixture tree', () => {
       source: 'docs/patterns/distributed/resilience/breaker.md',
       record: '/patterns/distributed/resilience/breaker.json',
     });
-    // A theme filed in a designs tier is a theme: the kind is the folder, not the area.
     expect(read.contract?.pages.find((p) => p.id === 'loop')).toMatchObject({ kind: 'theme', band: 'theme', group: 'theme' });
   });
 
@@ -298,7 +288,6 @@ describe('readContract refusing', () => {
   afterEach(() => {
     for (const own of made.splice(0)) own.cleanup();
   });
-  /** The fixture tree in a sandbox of its own, which the test may edit. */
   const fresh = (): Sandbox => {
     const own = makeSandbox();
     made.push(own);
@@ -391,12 +380,10 @@ describe('writeContract', () => {
     const once = readTree(dist);
     writeContract(dist, readContract(sb.dir).contract ?? contract);
     expect(readTree(dist)).toEqual(once);
-    // A record each, then graph.json, openapi.json, llms.txt and llms-full.txt, then the schemas.
     expect(once.size).toBe(contract.pages.length + 4 + contract.schemas.length);
   });
 });
 
-/** Every file under `dir`, relative to it, with its bytes in base64. */
 function readTree(dir: string): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (rel: string): void => {
@@ -421,7 +408,6 @@ describe('the real tree', () => {
     const pageLines = contract.llms.split('\n').filter((l) => /^- \[/.test(l) && !/\]\((?:index|graph|openapi|schema|rag|llms)/.test(l));
     expect(pageLines).toHaveLength(contract.pages.length);
     for (const line of pageLines) expect(line, line).toMatch(/^- \[(?:[^\][\\]|\\.)+\]\([a-z0-9][a-z0-9._/-]*\.md\)(?:: \S.*)?$/);
-    // Every page opens one marker line in llms-full.txt, in the same order.
     const markers = contract.llmsFull.toString('utf8').split('\n').filter((l) => l.startsWith('<!-- kb:page '));
     expect(markers).toEqual(contract.pages.map((p) => pageMarker(p)));
   }, REAL_TREE_TIMEOUT);

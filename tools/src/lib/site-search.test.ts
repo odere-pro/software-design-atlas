@@ -1,7 +1,3 @@
-/**
- * The search box's rule: a page is found by its title and its tags alone, in
- * four steps, and a glossary term by its name.
- */
 import { describe, expect, it } from 'vitest';
 
 import { STEP, matchTerms, normalize, searchPages, type SearchPage, type SearchTerm } from './site-search.js';

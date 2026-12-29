@@ -1,12 +1,3 @@
-/**
- * The data-file reader every data gate shares. What it defends is that a
- * broken file is one finding at the line the parser names, and that a line
- * reported for a record is the line the record really starts on — the scan is
- * checked against a pretty-printed file whose lines are known, a compact one,
- * and the real data files, where each record's line is found by a plain text
- * search that knows nothing about JSON.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -22,7 +13,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A gate that only reads one file, so the reader can be run through the contract. */
 function reading(rel: string, seen: DataRead[]): GateSpec {
   return {
     name: 'reader',
@@ -90,19 +80,19 @@ describe('pointer', () => {
 describe('jsonLines', () => {
   it('puts every value of a pretty-printed file on the line it opens', () => {
     const text = [
-      '{', //                                   1
-      '  "version": 1,', //                     2
-      '  "list": [', //                         3
-      '    {', //                               4
-      '      "a": "x\\"y",', //                 5
-      '      "b": [],', //                      6
-      '      "c": {}', //                       7
-      '    },', //                              8
-      '    true,', //                           9
-      '    null', //                           10
-      '  ],', //                               11
-      '  "/odd~key": -1.5e3', //               12
-      '}', //                                  13
+      '{',
+      '  "version": 1,',
+      '  "list": [',
+      '    {',
+      '      "a": "x\\"y",',
+      '      "b": [],',
+      '      "c": {}',
+      '    },',
+      '    true,',
+      '    null',
+      '  ],',
+      '  "/odd~key": -1.5e3',
+      '}',
     ].join('\r\n');
     const lines = jsonLines(text);
     expect(Object.fromEntries(lines)).toEqual({
@@ -137,7 +127,6 @@ describe('jsonLines', () => {
     const lines = jsonLines(rel);
     const records = (JSON.parse(rel) as { relations: unknown[] }).relations;
     const text = rel.split('\n');
-    // A record opens on the line before its "a" key, whatever the indentation.
     const opens = text.flatMap((l, i) => (/^\s*"a": /.test(l) ? [i] : []));
     expect(opens).toHaveLength(records.length);
     records.forEach((_, n) => expect(lines.get(pointer('relations', n))).toBe(opens[n]));
@@ -225,7 +214,6 @@ describe('headDate and dataDate', () => {
   });
 
   it('dataDate keeps the date on disk while every other byte matches, and otherwise takes HEAD’s', () => {
-    // No commit yet: a file that would change has nothing to be dated by.
     expect(dataDate(sb.dir, 'd.json', print)).toBeNull();
     sb.write('a.txt', 'a\n');
     sb.commit('first');

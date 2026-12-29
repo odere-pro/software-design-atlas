@@ -1,9 +1,3 @@
-/**
- * The product registry gate, offline half: every entry used by its own
- * provider's column of a capability mapping table, every URL https and
- * pointing at documentation.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,7 +21,6 @@ function registry(products: Record<string, Record<string, string>>, columns: unk
   return `${JSON.stringify({ version: 1, updated: '2026-09-24', note: 'n', columns, products }, null, 2)}\n`;
 }
 
-/** A capability page whose mapping table has the given body rows (five cells each). */
 function page(rows: string[][]): string {
   return [
     '---',
@@ -163,7 +156,6 @@ describe('check-products', () => {
 });
 
 describe('--online (make products)', () => {
-  /** A network where each URL answers the status `answers` gives it, or throws. */
   function network(answers: (url: string, method: string) => number | Error): string[] {
     const asked: string[] = [];
     vi.stubGlobal('fetch', async (url: string, init: { method: string }) => {

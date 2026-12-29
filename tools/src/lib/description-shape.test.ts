@@ -1,14 +1,8 @@
-/**
- * The description block's shape (KB-015), judged on parsed nodes: one paragraph
- * of at most 80 words, and each way to break it.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { DESCRIPTION_WORDS_MAX, descriptionProblems } from './description-shape.js';
 import { parseKb, type Nodes } from './kb-attrs.js';
 
-/** The nodes under a description heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## What it is\n<!--meta block=description-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 

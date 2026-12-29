@@ -1,72 +1,3 @@
-/**
- * The KB's own page rules, KB-001 to KB-021 on docs/reference/page-rules.md:
- * what the page shape of spec kb.content.page-shape does not say, because it
- * is this knowledge base's and no other's.
- *
- *   KB-000  the two data files the rules read are there and readable
- *   KB-001  a page sits where the structure file's row says, in its area
- *   KB-002  a slug names one page
- *   KB-003  a kind page's blocks: the kind's, in its order, the required ones present
- *   KB-004  the suffix and fence-meta grammar
- *   KB-005  retired: reading levels are gone, and no rule emits it
- *   KB-006  section facts: closed keys and values, on the line under a heading
- *   KB-007  polarity groups, each under its own block
- *   KB-008  requirement groups, under a design's requirements
- *   KB-009  element ids: kebab-case and unique on the page
- *   KB-010  a code sketch names one of the sketch languages; a restricted one (go) only where its entry allows
- *   KB-011  retired: the three-rung explain ladder is gone
- *   KB-012  retired: no reading lens exists to leave a block empty at
- *   KB-013  the KB's own keys: aliases, solves, asks, favourite
- *   KB-014  the explain block: one paragraph of 60 to 180 words, a costs list of 2 to 4
- *           bullets (required on a pattern), then one example
- *   KB-015  the description block: one paragraph of at most 80 words
- *   KB-016  the selfcheck block, where a kind allows it: three blockquotes, each a bold
- *           question and a short answer citing an element id
- *   KB-017  the examples block, where a kind allows it: a good group then a bad group,
- *           each 2 to 4 `**Lead** — note` items, an item holding at most one bare sketch
- *   KB-018  the usecases block, where a kind allows it: one list of 3 to 6
- *           `**Lead** — note` items
- *   KB-019  a design's build block: a stack, a cost and an upkeep group of
- *           `**Lead** — note` items, the first cost item dating its prices
- *   KB-020  a design's growth block: an optional lead paragraph, then 3 to 5
- *           `**Step <n> · name** — note` items counting from 1
- *   KB-021  a block whose kind fixes its heading carries exactly that heading
- *
- * Every closed list comes from the measured tree, never from this file: the
- * kinds, their blocks, the fact values and the sketch languages from
- * `docs/data/content-model.json`, the areas and their rows from
- * `docs/data/site-structure.json`. The suffix, fact and id grammar is read by
- * the one reader of the dialect's data layer, `parseKb` in `lib/kb-attrs.ts`,
- * whose problems this gate files under the rule each breaks (dialect D-26).
- *
- * The measured set is computed: every page the structure file publishes, plus
- * every page under a kind folder — the one no row lists is exactly what KB-001
- * exists for. A page's kind is its top folder under docs/ (dialect D-11); a
- * page outside the kind folders (the reference pages) is held to KB-001 and
- * KB-002 only. Named files narrow the set and never widen it: a named file
- * outside it (the trap inbox, the docs map, a layer) is skipped, so a run over
- * the files a change touched finds nothing the whole run would not. Naming
- * the structure file or the content model widens it back to the whole set,
- * which either decides.
- *
- * A slug belongs to the page a row lists: when two pages share one, the
- * finding lands on the page no row lists, or on the later row.
- *
- * A page matched by `docs/data/allow/kb-shape.json` may break three rules while
- * its rewrite is pending, each an entry's `covers` (lib/ratchet.ts): `explain`
- * (a missing example, a word bound on the paragraph), `costs` (a pattern's
- * missing costs list) and `description` (a block over 80 words or in several
- * paragraphs, held to the entry's `maxWords` when it has one, so a page cannot
- * grow). Nothing else is excusable: one paragraph, no bold label and a
- * well-formed example or costs list when there is one stay strict. An entry
- * that excuses nothing is a finding, so an entry goes once its pages are rewritten.
- *
- * Findings print in the rule-id shape, `KB-0nn <file>:<line> <message>`, with
- * the rule's anchor appended.
- *
- * Usage: check-kb-shape [file …]   (0 pass · 1 findings · 2 misuse)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -91,10 +22,8 @@ export const NAME = 'kb-shape';
 
 export const CONTENT_MODEL = 'docs/data/content-model.json';
 
-/** The page-level exceptions: pages whose explain block or description awaits a rewrite (KB-014, KB-015). */
 export const ALLOWLIST = 'docs/data/allow/kb-shape.json';
 
-/** Each rule's id, by what it holds. */
 export const RULE = {
   inputs: 'KB-000',
   placement: 'KB-001',
@@ -117,20 +46,13 @@ export const RULE = {
   heading: 'KB-021',
 } as const;
 
-/**
- * The rule ids that stay on the rules page as anchors and are never emitted:
- * an id never changes meaning and is never reused.
- */
 export const RETIRED_RULES = ['KB-005', 'KB-011', 'KB-012'] as const;
 
-/** How many `solves` a page other than a theme lists (KB-013). */
 export const SOLVES_MIN = 3;
 export const SOLVES_MAX = 5;
 
-/** The most questions a page lists under `asks` (KB-013); a page may list none. */
 export const ASKS_MAX = 6;
 
-/** The kind that carries no `solves`: a theme is a tour, not a problem. */
 export const NO_SOLVES_KIND = 'theme';
 
 export interface Kind {
@@ -138,11 +60,6 @@ export interface Kind {
   readonly folder: string;
   readonly blocks: readonly string[];
   readonly optional: readonly string[];
-  /**
-   * The heading text the kind fixes for a block (KB-021). One block id can
-   * carry a different heading on each kind, so the reader's word for a
-   * section never names two different blocks on one site.
-   */
   readonly headings?: Readonly<Record<string, string>>;
 }
 
@@ -150,12 +67,9 @@ export interface ContentModel {
   readonly kinds: readonly Kind[];
   readonly blockFacts: ReadonlySet<string>;
   readonly sketchLangs: ReadonlySet<string>;
-  /** A sketch language that only some pages may use: its id, with the kind and area that may. */
   readonly sketchOnly: ReadonlyMap<string, { readonly kind: string; readonly area: string }>;
 }
 
-
-/** The content model's closed lists, or null with a finding when it cannot be read. */
 export function readContentModel(root: string): ContentModel | null {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(root, CONTENT_MODEL), 'utf8')) as {
@@ -175,11 +89,9 @@ export interface Row {
   readonly area: string;
   readonly slug: string;
   readonly source: string;
-  /** The row's line in the structure file. */
   readonly line: number;
 }
 
-/** Every row of the structure file, with the line it sits on, or null when it cannot be read. */
 export function readRows(root: string): Row[] | null {
   let text: string;
   let data: { areas?: { id?: unknown; pages?: { slug?: unknown; source?: unknown }[] }[] };
@@ -192,7 +104,6 @@ export function readRows(root: string): Row[] | null {
   if (!Array.isArray(data.areas)) return null;
   const lines = text.split('\n');
   const lineOf = (source: string): number => {
-    // The row's own line, however the file is laid out; the file's first when no line holds it alone.
     const i = lines.findIndex((l) => l.replace(/\s+/g, '').includes(`"source":${JSON.stringify(source)}`));
     return i === -1 ? 1 : i + 1;
   };
@@ -206,7 +117,6 @@ export function readRows(root: string): Row[] | null {
   return rows;
 }
 
-/** The rule a problem from `parseKb` breaks. */
 export function ruleOf(p: KbProblem): string {
   if (p.rule === 'suffix') return /"#[^"]*" is not an id/.test(p.message) ? RULE.id : RULE.suffix;
   if (p.rule === 'id') return RULE.id;
@@ -219,30 +129,21 @@ export interface Finding {
   readonly id: string;
   readonly line: number;
   readonly message: string;
-  /** The ratchet an allowlist entry of this gate may excuse it under (lib/ratchet.ts). */
   readonly ratchet?: Ratchet;
-  /** The description's words, for a ratchet entry's `maxWords`. */
   readonly words?: number;
 }
 
-/** A block heading, as the walk records it. */
 interface Section {
   readonly block: string;
   readonly line: number;
 }
 
-/** A parsed node's line: every node `parseKb` hands back has a position. */
 const lineOf = (n: Nodes): number => (n.position as NonNullable<Nodes['position']>).start.line;
 
-/** The dialect reader's problems as findings, each under the rule it breaks. */
 export function problemFindings(problems: readonly KbProblem[]): Finding[] {
   return problems.map((p) => ({ id: ruleOf(p), line: p.line ?? 1, message: p.message }));
 }
 
-/**
- * The body findings of one kind page: its blocks, its data layer, its
- * sketches and its explain block.
- */
 export function bodyFindings(text: string, kind: Kind, model: ContentModel, area = ''): Finding[] {
   const out: Finding[] = [];
   const add = (id: string, line: number, message: string): void => {
@@ -261,7 +162,6 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
     add(RULE.blocks, next?.line ?? lastLine, `no "${b}" block — every ${kind.id} page carries it (${order})`);
   }
 
-  // KB-010: a fence is a mermaid figure or a sketch in one of the languages.
   const langs = [...model.sketchLangs].join(', ');
   const walk = (node: Nodes): void => {
     if (node.type === 'code') {
@@ -277,7 +177,6 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
   };
   walk(tree);
 
-  // KB-014: the explain block.
   const explain = blockNodes(tree, 'explain');
   if (explain !== null) {
     for (const p of explainProblems(explain.nodes, { costsRequired: kind.id === COSTS_KIND })) {
@@ -285,7 +184,6 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
     }
   }
 
-  // KB-015: the description block.
   const description = blockNodes(tree, 'description');
   if (description !== null) {
     for (const p of descriptionProblems(description.nodes)) {
@@ -293,13 +191,11 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
     }
   }
 
-  // KB-016: the selfcheck block, when the page carries one.
   const selfcheck = blockNodes(tree, 'selfcheck');
   if (selfcheck !== null) {
     for (const p of selfcheckProblems(selfcheck.nodes)) add(RULE.selfcheck, p.line ?? selfcheck.line, p.message);
   }
 
-  // KB-017 and KB-018: the examples and usecases blocks, when the page carries them.
   const examples = blockNodes(tree, 'examples');
   if (examples !== null) {
     for (const p of examplesProblems(examples.nodes)) add(RULE.examples, p.line ?? examples.line, p.message);
@@ -309,7 +205,6 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
     for (const p of usecasesProblems(usecases.nodes)) add(RULE.usecases, p.line ?? usecases.line, p.message);
   }
 
-  // KB-019 and KB-020: a design's build and growth blocks, when the page carries them.
   const build = blockNodes(tree, 'build');
   if (build !== null) {
     for (const p of buildProblems(build.nodes)) add(RULE.build, p.line ?? build.line, p.message);
@@ -321,10 +216,6 @@ export function bodyFindings(text: string, kind: Kind, model: ContentModel, area
   return out;
 }
 
-/**
- * The H2 sections of a kind page, checked as the walk meets them (KB-003,
- * KB-006): each carries a block fact, a block of its kind, once, in order.
- */
 function blockSections(tree: Root, kind: Kind, model: ContentModel, add: (id: string, line: number, message: string) => void): Section[] {
   const out: Section[] = [];
   let last = -1;
@@ -360,7 +251,6 @@ function blockSections(tree: Root, kind: Kind, model: ContentModel, add: (id: st
   return out;
 }
 
-/** The nodes under a page's heading for `block`, with the heading's line; null when it has none. */
 function blockNodes(tree: Root, block: string): { nodes: Nodes[]; line: number } | null {
   const at = tree.children.findIndex((n) => n.type === 'heading' && n.depth === 2 && readKb(n)?.facts?.['block'] === block);
   if (at === -1) return null;
@@ -372,7 +262,6 @@ function blockNodes(tree: Root, block: string): { nodes: Nodes[]; line: number }
   return { nodes, line: lineOf(tree.children[at] as Nodes) };
 }
 
-/** The KB's own keys (KB-013), for a page of `kind`. */
 export function keyFindings(text: string, fm: Readonly<Record<string, FmValue>>, kind: Kind): Finding[] {
   const out: Finding[] = [];
   const lines = mdLines(text);
@@ -412,7 +301,6 @@ export function keyFindings(text: string, fm: Readonly<Record<string, FmValue>>,
   return out;
 }
 
-/** A page this gate measures: a markdown page of the page regime under docs/. */
 const measured = (f: string): boolean => f.startsWith('docs/') && f.endsWith('.md') && regimeOf(f) === 'page';
 
 export const spec: GateSpec = {
@@ -440,7 +328,6 @@ export const spec: GateSpec = {
     const named = ctx.args.map((f) => f.replace(/^\.\//, ''));
     const whole = named.length === 0 || named.some((f) => f === STRUCTURE || f === CONTENT_MODEL);
 
-    // KB-001 and KB-002 on the structure file itself: a row naming no page, a slug unlike its file.
     if (whole) {
       for (const r of rows) {
         if (r.source.startsWith('docs/') && !fs.existsSync(path.join(ctx.root, r.source))) {
@@ -454,8 +341,6 @@ export const spec: GateSpec = {
 
     const wanted = new Set(named);
     const files = everyPage.filter((f) => (whole || wanted.has(f)) && there(f));
-    // Who owns a slug: the pages the rows list, in row order, then the pages
-    // no row lists — so a stray copy is the one blamed, not the page it copies.
     const bySlug = new Map<string, string>();
     for (const f of [...listedPages, ...inKindFolders].filter(there)) {
       const slug = path.posix.basename(f, '.md');
@@ -469,7 +354,6 @@ export const spec: GateSpec = {
       emptyReason: 'has no reason — say which rewrite batch the pages wait for',
       excusesFailures: true,
     });
-    // A withheld list (null) excuses nothing: the ratchets over it are empty.
     for (const e of entries ?? []) {
       const bad = ratchetProblem(e as RatchetEntry);
       if (bad !== null) ctx.fail(ALLOWLIST, `entry "${e.name}" ${bad}`);
@@ -502,11 +386,9 @@ export const spec: GateSpec = {
         kindPages += 1;
         findings.push(...keyFindings(text, fm, kind), ...bodyFindings(text, kind, model, area));
       }
-      // An entry excuses a finding of its ratchet, and only on a page it names.
       const kept = findings.filter((x) => x.ratchet === undefined || !allow.excuses(x.ratchet, f, x.words));
       for (const x of kept.sort((a, b) => a.line - b.line || a.id.localeCompare(b.id))) emit(f, x);
     }
-    // An entry none of the measured pages needed is stale; only a whole run can say so.
     if (whole && entries !== null) {
       for (const e of allow.unused()) ctx.fail(ALLOWLIST, `entry "${e.name}" excuses nothing — its pages pass without it; delete it`);
     }

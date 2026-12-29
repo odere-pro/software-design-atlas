@@ -1,16 +1,10 @@
-/**
- * The ban gate: the glossary's own soundness, then every banned phrasing on a
- * markdown prose line (spec: kb.data.glossary, glossary-C1..C9; the
- * allowlist half is kb.data.exceptions).
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { run } from '../lib/exec.js';
-import { allowlistJson } from '../lib/fixtures.js';
+import { allowlistJson, REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 import {
   ALLOWLIST,
   banPattern,
@@ -39,7 +33,6 @@ afterEach(() => sb.cleanup());
 
 type T = Record<string, unknown>;
 
-/** A sound term; `over` replaces fields, and a field set to undefined is left out. */
 function term(id: string, over: T = {}): T {
   const t: T = { id, term: id, definition: `A ${id}.`, aliases: [], avoid: [], scope: 'house', owner: 'O', see: [], ...over };
   for (const k of Object.keys(t)) if (t[k] === undefined) delete t[k];
@@ -50,7 +43,6 @@ function glossary(terms: T[], scopes: T = { house: 'The owner decides.' }): stri
   return `${JSON.stringify({ version: 1, updated: '2026-09-24', note: 'n', scopes, terms }, null, 2)}\n`;
 }
 
-/** A sound glossary banning "gizmo" for "widget", and an empty allowlist. */
 function tree(terms: T[] = [term('widget', { avoid: ['gizmo'] })]): void {
   sb.write(SRC, glossary(terms));
   sb.write(ALLOWLIST, allowlistJson());
@@ -59,7 +51,6 @@ function tree(terms: T[] = [term('widget', { avoid: ['gizmo'] })]): void {
 const bansOf = (phrases: Record<string, string>): Map<string, Ban> =>
   new Map(Object.entries(phrases).map(([phrase, t]) => [phrase.toLowerCase(), { phrase, term: t, aliases: [] }]));
 
-/** The lines `text` has hits on, with the phrasing each one names. */
 function hitLines(text: string, phrases: Record<string, string> = { gizmo: 'widget' }): [number, string][] {
   const bans = bansOf(phrases);
   return hitsIn(text, bans, banPattern([...bans.values()])).map((h) => [h.line, h.ban.phrase]);
@@ -67,8 +58,6 @@ function hitLines(text: string, phrases: Record<string, string> = { gizmo: 'widg
 
 describe('glossary-O1', () => {
   it('three data faults, three findings naming their terms; repaired, one prose finding at line 3', async () => {
-    // A term lacking one of its eight fields, a phrasing two terms ban, and a
-    // term whose related concept does not list it back.
     sb.write(ALLOWLIST, allowlistJson());
     sb.write(
       SRC,
@@ -87,9 +76,6 @@ describe('glossary-O1', () => {
       `[vocabulary] FAIL ${SRC}: banned phrasing "gizmo" belongs to more than one term: widget, gadget`,
     ]);
 
-    // Repaired: the file bans one phrasing. An uncommitted page uses it in
-    // prose on line 3, in inline code, in a fence, inside a longer word and
-    // on an opt-out line; an ignored file uses it too.
     sb.write(
       SRC,
       glossary([term('widget', { avoid: ['gizmo'], see: ['gadget'] }), term('gadget', { see: ['widget'] }), term('sprocket')]),
@@ -465,8 +451,6 @@ describe('the allowlist (kb.data.exceptions)', () => {
 
 describe('the real tree', () => {
   it('passes, scanning every markdown file git lists that no built-in exclusion drops', async () => {
-    // testing-C4: the scan set is recounted here, straight from git and the
-    // four exclusions, not through the gate's own listing.
     const listed = run('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md', '*.mdx'], REPO_ROOT)
       .stdout.split('\0')
       .filter((f) => f !== '');
@@ -485,5 +469,5 @@ describe('the real tree', () => {
     expect(real.out).toMatch(
       new RegExp(`^\\[vocabulary\\] no banned phrasing in ${String(kept.length)} markdown files \\(${String(phrases)} phrasings from ${String(data.terms.length)} terms\\); \\d+ allowlist (entry|entries) applied, excusing \\d+ hits?$`),
     );
-  }, 60_000);
+  }, REAL_TREE_TIMEOUT);
 });

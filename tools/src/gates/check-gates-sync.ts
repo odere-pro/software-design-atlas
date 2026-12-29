@@ -1,30 +1,3 @@
-/**
- * Hold the Makefile, the workflows, the triage page and the gate programs on
- * disk to the gate registry, in both directions (spec: kb.gates.registry,
- * sync-gate).
- *
- * "What checks guard this repo?" has four places that could each answer it —
- * the Makefile, the change workflow, the triage page and the programs under
- * tools/src — and answers drift. `docs/data/gates.json` is the one home, and
- * this gate is what makes that true rather than merely intended:
- *
- *   every named workflow step  →  a registry entry claiming it, or setup
- *   every registry entry       →  the step it claims, in the job it names
- *   every `wired` command      →  present, verbatim, wherever `runs` says
- *   every row's program        →  a file that exists
- *   every `runbook` anchor     →  a heading on the triage page
- *   every counted block        →  the total the registry holds
- *   every Makefile gate line   →  a registry entry that claims to be it
- *   every gate program on disk →  a registry entry that runs it
- *
- * The workflows it reads are the ones the registry's `runs_values` names, and
- * no other: this file holds no workflow path (registry-C10). It reads them by
- * their fixed layout, never with a YAML parser: jobs are keys at two spaces
- * under `jobs:`, steps are `- ` items at six, a step's own keys sit at eight.
- *
- * Usage: check-gates-sync   (takes no arguments)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -48,22 +21,13 @@ import { markers } from '../lib/generated.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 
 const MAKEFILE = 'Makefile';
-/** The folders a gate or generator program lives in; each program there has a row. */
 const PROGRAM_DIRS: readonly [string, string][] = [
   ['tools/src/gates', 'check-'],
   ['tools/src/gen', 'gen-'],
 ];
-/** The make target that owns a driven gate when it does not say. */
 const DEFAULT_TARGET = 'validate';
-/** How the driver is spelled once `$(DRIVER)` and `$(TSX)` are expanded. */
 const DRIVER = 'node_modules/.bin/tsx tools/src/run-gates.ts';
 
-/**
- * The make targets whose recipes are the local mirror of CI. Only these are
- * held to the registry: `make gate` and the generator targets run a program on
- * request rather than as part of the run that has to be green, and requiring
- * an entry for those would make the registry a list of every Makefile command.
- */
 const GATE_TARGETS = ['validate', 'tools-test'];
 
 export interface Step {
@@ -72,13 +36,6 @@ export interface Step {
   body: string;
 }
 
-/**
- * Read the named steps out of one of this repo's own workflow files.
- *
- * A step name is only ever read from the step's own two positions — the `- `
- * item line at six spaces or a key at eight — which is what keeps a `name:`
- * inside a `with:` block from being mistaken for a step.
- */
 export function readSteps(text: string): Step[] {
   const lines = text.split('\n');
   const steps: Step[] = [];
@@ -93,7 +50,6 @@ export function readSteps(text: string): Step[] {
 
   for (const line of lines) {
     if (/^\S/.test(line)) {
-      // A top-level key. `jobs:` opens the only region this parser reads.
       close();
       inJobs = line.trimEnd() === 'jobs:';
       continue;
@@ -129,14 +85,6 @@ export function readSteps(text: string): Step[] {
 const unquote = (s: string): string =>
   (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) ? s.slice(1, -1) : s;
 
-/**
- * One command, comparable across the places it is written.
- *
- * `$(TSX)` and `$(DRIVER)` are the Makefile's spellings of paths CI writes out
- * in full, and YAML block scalars wrap where a recipe does not — so both are
- * flattened before the comparison (registry-C3). Nothing else is rewritten:
- * the point is to catch a real difference in what runs.
- */
 export function normalise(s: string): string {
   return s
     .replace(/\$\(TSX\)/g, 'node_modules/.bin/tsx')
@@ -146,20 +94,11 @@ export function normalise(s: string): string {
     .trim();
 }
 
-/**
- * Does `haystack` run `needle`, rather than merely contain its letters?
- *
- * A plain `includes` cannot tell `node_modules/.bin/tsx` from
- * `tools/node_modules/.bin/tsx`. The match has to start where a command or a
- * path starts: at the beginning, or after a character that cannot be part of
- * one — `@` (a silenced recipe), a space, a `;`.
- */
 export function runsCommand(haystack: string, needle: string): boolean {
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?<![A-Za-z0-9._/-])${escaped}`).test(haystack);
 }
 
-/** A heading's anchor: lower-cased, punctuation dropped, spaces to hyphens. */
 export function slug(heading: string): string {
   return heading
     .toLowerCase()
@@ -175,19 +114,11 @@ function headingAnchors(text: string): Set<string> {
     if (fenced) continue;
     const h = /^#{1,6}\s+(.+?)\s*$/.exec(line);
     if (h) out.add(slug(h[1] as string));
-    // An explicit `<a id="…">` counts too — the generated reference uses them.
     for (const m of line.matchAll(/<a id="([^"]+)"/g)) out.add(m[1] as string);
   }
   return out;
 }
 
-/**
- * The gate programs a row names by repo-relative path in its commands: a gate,
- * a generator, or the RAG recall eval under tools/src/rag, which is a gate
- * only when run with its floors. Every one must exist. A path that merely ends in one — an
- * absolute path into another checkout — names a program somewhere else, not
- * one in this tree, so the match starts where a path starts.
- */
 export function programsOf(g: Gate): string[] {
   const out = new Set<string>();
   for (const text of [g.wired, g.local_command, g.command]) {
@@ -196,7 +127,6 @@ export function programsOf(g: Gate): string[] {
   return [...out];
 }
 
-/** The program `make gate G=<stem>` resolves to, the way the Makefile does. */
 function gateTarget(root: string, command: string): string | null {
   const stem = /\bmake gate G=([\w-]+)/.exec(command)?.[1];
   if (stem === undefined) return null;
@@ -223,7 +153,6 @@ function checkWorkflow(ctx: GateContext, reg: Registry, where: string, file: str
     if (g.ci_job !== undefined) perJob.set(g.ci_job, (perJob.get(g.ci_job) ?? 0) + 1);
   }
 
-  // registry → workflow
   for (const g of claimed) {
     if (g.ci_step === undefined) {
       ctx.fail(SRC, `${g.id} runs in ${where} but declares no ci_step`);
@@ -240,10 +169,6 @@ function checkWorkflow(ctx: GateContext, reg: Registry, where: string, file: str
     if (g.wired !== undefined && !runsCommand(normalise(step.body), normalise(g.wired))) {
       ctx.fail(file, `step "${g.ci_step}" does not run the registry's command: ${g.wired}`);
     }
-    // Every gate step reports, whatever the ones before it did (registry-C7).
-    // A step with no `if:` is skipped the moment an earlier one fails, so a
-    // branch with three findings would cost three CI round trips. Only where
-    // there is something to hide behind: a gate alone in its job needs none.
     const crowded = (perJob.get(step.job) ?? 0) > 1;
     if (crowded && !/^ {8}if:/m.test(step.body)) {
       ctx.fail(
@@ -254,7 +179,6 @@ function checkWorkflow(ctx: GateContext, reg: Registry, where: string, file: str
     }
   }
 
-  // workflow → registry
   const registered = new Set(claimed.map((g) => g.ci_step));
   const setup = new Set(Object.keys(reg.setup_steps ?? {}));
   for (const step of steps) {
@@ -268,10 +192,6 @@ function checkWorkflow(ctx: GateContext, reg: Registry, where: string, file: str
   return 1;
 }
 
-/**
- * Every job in the change workflow is accounted for, both ways: it holds a
- * gate, or it is a declared reporting job (registry-C4).
- */
 function checkJobs(ctx: GateContext, reg: Registry, file: string): void {
   const abs = path.join(ctx.root, file);
   if (!fs.existsSync(abs)) return;
@@ -302,11 +222,6 @@ function checkJobs(ctx: GateContext, reg: Registry, file: string): void {
   }
 }
 
-/**
- * Read each job's own `if:` out of a workflow file: a job is a key at two
- * spaces, its own keys sit at four, and a folded `if: >-` block continues at
- * six. Returns the condition text per job, joined to one line.
- */
 export function readJobConditions(text: string): Record<string, string> {
   const found: Record<string, string> = {};
   let inJobs = false;
@@ -348,10 +263,6 @@ export function readJobConditions(text: string): Record<string, string> {
   return found;
 }
 
-/**
- * `conditional_jobs` against the `if:` that makes each one conditional, both
- * ways: a job is event-limited exactly when the registry lists it.
- */
 function checkConditionalJobs(ctx: GateContext, reg: Registry, file: string): void {
   const abs = path.join(ctx.root, file);
   if (!fs.existsSync(abs)) return;
@@ -393,14 +304,6 @@ function checkConditionalJobs(ctx: GateContext, reg: Registry, file: string): vo
   }
 }
 
-/**
- * The local side. A driven gate — one that declares `local_command` — is not
- * written in the Makefile at all: the driver spawns it from the registry. So:
- * the target it names exists and calls the driver for that target;
- * `local_command` contains `wired`; an undriven local gate's `wired` is
- * written out in a recipe; and no gate-running recipe runs a program no row
- * claims (registry-C5).
- */
 function checkMakefile(ctx: GateContext, reg: Registry): void {
   const abs = path.join(ctx.root, MAKEFILE);
   if (!fs.existsSync(abs)) {
@@ -411,7 +314,6 @@ function checkMakefile(ctx: GateContext, reg: Registry): void {
   const text = normalise(raw);
   const targets = new Set<string>();
 
-  // registry → Makefile
   for (const g of reg.gates) {
     if (g.local_command !== undefined && !g.runs.includes('local')) {
       ctx.fail(SRC, `${g.id} declares local_command but does not run locally — add "local" to runs`);
@@ -435,8 +337,6 @@ function checkMakefile(ctx: GateContext, reg: Registry): void {
       ctx.fail(MAKEFILE, `has no \`${t}\` target, but gates in ${SRC} name it as their local_target`);
       continue;
     }
-    // The default target calls the driver bare; every other one says which
-    // set it wants, or it would silently run `validate`'s.
     const wanted = t === DEFAULT_TARGET ? DRIVER : `${DRIVER} --target ${t}`;
     const recipe = recipeLines(raw)
       .filter((r) => r.target === t)
@@ -447,9 +347,6 @@ function checkMakefile(ctx: GateContext, reg: Registry): void {
     }
   }
 
-  // Makefile → registry: wiring a gate into a gate-running target by hand and
-  // forgetting the registry would leave every check green while the reference
-  // page and the triage page said the gate did not exist.
   const wired = reg.gates.filter((g) => g.wired !== undefined).map((g) => normalise(g.wired as string));
   for (const { target, line, text: cmd } of recipeLines(raw)) {
     if (!GATE_TARGETS.includes(target)) continue;
@@ -459,7 +356,6 @@ function checkMakefile(ctx: GateContext, reg: Registry): void {
   }
 }
 
-/** Every recipe line of the Makefile, with the target it belongs to. */
 export function recipeLines(text: string): { target: string; line: number; text: string }[] {
   const out: { target: string; line: number; text: string }[] = [];
   let target = '';
@@ -474,11 +370,6 @@ export function recipeLines(text: string): { target: string; line: number; text:
   return out;
 }
 
-/**
- * Every gate program on disk is claimed by a row, and every row's program is
- * on disk (registry-C6). Without the first, a gate can be written, tested and
- * never run by anything; without the second, a row runs nothing.
- */
 function checkPrograms(ctx: GateContext, reg: Registry): void {
   const claimed = new Set<string>();
   for (const g of reg.gates) {
@@ -526,8 +417,6 @@ function checkRunbooks(ctx: GateContext, reg: Registry): void {
     }
   }
 
-  // The hand-maintained rows of the symptom table are links into the triage
-  // page and nothing else, so a missing section makes a dead row.
   const triage = anchorsOf(TRIAGE);
   for (const s of reg.symptoms) {
     if (triage === null) {
@@ -540,11 +429,6 @@ function checkRunbooks(ctx: GateContext, reg: Registry): void {
   }
 }
 
-/**
- * Every counted block states the total the registry holds. The freshness check
- * says the same file is stale; this says which number is wrong, in the run
- * that also names the missing step and section a new row owes.
- */
 function checkCounts(ctx: GateContext, reg: Registry): void {
   const [open, close] = markers(COUNT_BLOCK);
   const wanted = `\n\n${renderGateCount(reg).join('\n')}\n\n`;
@@ -583,7 +467,6 @@ function checkShape(ctx: GateContext, reg: Registry): void {
   }
 }
 
-/** A gate whose command is code something runs, rather than a person's judgement. */
 const hasCode = (reg: Registry, g: Gate): boolean =>
   g.runs.some((r) => r === 'local' || workflowOf(reg, r) !== undefined);
 

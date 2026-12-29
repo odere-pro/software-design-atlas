@@ -1,9 +1,3 @@
-/**
- * The gate contract is the thing every other gate inherits, so it is the one
- * piece of `tools/` whose bugs would be invisible: a gate that exits 0 while
- * reporting findings looks exactly like a passing build.
- */
-
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,8 +12,6 @@ import {
   type Sandbox,
 } from './sandbox.js';
 
-// An array, not a single slot: a test that calls sandbox() twice would
-// otherwise orphan the first one, and afterEach would clean only the last.
 const sandboxes: Sandbox[] = [];
 afterEach(() => {
   for (const s of sandboxes) s.cleanup();
@@ -57,8 +49,6 @@ describe('exit statuses', () => {
     const r = await capture(spec, [], sandbox().dir);
     expectFail(r);
     expect(r.err).toBe('[demo] FAIL docs/a.md: missing a title');
-    // The summary is written as if success were certain; the contract is what
-    // stops it being printed next to a failure.
     expect(r.out).toBe('');
   });
 
@@ -146,8 +136,6 @@ describe('argv is validated before the gate runs', () => {
     };
     const r = await capture(spec, ['--nope'], sandbox().dir);
     expectMisuse(r);
-    // A gate cannot write something and then discover it was misused, because
-    // it never starts.
     expect(ran).toBe(false);
   });
 
@@ -222,7 +210,6 @@ describe('finding shape', () => {
     };
     const r = await capture(spec, [], sandbox().dir);
     expectPass(r);
-    // stdout stays exactly one summary line; the note is a diagnostic.
     expect(r.out).toBe('demo OK — nothing to say');
     expect(r.err).toBe('[demo] one file skipped — it is not stamped');
   });
@@ -292,8 +279,6 @@ describe('the repo root', () => {
   });
 
   it('is resolved before run(), so a gate outside a repository scans nothing', async () => {
-    // Outside a git repo there is no root to resolve, and the failure has to
-    // arrive as an error rather than as a gate that quietly scanned $HOME.
     let ran = false;
     const spec: GateSpec = {
       ...clean,
@@ -324,8 +309,6 @@ describe('an async gate', () => {
 
 describe('--fix, and why most gates refuse it', () => {
   it('is an unknown argument unless the gate declares fixable', async () => {
-    // The default, and the one worth pinning: a gate whose findings are
-    // judgements about prose must not quietly accept a flag it cannot honour.
     expectMisuse(await capture(clean, ['--fix'], sandbox().dir));
   });
 
@@ -351,8 +334,6 @@ describe('--fix, and why most gates refuse it', () => {
   });
 
   it('still exits 1 for what --fix could NOT repair', async () => {
-    // The rule that keeps `make fix` honest: it never leaves a tree green that
-    // a person still has to finish.
     const spec: GateSpec = {
       ...clean,
       fixable: true,
@@ -373,8 +354,6 @@ describe('--fix, and why most gates refuse it', () => {
 });
 
 describe('main', () => {
-  // The one place `process.argv` and `process.exitCode` are touched. Driven
-  // here in-process, with both restored, and stdout and stderr captured.
   const MODULE = new URL('./a-gate-module.ts', import.meta.url).href;
 
   async function asEntry(spec: GateSpec, moduleUrl: string, entry: string): Promise<{ code: unknown; out: string; err: string }> {

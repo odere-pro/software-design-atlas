@@ -1,11 +1,3 @@
-/**
- * The cap gate over `docs/inbox.md`. What it defends is an exit rule: a page
- * with a way in and no way out grows without a single deletion. Every case is
- * one of the ways that happens, and the last block runs the gate on the real
- * page, because a gate with full coverage and no contact with the file it
- * polices can match nothing there and stay green.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,11 +8,9 @@ import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, 
 import { CAP, CONTRACT, FILE, MAX_LINES, scan, spec } from './check-inbox.js';
 
 const HEADER = inboxPage();
-/** Lines in HEADER, so a test can name the line a body line lands on. */
 const HEADER_LINES = HEADER.split('\n').length - 1;
 const entry = inboxEntry;
 
-/** An entry of `lines` non-blank lines. */
 const long = (lines: number): string =>
   `- **A trap that would not stop being explained.** Line 1.\n${Array.from({ length: lines - 1 }, (_, i) => `  Line ${i + 2}.\n`).join('')}\n`;
 
@@ -34,7 +24,6 @@ const write = (body: string): void => {
   sb.write(FILE, HEADER + body);
 };
 
-/** The finding lines a run printed. */
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[inbox-cap] FAIL'));
 
 describe('trap-inbox-O2', () => {
@@ -103,8 +92,6 @@ describe('entry length', () => {
   });
 
   it('counts fenced lines toward the entry', async () => {
-    // The bold line, the two fence lines and six inside: nine lines, of which
-    // only the bold one is prose.
     write('- **A fix that is a command.** Run it:\n\n  ```bash\n  one\n  two\n  three\n  four\n  five\n  six\n  ```\n');
     expectFail(await sb.run(spec), 'entry is 9 lines');
   });
@@ -213,10 +200,6 @@ describe('scan', () => {
 });
 
 describe('the real docs/inbox.md', () => {
-  /**
-   * A deliberately dumber count: every line under Open traps that opens,
-   * after up to three spaces, with a bullet or number and a bold phrase.
-   */
   const openTraps = (text: string): string[] => {
     const lines = text.split('\n');
     const at = lines.indexOf('## Open traps');

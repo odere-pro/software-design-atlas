@@ -1,8 +1,3 @@
-/**
- * The tracks gate over docs/data/tracks.json: a clean planted tree passes, then
- * one planted fault per rule asserting its finding and line, then the real tree.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,7 +23,6 @@ const CLEAN = (): Record<string, unknown> => ({
   tiers: { t1: 'intro', t2: 'core', t3: 'core', t4: 'advanced', t5: 'intro', t6: 'core', extra: 'intro' },
 });
 
-/** The tree the gate passes; `file` replaces tracks.json, `statuses` the theme pages' status. */
 function tree(file: unknown = CLEAN(), statuses: Record<string, string> = {}, profiles: string[] = SLUGS): void {
   const rows = [...SLUGS.map((s) => row('themes', s)), row('patterns', 'extra')];
   sb.write(STRUCTURE, structureFileJson({ themes: rows }));

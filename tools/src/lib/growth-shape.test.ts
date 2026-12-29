@@ -1,14 +1,8 @@
-/**
- * The growth block's shape (KB-020), judged on parsed nodes: what passes and
- * each way to fail.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { growthProblems } from './growth-shape.js';
 import { parseKb, type Nodes } from './kb-attrs.js';
 
-/** The nodes under a growth heading, as the gate and the lint hand them over. */
 const nodesOf = (body: string): Nodes[] => parseKb(`## How it grows\n<!--meta block=growth-->\n\n${body}`).tree.children.slice(1) as Nodes[];
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
 const step = (n: number, note = 'What breaks, and what is added.'): string => `- **Step ${String(n)} · Part ${String(n)}** — ${note}`;

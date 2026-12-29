@@ -1,22 +1,3 @@
-/**
- * The tools suite passes, above every coverage floor (spec: kb.gates.testing,
- * coverage-ratchet).
- *
- * `make tools-test` is the suite for a person: vitest's own reporter, a filter
- * by file. It is not a gate — vitest reports on stdout, in paragraphs — so
- * this wrapper runs the same suite with coverage and keeps the contract: one
- * summary line when clean, and on failure one line per failing test,
- * `[tests-vitest] FAIL <test file>: <test name> — <first line of the error>`,
- * plus one per coverage floor the run fell below, pointing at the config file
- * that holds the floors.
- *
- * The suite's JSON report is written to a temporary folder outside the tree
- * and deleted, so a run leaves nothing behind but vitest's own ignored
- * coverage report.
- *
- * Usage: check-suite   (takes no arguments: the floors hold for the whole suite only)
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,12 +7,10 @@ import { run } from '../lib/exec.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 
 export const WORKSPACE = 'tools';
-/** Where the coverage floors live, and so where a floor finding points. */
 export const CONFIG = `${WORKSPACE}/vitest.config.ts`;
 
 const VITEST = path.resolve(fileURLToPath(import.meta.url), '../../../../node_modules/.bin/vitest');
 
-/** The slice of vitest's JSON report this gate reads. */
 export interface SuiteReport {
   numPassedTests: number;
   testResults: {
@@ -42,14 +21,12 @@ export interface SuiteReport {
   }[];
 }
 
-/** One coverage floor the run fell below. */
 export interface Shortfall {
   metric: string;
   actual: string;
   floor: string;
 }
 
-/** vitest's `ERROR: Coverage for <metric> (<n>%) does not meet global threshold (<m>%)`. */
 export function parseShortfalls(output: string): Shortfall[] {
   const out: Shortfall[] = [];
   const re = /Coverage for (\w+) \(([\d.]+)%\) does not meet (?:global )?threshold \(([\d.]+)%\)/g;
@@ -59,11 +36,6 @@ export function parseShortfalls(output: string): Shortfall[] {
   return out;
 }
 
-/**
- * The line of an error message that says what went wrong: the first, joined to
- * the second when the first only introduces it (`…got exit 1:` then the line
- * it quotes), so the finding carries the cause rather than a dangling colon.
- */
 export function firstLine(s: string | undefined): string {
   const [head = '', next = ''] = (s ?? '')
     .split('\n')
@@ -96,9 +68,6 @@ export const spec: GateSpec = {
       }
       const rel = (abs: string): string => path.relative(ctx.root, abs).split(path.sep).join('/');
 
-      // Sorted by path: vitest reports files in the order they finished, and a
-      // finding list that reorders between two runs of one tree reads as a
-      // change when nothing changed.
       const files = [...(report?.testResults ?? [])].sort((a, b) => a.name.localeCompare(b.name));
       for (const file of files) {
         const failed = file.assertionResults.filter((a) => a.status === 'failed');
@@ -117,8 +86,6 @@ export const spec: GateSpec = {
         );
       }
       if (r.status !== 0 && ctx.findings === 0) {
-        // `split('\n')` on any string, empty included, always answers at
-        // least one element, so `.at(-1)` is never the array's `undefined`.
         const tail = output.trim().split('\n').at(-1) as string;
         ctx.failLine(`vitest exited ${r.status} and named no failing test or floor — its last line: ${tail}`);
       }

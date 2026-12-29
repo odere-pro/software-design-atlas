@@ -1,9 +1,3 @@
-/**
- * The tour-order gate: in a theme's tour, a page comes after the pages it
- * requires. Planted trees in the sandbox for the pass, the fail and the
- * misuse, then the real tree.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
@@ -20,7 +14,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A tree whose theme `tour` stages `stages` (slugs) and whose edges are `[a, b]`: a requires b. */
 function tree(stages: string[], edges: [string, string][], extra: { verb?: string } = {}): void {
   const slugs = ['tour', 'agent', 'a2a', 'acp', 'loop'];
   sb.write(

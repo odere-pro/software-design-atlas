@@ -1,11 +1,3 @@
-/**
- * The sketch gate: a sketch that keeps its promise passes with a count, one
- * that breaks it is a finding on the fence's own line, and every way a case or
- * a sketch can go wrong — an import that throws, a case that checks nothing, a
- * promise nobody handles, a late throw, an exit, a stall — is one finding and
- * exit 1, with the process left as it was found.
- */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
@@ -23,15 +15,12 @@ afterEach(() => {
 const PAGE = 'docs/patterns/adder.md';
 const CASES = 'tests/sketches/adder.mjs';
 
-/** A page whose one sketch starts on line 5. */
 const page = (code: string, lang = 'typescript'): string => `# Adder\n\nProse.\n\n\`\`\`${lang} summary="adder"\n${code}\n\`\`\`\n`;
 const ADD = 'export function add(a: number, b: number): number { return a + b; }';
 
-/** One case over the sketch, its `run` given as source. */
 const kase = (run: string, more = ''): string =>
   `{ has: 'function add', proves: 'the sum is right', get: ['add'], ${more} run: ${run} }`;
 
-/** The page and its case file, run through the gate. */
 async function hold(run: string, code = ADD, more = ''): Promise<Awaited<ReturnType<Sandbox['run']>>> {
   sb.write(PAGE, page(code));
   sb.write(CASES, `export default [${kase(run, more)}]\n`);
@@ -161,7 +150,6 @@ describe('check-sketches', () => {
   });
 
   it('fails a case file with no list of cases, and a case that checks nothing', async () => {
-    // One file each: a second import of one path is served from the module cache.
     const texts = { none: 'export const cases = []\n', empty: 'export default []\n', single: 'export default {}\n' };
     for (const [id, text] of Object.entries(texts)) {
       sb.write(`docs/patterns/${id}.md`, page(ADD));

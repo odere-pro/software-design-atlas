@@ -1,30 +1,3 @@
-/**
- * Every ```mermaid fence under `docs/` parses (the fast diagram gate).
- *
- * A broken diagram fails quietly. mermaid catches its own parse error and
- * paints a placeholder, so the page builds and every other gate stays green;
- * before this gate only the site build, which draws each diagram in headless
- * Chromium and takes minutes, found one. This gate runs the same mermaid the
- * build draws with (`node_modules/mermaid`, the version rehype-mermaid loads)
- * through `mermaid.parse`, which runs the grammar and never lays anything out:
- * about half a second for the whole tree.
- *
- * mermaid's parser hands labels to DOMPurify, which in Node has no window and
- * throws for class, state and mindmap diagrams before their grammar has run.
- * So the gate gives it one, a happy-dom `Window`, before it loads mermaid: a
- * grammar error is then the only way `parse` throws.
- *
- * What counts as a fence: a fenced block whose info string starts with the
- * word `mermaid`, read by the one markdown line reader (`lib/md-lines.ts`), so
- * a fence indented under a list item counts and a fence in the frontmatter
- * does not. The fence's own indent is taken off each line before parsing.
- *
- * A finding names the file and the line mermaid blames, counted from the
- * file's top: `<file>:<line>: diagram does not parse — <mermaid's first line>`.
- *
- * Usage: check-mermaid [file ...]   (no files: every markdown file under docs/)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -34,20 +7,15 @@ import { indentOf, mdLines } from '../lib/md-lines.js';
 
 export const NAME = 'mermaid-parse';
 
-/** Where the pages are. */
 export const SCOPE = ['docs/*.md', 'docs/**/*.md'];
 
-/** One ```mermaid fence: the line its first diagram line sits on, and its text. */
 export interface Fence {
-  /** 1-based line of the fence's first content line. */
   readonly line: number;
   readonly source: string;
 }
 
-/** A fence's opening line: its run of backticks or tildes, then its info string. */
 const OPEN = /^[ \t]*(`{3,}|~{3,})[ \t]*(\S*)/;
 
-/** Every mermaid fence in one markdown text, in order. An unclosed fence runs to the end. */
 export function fencesOf(text: string): Fence[] {
   const out: Fence[] = [];
   let open: { char: string; length: number; indent: number; line: number; mermaid: boolean; body: string[] } | null = null;
@@ -74,7 +42,6 @@ export function fencesOf(text: string): Fence[] {
   return out;
 }
 
-/** mermaid's first message line, and the diagram line it names, if any. */
 export function describe(err: unknown): { what: string; at: number | null } {
   const msg = err instanceof Error ? err.message : String(err);
   const first = (msg.split('\n', 1)[0] as string).trim();
@@ -86,11 +53,9 @@ type Parse = (text: string) => Promise<unknown>;
 
 let parser: Promise<Parse> | null = null;
 
-/** mermaid's `parse`, loaded once, after a DOM window exists for DOMPurify. */
 export function loadParser(): Promise<Parse> {
   parser ??= (async () => {
     const { Window } = await import('happy-dom');
-    // A window some other module already made is kept: DOMPurify only needs one.
     (globalThis as { window?: unknown }).window ??= new Window();
     const { default: mermaid } = await import('mermaid');
     return (text: string) => mermaid.parse(text);

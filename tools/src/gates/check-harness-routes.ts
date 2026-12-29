@@ -1,54 +1,3 @@
-/**
- * Keep every harness file routing to a live path (spec: kb.harness.self-check,
- * route-gate and untracked-table).
- *
- * A skill that sends a session to a file that moved, or to a folder only its
- * author's machine has, fails every session but the one that wrote it — and
- * no page gate reads `.claude/`. So this gate reads the files the folder list
- * in check-harness.ts says to read (`reads` on each row; that list is the one
- * list, and this gate keeps no copy of it), every extension it names, in
- * every folder of a skill:
- *
- *   links      every inline link with a repo-relative target resolves against
- *              the linking file, anchor and query dropped first; a target with
- *              a scheme, a bare anchor and `mailto:` are not the repo's. Links
- *              inside a fence or a code span are samples and are not read.
- *   untracked  `UNTRACKED` below pairs each path prefix that is untracked by
- *              design with the command that makes it exist, or with none. A
- *              file naming a prefix whose row has a command must name that
- *              command too; a prefix with none is scratch space and fails
- *              wherever it is named. A prefix matches only as a path token —
- *              at a line start or after a character that is not a letter,
- *              digit, underscore, dot, slash or hyphen, a leading `./` read
- *              past — and a mention is the row of the longest prefix it
- *              starts with, so a tool's own folder under `tmp/` answers to
- *              its tool, not to `tmp/`. One finding per prefix per file, at
- *              its first mention.
- *   commands   every shell command a harness file or a context layer
- *              names (a line of a shell or unlabelled fence, or a code span;
- *              tools/src/lib/permissions.ts says how one is read) is covered
- *              by a `Bash(…)` entry of `permissions.allow` in
- *              `.claude/settings.json`, or starts with a prefix `PROMPT_KEPT`
- *              below lists with the reason it keeps its prompt
- *              (self-check-C10). One on neither stops a session that follows
- *              the file on a permission prompt nobody chose. A missing or
- *              unreadable settings file allows nothing (the shape gate says
- *              what is wrong with it). One finding per command per file, at
- *              its first mention. The layers are read for commands only:
- *              their links and paths have the context-layers gate.
- *   allow list no `Bash(…)` entry lets a command in `WRITES` below run with
- *              no prompt, by starting with it or by a wildcard that reaches
- *              it: the allow list holds read-only and repo-script commands,
- *              by the owner's call. One finding per entry, on the settings
- *              file.
- *
- * With no `.claude/` folder there is nothing to read: the run exits 0 and
- * counts zero. It takes no arguments: a route breaks when its target moves,
- * anywhere in the tree.
- *
- * Usage: check-harness-routes   (0 clean, 1 findings, 2 misuse)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,12 +9,6 @@ import { findLayers } from './check-context-layers.js';
 import { CLAUDE, CLAUDE_DIRS, claudeDirs } from './check-harness.js';
 import { SETTINGS } from './check-harness.js';
 
-/**
- * Paths untracked by design, and the command that makes each exist on a fresh
- * checkout — or null for scratch space nothing makes. Written down rather than
- * read from `.gitignore`: the ignore file says what git skips, not which
- * command rebuilds it, and that command is the fact this gate needs.
- */
 export const UNTRACKED: ReadonlyArray<readonly [prefix: string, madeBy: string | null]> = [
   ['tmp/', null],
   ['tmp/kb-fact-check/', 'node .claude/skills/kb-fact-check/fetch.mjs'],
@@ -79,13 +22,6 @@ export const UNTRACKED: ReadonlyArray<readonly [prefix: string, madeBy: string |
   ['.claude/settings.local.json', null],
 ];
 
-/**
- * Commands a harness file may name that stay off `permissions.allow`, each
- * with the reason it keeps its permission prompt (self-check-C10). The allow
- * list holds read-only and repo-script commands only, by the owner's call.
- * docs/concepts/working-in-this-repo.md#commands-that-keep-their-prompt gives
- * the same list to a reader, and a test holds the two together.
- */
 export const PROMPT_KEPT: ReadonlyArray<readonly [prefix: string, reason: string]> = [
   ['sed', 'edits files in place with -i, and a page change goes through the kb.mjs writers'],
   ['node -e', 'runs whatever code it is handed, so allowing it allows everything'],
@@ -99,11 +35,6 @@ export const PROMPT_KEPT: ReadonlyArray<readonly [prefix: string, reason: string
   ['python3', 'runs whatever file it is handed, so a script that ships with a skill asks first'],
 ];
 
-/**
- * Commands that write, or run whatever they are handed. No allow entry may
- * let one run with no prompt; `git add` is the one write the list keeps, as
- * the step that stages exact paths.
- */
 export const WRITES: readonly string[] = [
   'rm', 'rmdir', 'cp', 'mv', 'ln', 'touch', 'tee', 'dd', 'chmod', 'chown', 'truncate', 'sed', 'perl', 'awk',
   'curl', 'wget', 'rsync', 'eval', 'exec', 'xargs', 'bash -c', 'sh -c', 'zsh -c', 'node -e', 'node --eval',
@@ -113,7 +44,6 @@ export const WRITES: readonly string[] = [
   'git worktree', 'git switch', 'git pull', 'git fetch', 'git apply', 'git am', 'gh',
 ];
 
-/** The findings for allow entries that let a write run with no prompt, one per entry. */
 export function allowProblems(allowed: readonly string[]): string[] {
   const out: string[] = [];
   for (const p of allowed) {
@@ -127,7 +57,6 @@ export function allowProblems(allowed: readonly string[]): string[] {
   return out;
 }
 
-/** The findings for the commands one file names that neither list covers, each with its line. */
 export function commandProblems(text: string, allowed: readonly string[]): { line: number; what: string }[] {
   const kept = PROMPT_KEPT.map(([prefix]) => prefix);
   const out: { line: number; what: string }[] = [];
@@ -146,7 +75,6 @@ export function commandProblems(text: string, allowed: readonly string[]): { lin
   return out;
 }
 
-/** The Bash allow patterns of `.claude/settings.json` under `root`; none when it is missing or not JSON. */
 export function allowedCommands(root: string): string[] {
   try {
     return bashAllows(JSON.parse(fs.readFileSync(path.join(root, SETTINGS), 'utf8')));
@@ -155,15 +83,8 @@ export function allowedCommands(root: string): string[] {
   }
 }
 
-/** The characters that may not come right before a prefix for it to count as a path token. */
 const PATH_CHAR = /[\w./-]/;
 
-/**
- * Every untracked prefix `text` names as a path token, each with the 1-based
- * line of its first mention; a mention belongs to the longest prefix it
- * starts with. A token spelled from the current folder, `./tmp/notes.md`, is
- * the same path as `tmp/notes.md`, so a leading `./` is read past.
- */
 export function untrackedMentions(text: string): Map<string, number> {
   const rows = [...UNTRACKED].sort((a, b) => b[0].length - a[0].length);
   const out = new Map<string, number>();
@@ -180,7 +101,6 @@ export function untrackedMentions(text: string): Map<string, number> {
   return out;
 }
 
-/** The findings for one file's untracked mentions, each with its line. */
 export function untrackedProblems(text: string): { line: number; what: string }[] {
   const out: { line: number; what: string }[] = [];
   const made = new Map(UNTRACKED);
@@ -201,17 +121,14 @@ export function untrackedProblems(text: string): { line: number; what: string }[
   return out.sort((a, b) => a.line - b.line);
 }
 
-/** `text` with every inline code span blanked to spaces, so a sample link is not read. Offsets kept. */
 export function withoutCodeSpans(text: string): string {
   return text.replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length));
 }
 
-/** The context layers read for the commands they name, repo-relative and sorted. */
 export function layerFiles(root: string): string[] {
   return findLayers(root);
 }
 
-/** Every file the listed folders say to read, repo-relative and sorted. */
 export function harnessFiles(root: string): string[] {
   const out: string[] = [];
   const present = claudeDirs(root);
@@ -222,7 +139,6 @@ export function harnessFiles(root: string): string[] {
       for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
         if (e.name.startsWith('.')) continue;
         const child = `${rel}/${e.name}`;
-        // A skill is a folder, read whole; the other types are their top-level files.
         if (e.isDirectory()) {
           if (folder) walk(child, depth + 1);
         } else if (d.reads.includes(path.extname(e.name)) && (folder ? depth > 0 : true)) {

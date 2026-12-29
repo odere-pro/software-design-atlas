@@ -1,8 +1,3 @@
-/**
- * The "Runs as" names: a member's wild names and the products its capability
- * rows lead with, taken in turn, each product once, five at most.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { blockSection, productPattern, repeats, rowProducts, RUNS_AS_MAX, runsAsNames, wildNames } from './runs-as.js';
