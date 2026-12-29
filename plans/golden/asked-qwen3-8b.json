@@ -1,0 +1,11348 @@
+{
+ "contract": "rag-golden-run/1",
+ "embedder": "ollama:qwen3-embedding:8b",
+ "hybrid": "confidence-gated, k=10, weight=0.35, threshold=1.2, slot=2",
+ "top": 10,
+ "cases": [
+  {
+   "id": "g001",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6481501312446298
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8548302542359826,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9249963367120048,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g002",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9916779671252834,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g003",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8862616963116376,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g004",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8175111244964639
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8880182079160357,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g005",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.1136652502445705
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9510299317471165,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8064427704854024,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g006",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6877171860887823
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7408703142199428,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6877171860887823,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g007",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.15056343160331948
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0.17727778007517417,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0.17520076786990463,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g008",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8058773167266045
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9955388707359232,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9688823411593558,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g009",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9733275666106573,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g010",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4801199659311039
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8726325544857737,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8676034466261795,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g011",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9130914317649855
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9130914317649855,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9130914317649855,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g012",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9670764646616672
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9865432166472122,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g013",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5367808042057932
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9614651750464289,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9150047727908582,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g014",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.6121167375312057
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9113901809620398,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9200909461904099,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g015",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.32400258186301784
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0.035824318935418265,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 8,
+     "ndcg": 0.27561024117091987,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g016",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 7,
+     "ndcg": 0.269853396484337
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9646185942822922,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.4250411502054773,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g017",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8676044739237505
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9380304862778727,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8263823893374761,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g018",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6078312622644162
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8424207685422581,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.881492920792505,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g019",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.36566273164806007
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8294643641100469,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7449030210206331,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g020",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.983204925844768,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9805332480144551,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g021",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9415997440433651
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g022",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9773045483349287
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9914741064026341,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9773045483349287,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g023",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7150638744080295
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7053959771308448,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7150638744080295,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g024",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8691760901104313
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9953728998001757,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8985229816300128,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g025",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9784462031425948,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g026",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.3681559674576332
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9138778446351128,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9224037382324788,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g027",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8151283960477195
+    },
+    "vector": {
+     "rank": 8,
+     "ndcg": 0.4312838153075967,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 4,
+     "ndcg": 0.5072344716099524,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g028",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7465417238439173
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8660519223799614,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7465417238439173,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g029",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9779501382112931,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g030",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.961717360365862,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g031",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6863393309702487,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9100096202281612,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g032",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9123595785201892,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g033",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.5162079357184161
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.996575318753833,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9920223214409954,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g034",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8364397814205566
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9252763885122295,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8436325023710517,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g035",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.975362663733415,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g036",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8738550622002773
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9975416793012802,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8738550622002773,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g037",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.714881804140749
+    },
+    "vector": {
+     "rank": 7,
+     "ndcg": 0.5227143923901957,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7240191126693635,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g038",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9468543514550353,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9263070818015405,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g039",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6561996525265742
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.909835987285811,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6561996525265742,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g040",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.5976429319347667
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.908870916662594,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9613217770440469,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g041",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9579550017507643
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9914741064026341,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9860843475230173,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g042",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7698887029219144
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7187878723783828,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7488183731711121,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g043",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.938506417451168,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.938506417451168,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g044",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 8,
+     "ndcg": 0.2335335141905887
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9088856942577561,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6086248105018612,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g045",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9823153295809968
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9860843475230173,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9823153295809968,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g046",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5644403731298526,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g047",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4935495839370027
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9131932051467069,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9059206824248198,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g048",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5965803925614966
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6782242787026743,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9565100476665472,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g049",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.17451119694453152
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9252685690011154,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0.17451119694453152,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g050",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9134239139754315,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g051",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9052665575769044,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g052",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9003086099971214
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8664046669204383,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9077590052769604,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g053",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9008932381035897
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9567687797312096,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g054",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.852471167518532
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8712396474024381,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8383997597682932,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g055",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.6310385047070085
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5610190285608107,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.7191286864217782,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g056",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 6,
+     "ndcg": 0.3562071871080222,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g057",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9578194791124579
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9364650273768999,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9621115832518098,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g058",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9718351873638403,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9580349043688328,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g059",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9293193670669999
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9692036145630128,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9293193670669999,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g060",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6656578736553089
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5917276664372092,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6597707751705996,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g061",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9399137425389376,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g062",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g063",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9680147827042069
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g064",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8679068258449056
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.986784349963445,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8679068258449056,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g065",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9809744000617107,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.7444581710109734,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g066",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9508013338940989,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g067",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9263070818015405
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9948813634680624,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g068",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9296779274963572
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9200909461904099,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9296779274963572,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g069",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9604820691647713
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9975416793012802,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9604820691647713,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g070",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8244858816904064
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8244858816904064,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g071",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.44945645709184634
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.983204925844768,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g072",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8347237092846016
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9617494650385731,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8742742399803051,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g073",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8883177663459885
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9896819151088394,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8883177663459885,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g074",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9295018603422219,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g075",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g076",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7204679360700638
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7852627184788975,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7204679360700638,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g077",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8158627686119722
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9301891482572925,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.922032689454248,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g078",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9197207891481876
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g079",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8227829121397097
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.4986003989568805,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8227829121397097,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g080",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8851073063399678
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8851073063399678,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g081",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8925712052288731
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g082",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.854450042492118,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g083",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9526759755188734
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9795021391503893,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9773045483349287,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g084",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8591292311632384,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g085",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9263070818015405
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9263070818015405,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g086",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.2709710647400135
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6246751358446322,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6193624336914594,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g087",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9680147827042069,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9737576937588317,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g088",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9223183347633414
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9438937495436556,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9438937495436556,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g089",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9823153295809968,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g090",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7722864475256946
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8184980697775137,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9327258851985709,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g091",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.948446746856493
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.996575318753833,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g092",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8446989270484404
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9491014669136701,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9415207034296719,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g093",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8575734998835586
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9565100476665472,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8883177663459885,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g094",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g095",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6298989693877386,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6096296249291344,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g096",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7768062610832323
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8282916198482951,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9868023603073511,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g097",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.4967407035512556
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7322321012212566,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5269721017130676,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g098",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.923325912935085
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6566700216786469,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9066799409010502,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g099",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.05961518018302336
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9595687798270948,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.7248897134915628,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g100",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.33632334378092055
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7225647707171183,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6730608395702826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g101",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9916779671252834,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g102",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.775204810858762
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9058823251966082,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8377108025780208,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g103",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9779501382112931,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g104",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8652953420780917
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9567687797312096,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8925712052288731,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g105",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8927614504325162
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9512555961779919,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9121377018344153,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g106",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4495875851222952
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.742005414461489,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7446928621459254,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g107",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8997082865674074
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8997082865674074,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g108",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9860843475230173,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g109",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.926211633336643
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5163142633983819,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9012769438768676,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g110",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 7,
+     "ndcg": 0.17582999926774753
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.41712478997964847,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 7,
+     "ndcg": 0.17582999926774753,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g111",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8216449934571642,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7895959410076381,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g112",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9215152380214234
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9890720872032213,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g113",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9211884452696031,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g114",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8440837642853726
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8700097576283394,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8440837642853726,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g115",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7908556828551342
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.40129552726784173,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5058304200277021,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g116",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7168989036281802
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7868596211431158,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7688384052728495,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g117",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8081619752858625
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9392173860247367,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8217467188500037,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g118",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9648420336413759
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9883488634489916,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9794818712496206,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g119",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.738630776701193
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9585807160201858,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9686992411771093,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g120",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9668866756678902,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g121",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g122",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g123",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g124",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g125",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g126",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g127",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g128",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "returned": 10
+    }
+   }
+  },
+  {
+   "id": "g129",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g130",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6053006671922424,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g131",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7488403098058309
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7488403098058309,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g132",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7590205450182591
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9268762400807425,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.960068160114222,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g133",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8529528357562541
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6053140676501019,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8463961033631772,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g134",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9201411453235656
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9835603806380178,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9201411453235656,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g135",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g136",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 7,
+     "ndcg": 0.2484175114087325
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9049495058460971,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g137",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5222951225820925
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9438937495436556,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g138",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.5485372279645845
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8494066460769895,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7814511524210702,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g139",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.30057917881715357
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6689688524596541,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.3245319632422046,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g140",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8878268786485356
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.49937445440458766,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8288451486642785,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g141",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9364811075114277
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.505769668176621,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9364811075114277,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g142",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8081619752858625
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9284560545501377,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8217467188500037,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g143",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8833999107632692,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g144",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8738550622002773
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9771082965041684,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8738550622002773,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g145",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7670951982626973,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7670951982626973,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g146",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8058773167266045
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6234439225730795,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6631810021727832,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g147",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8906158988043372
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.994248103893122,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9956213034425451,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g148",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9406997771262131
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9422806359416397,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g149",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7125794632086186
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9387893136158444,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9294304109560799,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g150",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.3444828514276636
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9728329652027417,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9468865329413934,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g151",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5258508363433186
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8990295895865397,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9683060228651792,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g152",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 8,
+     "ndcg": 0.33748807141153025
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9096793811356956,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9201411453235656,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g153",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9019058773828681
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9548735663343341,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9795021391503893,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g154",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8145608902586896
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8627391641405483,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8145608902586896,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g155",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.09794013650576697
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9621115832518098,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6949235392489524,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g156",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8462243810398536
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8313148866194324,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8462243810398536,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g157",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7279506224524849
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9936319445655094,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7932681984677673,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g158",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.39094493560392585
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9428983958746654,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9281051842922259,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g159",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9955388707359232,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g160",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.10466094158908491
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9251811795845271,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9414525635475162,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g161",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.44773529566753406
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9948813634680624,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9805332480144551,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g162",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g163",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.920192042689424,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8521139411254365,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g164",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.2786457731583633
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0.08537893298241972,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0.07848476197857637,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g165",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9312494281848261
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9710559672074496,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9438937495436556,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g166",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.24420886370786477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g167",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.762092536565877
+    },
+    "vector": {
+     "rank": 7,
+     "ndcg": 0.2562794684242832,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7796448740527604,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g168",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.5508830710131214
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9512555961779919,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.994248103893122,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g169",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7699094059232748
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.7468104094851576,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8378699637413572,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g170",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.45557301175161224
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8512084259495571,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8350753311721569,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g171",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8900150272913296
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9458905689189496,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9518714281026601,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g172",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8460101051764489
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8428282648809379,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9467676761267002,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g173",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9389287031589432,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g174",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7262917889560466
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9954068781207627,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9925930760406374,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g175",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8624915781006158
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8377860980666973,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8818101748280139,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g176",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 9,
+     "ndcg": 0.2787142170231805,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 5,
+     "ndcg": 0.33787208359131915,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g177",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7295397994674333
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9652184541991993,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7663568214912192,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g178",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8883177663459885
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5323645928184603,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6811897417317151,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g179",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9093094338694923,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g180",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6046674149214804
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6046674149214804,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g181",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9807500543285048,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g182",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.916069593457813
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7451824646213923,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7644169810879845,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g183",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7604397422803805
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7604397422803805,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7697644779771182,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g184",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g185",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6666968826372447
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.988318047980366,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6666968826372447,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g186",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7571634145945539
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5470388332862298,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8106104250750609,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g187",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7956337156566486
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.3256611437762312,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.4358398529421355,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g188",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.393694635147123
+    },
+    "vector": {
+     "rank": 5,
+     "ndcg": 0.3943901759401872,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.3620891405209198,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g189",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7723028899019043
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7463998050744423,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7463998050744423,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g190",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7907437322470258
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8275572543335291,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7907437322470258,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g191",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8937392986244673
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9969985637815049,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g192",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9077590052769604,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9003086099971214,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g193",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.41516503297096263
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.4010911247623951,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.474629741985161,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g194",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6954376402704009
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8370106821872971,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8435624403318597,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g195",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9264569591861501
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9679122636029434,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9780862893128305,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g196",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 10,
+     "ndcg": 0.275273941801438
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 10,
+     "ndcg": 0.275273941801438,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g197",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g198",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 10,
+     "ndcg": 0.07099234349437925
+    },
+    "vector": {
+     "rank": 8,
+     "ndcg": 0.2790578410608816,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 8,
+     "ndcg": 0.2517697124202577,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g199",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.72676123148511
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5824636411554248,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7466560690136745,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g200",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7993539957912565
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7858175174205981,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8823586847440532,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g201",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8131935377241778
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8413576122271067,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8391928653482162,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g202",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8436325023710517
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8721269986849669,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8228550378564153,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g203",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5419817896586997
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8698800660867001,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9405941847269562,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g204",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.938506417451168
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9417418935895506,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9224037382324788,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g205",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9828422279067397
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g206",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8513665030829379
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8513665030829379,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g207",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8289390860833598
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9981871579865016,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8289390860833598,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g208",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.3267557676820653
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g209",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7616139420065879
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.769517618944633,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8463604668803207,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g210",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6599584502466915
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8183150135164102,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6599584502466915,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g211",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8996346484121979,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g212",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7823289802842869
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8892497561845577,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8168944331307119,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g213",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7479364671755488
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7558905435838131,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.825306208163835,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g214",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.401236735619184
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8643369764692526,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.4829560219367508,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g215",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.911580091544691
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5753837774434445,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9381435991886696,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g216",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7936084764844544
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.42860862296759644,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g217",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8483001408376729
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5736328952252874,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8483001408376729,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g218",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.893119684916109
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.5131884247827867,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.6679495550915747,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g219",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8143765293812784
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.7434607313710785,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9955388707359232,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g220",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9005488837878776
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.982087174964263,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9458905689189496,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g221",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8145608902586896
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8779396634369211,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g222",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.949125417533273
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9548176617388459,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.949125417533273,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g223",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9199310623642678,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g224",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8936862641438669
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9930082563469791,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9647760759254896,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g225",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8618850070541529
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8599467987661783,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8805911245372927,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g226",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6797495560847161
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5811180182116144,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7243647002874051,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g227",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9079808819627345
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9079808819627345,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g228",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7032727136036656
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8959506998113334,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7032727136036656,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g229",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7314208228253872
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9665490700658139,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6588397721174792,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g230",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.596195490904098
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9580349043688328,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.596195490904098,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g231",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9373732557697663
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9616152592795287,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9295018603422219,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g232",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9417418935895506
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9047190678134756,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9417418935895506,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g233",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g234",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9754146114825176,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g235",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 10,
+     "ndcg": 0.27540813832026084
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6321255588864084,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5101170843524434,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g236",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5163142633983819
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6611762088198623,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5470148077953305,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g237",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9886302615190725,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g238",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8527640409876907
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g239",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.5105076359095383
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5051994730380186,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8216771046644473,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g240",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8943692227890935
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9211884452696031,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8943692227890935,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g241",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9019058773828681
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9579550017507643,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.938506417451168,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g242",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.05587554162761985
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8900150272913296,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6389410953000124,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g243",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7473743017307073
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8076282177759634,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8204514957134186,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g244",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.3974953793781934
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9353252389239116,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9180577680591874,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g245",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9552000951006567
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9737576937588317,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9552000951006567,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g246",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7605954443002951
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8362272945069679,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8500843302746043,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g247",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8446989270484404
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9197456208665965,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9137328376836569,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g248",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.898142269165381,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g249",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6244202476995964
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8990018218151679,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6244202476995964,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g250",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g251",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.3079797896471021
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5323231567937853,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.3079797896471021,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g252",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8879165156690567
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9096793811356956,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8879165156690567,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g253",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5883506060452839
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9142974954403493,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9174171296602708,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g254",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9415071041152516,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9662890912862402,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g255",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7833773492368535
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9512555961779919,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7833773492368535,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g256",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9068403298159955,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g257",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.28112077381696726
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9277670939799759,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8772229239996193,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g258",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.3195049758011474
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7768062610832323,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7768062610832323,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g259",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9173194127129571,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g260",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9279513256375115,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g261",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9007485269168484
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.24945278151703737,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9007485269168484,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g262",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7636021246735344
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9189698485339363,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9189698485339363,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g263",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 8,
+     "ndcg": 0.23138938646400048
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9080437132431134,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8582255039496571,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g264",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.72789765435835,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.732656377060523,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g265",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.4902493180985463
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9046873065545763,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9390475335558045,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g266",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.4566911058795703
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7991614414049824,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6021333574820245,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g267",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g268",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.2725199122564545
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8312313505132858,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.82724104307876,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g269",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8436984508301216
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6566913300873659,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8504587491409779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g270",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8592087651942911
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.555712996798874,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.6061409893822066,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g271",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5158504273892156,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g272",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8507418518192887
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.926488528039406,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9423694860469334,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g273",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8855786035055858
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8733984035867977,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8855786035055858,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g274",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5097644467102507
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8733866661240837,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9028900574788835,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g275",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.3784257485045098
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6771912394869773,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.45645876326627477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g276",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8249535642791498
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9266653935091993,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8249535642791498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g277",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.7198006408537324,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9415997440433651,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g278",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7449818539880185
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9352102728316852,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.760998140667791,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g279",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9312085501318461
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9688823411593558,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9733434704234325,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g280",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5728209948497855
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.6766817834872184,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9706440921765136,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g281",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8220664302947231
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9040247677691227,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9221862377811952,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g282",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8736173749528082,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g283",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g284",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8565370873639782
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9263070818015405,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g285",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8837707905752008
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9611874187949242,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9596897137044553,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g286",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.806047176046911
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9158002937460078,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8862372022468823,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g287",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g288",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9440393492737817,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9047190678134756,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g289",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.06817152261858733
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5630392180264515,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.602403942311633,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g290",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8942845064893578
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9511969811948067,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9647760759254896,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g291",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7000943453519054
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7159139377288609,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7000943453519054,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g292",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8802964162933854
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6897137348095969,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7923675250767029,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g293",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8709807223198659
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8293466470039034,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8626219640964788,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g294",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9522969978853248
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9662126503623075,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9823153295809968,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g295",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.3562897316043093
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5914218405396885,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9288800589255204,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g296",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9784462031425948
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9865432166472122,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g297",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8979486469077705
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9016697455349553,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8979486469077705,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g298",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.3238917531873757
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7134609192961939,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7166629253439931,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g299",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9462635215968725
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9444902855557975,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9462635215968725,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g300",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.1428211287190393
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.4804710879593302,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.4804710879593302,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g301",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7828331972834778
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6596401900048097,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7828331972834778,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g302",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8086714342066991
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8359516790609512,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8483942302475257,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g303",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8109213674258383
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9055679287109105,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9122138029129524,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g304",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9721212198129313
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.992619504174702,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g305",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8362480291171361
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8390714931018134,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8362480291171361,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g306",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7991614414049824
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8436325023710517,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8318928056497689,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g307",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.847512219298679
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.847512219298679,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g308",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.23552208371120886
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6306334572476154,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6331640376264396,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g309",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8306389506600249
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6720248194750214,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8306389506600249,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g310",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9019936676475367
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7691118073330423,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9019936676475367,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g311",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.985701371398682
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8424844268885381,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9566177181228567,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g312",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7452525342261976
+    },
+    "vector": {
+     "rank": 7,
+     "ndcg": 0.2484175114087325,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.47020199776783905,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g313",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.938506417451168,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g314",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7833773492368535
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9062076459216595,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8201185837971499,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g315",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g316",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7664300771601958
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8111153411351325,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7632504111222876,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g317",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8513665030829379,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g318",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8629933260605643
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9580077527570161,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8765780696247057,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g319",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8772229239996193
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9743365524332234,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9012470424422758,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g320",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.40831781046421084
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9973476521240298,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9955524524205807,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g321",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g322",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.03219360042235341
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5908276921202812,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0.07608049350539337,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g323",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6791612111284591
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8949241132259157,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8781930469974184,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g324",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8109213674258383
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8130614671003075,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8109213674258383,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g325",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.052967688951465995
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6437194513959636,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0.052967688951465995,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g326",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6583392824326795
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9535753313486064,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9485131382777957,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g327",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9913019393493855
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g328",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.07344696713039335
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8813643446830882,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6611762088198623,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g329",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8688514278160099
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9137629919795849,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9252763885122295,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g330",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8565370873639782
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0.07369291819845937,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g331",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7465417238439173
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5441832104023003,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7666606678733072,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g332",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7399214777639872
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5258758920426604,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7645279930333188,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g333",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7523106976437837
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8523332591701993,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8401729958093682,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g334",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8612909444257535
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9711810962321732,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9304884637157234,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g335",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7976422828792062
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9169649640599669,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9318932351713091,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g336",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9222338652686816
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9607210614577313,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g337",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7276257382120006
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8160393646078253,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7276257382120006,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g338",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7781697738814786
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9957727420785455,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7781697738814786,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g339",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7221796348700534
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8076467035133471,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7221796348700534,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g340",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5577409587375
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8488017118572612,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8401324114997246,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g341",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9839309973950036
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9839309973950036,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g342",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8527640409876907,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g343",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.4426606284107365,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5817284330366342,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g344",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.975953318835999,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g345",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7055225402034992
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.1526955992589897,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7055225402034992,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g346",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8254888030554683
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8959958864750402,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g347",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7125794632086186
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8722605360865855,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8652036130814661,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g348",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8599467987661783
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7978357344059088,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8599467987661783,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g349",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.5798229485566688
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9588484329848526,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9382563171623233,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g350",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8145608902586896
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8145608902586896,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g351",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.690259135821405
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8147579926702287,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8147579926702287,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g352",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7125794632086186
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9052598568324595,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7125794632086186,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g353",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.40335060219657115
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9800099750178393,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9339596978543879,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g354",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.929492916580428
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.929492916580428,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g355",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8274953933346241
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8652023449951562,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8274953933346241,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g356",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.4909700335322182
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9901754830432745,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.991804135958904,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g357",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 10,
+     "ndcg": 0.2159787885217226
+    },
+    "vector": {
+     "rank": 9,
+     "ndcg": 0.29745693379039484,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 10,
+     "ndcg": 0.30462507421419377,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g358",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.7191286864217782,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g359",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9353308935087401,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g360",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.06186197947340755
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9609463251783119,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6830587317400856,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g361",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 7,
+     "ndcg": 0.27195425620399066
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7854786191822091,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8209701610486057,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g362",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8504817522038975
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9413804772648278,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9446451620093911,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g363",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.17712857864771392
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9541278475912949,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.838658090328107,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g364",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g365",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.938506417451168,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g366",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9482518893597879
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9948813634680624,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9482518893597879,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g367",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7740297121433511
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6855809555403688,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7740297121433511,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g368",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.03828263963413799
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5489586853320064,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5561746733730745,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g369",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8678772038150212
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7017815230239476,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8616933080454854,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g370",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.7009827478424856,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8527646662062498,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g371",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9207294127414418
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8183080620856277,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8999519482268054,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g372",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6932357781122055
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9567687797312096,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6932357781122055,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g373",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8318928056497689
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7262917889560466,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8318928056497689,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g374",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.926211633336643
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9891217891877401,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9567687797312096,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g375",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.2941211284034493
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.704852263653068,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9357967281794447,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g376",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8767318658224398
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9296779274963572,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9139048465789226,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g377",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9714916877216203,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9679122636029434,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g378",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9457272214474433,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g379",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9165021548199873,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7917545174456198,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g380",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8967941070899934
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9913166406783391,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.927073494288537,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g381",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7369944197957472
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7022150508090752,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7369944197957472,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g382",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8676734405748743
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6379139924071298,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6451067133576249,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g383",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8233123610113326
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8575766975730647,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8233123610113326,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g384",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4317095329479335
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8772229239996193,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8910229135631061,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g385",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8627881893129682,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g386",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8201185837971499
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.992784011958932,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8201185837971499,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g387",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.834912564614233
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9177015098299497,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.834912564614233,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g388",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.5742506833458505
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8592087651942911,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g389",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6596001296327956
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9638584752857599,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9578884172213982,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g390",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.835303267979475
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9657627069394343,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9733434704234325,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g391",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8760038393495232,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8176035833928883,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g392",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8882954864539502
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9154312772425736,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9201411453235656,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g393",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8204514957134185
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9843009617616235,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9621115832518098,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g394",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7842303316985628
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7388347682109285,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7916055529689802,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g395",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.35212269716412153
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9913019393493855,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9714916877216203,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g396",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.17350389009178113
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0.1137855247110861,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 9,
+     "ndcg": 0.19438297146644912,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g397",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 9,
+     "ndcg": 0.43131239211334166
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.6804072263285803,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7792568518666975,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g398",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9389287031589432,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8609101556836468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g399",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.17528084295962104
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9540829333801458,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.7471691153373435,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g400",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7642622495978604
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.848421095085265,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8554128387382859,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g401",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.3415395150618373
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9449272166343753,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9614675393963428,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g402",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 10,
+     "ndcg": 0.22520751034140177
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.42465584431768555,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.4990018058306511,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g403",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.44552928182065576
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8251801456680807,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8748008697223028,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g404",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7985967807670719
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8955987419161293,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9062076459216595,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g405",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4713249400145419
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.163539806003163,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.1969840654104265,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g406",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 7,
+     "ndcg": 0.2970563156712161
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8738550622002773,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5283916814766911,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g407",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7822575827866779
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8303861546840178,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g408",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.33239217867177423
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5155767290372876,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 4,
+     "ndcg": 0.28281060078835113,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g409",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.878211271335533
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6365500556189994,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.878211271335533,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g410",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 5,
+     "ndcg": 0.2212252122133646
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8296832128207194,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8059831137516771,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g411",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0.20058342686518504
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9019058773828681,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.7276545800191442,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g412",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.929492916580428,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8381331244142978,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g413",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9212848744034761
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9719884639615762,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9962799133611089,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g414",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8168181203746614
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.949946064359309,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9713622222841508,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g415",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.2697252244755591
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8224864301028322,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.21375218314617864,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g416",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.45865970635647857
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9737576937588317,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9737576937588317,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g417",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7885166913012617
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.7905608638127374,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8431646840981734,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g418",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9835603806380178,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g419",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9414961230281635
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5026660962615914,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9414961230281635,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g420",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9733275666106573,
+     "block": true
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477,
+     "block": true
+    }
+   }
+  },
+  {
+   "id": "g421",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8880182079160357
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9457272214474433,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9332462475601202,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g422",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9874647550625518
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9237674253570185,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9269312186579468,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g423",
+   "group": "tune",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8201185837971499
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9193621380470202,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9077590052769604,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g424",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8912965015913477
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9496967575479826,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9415997440433651,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g425",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 9,
+     "ndcg": 0.26863813904435857
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5487546507585074,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.5873483164424969,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g426",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.38013122355016926
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.9086402078338697,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8959958864750402,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g427",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9119221800492927
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.905617056256027,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8956171000446053,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "g428",
+   "group": "holdout",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.2593691527143265
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.4682917206523135,
+     "block": false
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.4682917206523135,
+     "block": false
+    }
+   }
+  },
+  {
+   "id": "o001",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o002",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.9197207891481876
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8772153153380492
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.9197207891481876
+    }
+   }
+  },
+  {
+   "id": "o003",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o004",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o005",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o006",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.3562071871080222
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o007",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o008",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o012",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 5,
+     "ndcg": 0.38685280723454163
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5
+    }
+   }
+  },
+  {
+   "id": "o013",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o014",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o015",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o016",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o017",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.3562071871080222
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o018",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 6,
+     "ndcg": 0.3562071871080222
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o019",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o020",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o021",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.8772153153380492
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.38685280723454163
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8503449055347546
+    }
+   }
+  },
+  {
+   "id": "o022",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.43067655807339306
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o023",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8315546295836226
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o024",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o025",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o026",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 8,
+     "ndcg": 0.31546487678572877
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o027",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.568404568617315
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.34519134224686937
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.568404568617315
+    }
+   }
+  },
+  {
+   "id": "o028",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.5087403079104242
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5208317142742858
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.7529987871806381
+    }
+   }
+  },
+  {
+   "id": "o029",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.5709662133861838
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.2987100207034456
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.40346988466508465
+    }
+   }
+  },
+  {
+   "id": "o030",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6548086577531307
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6366278495813059
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.8122682216087221
+    }
+   }
+  },
+  {
+   "id": "o031",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7536976112592702
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5646436081071459
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.787702056960637
+    }
+   }
+  },
+  {
+   "id": "o032",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.706046305905179
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.31866295117805
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6361757670231625
+    }
+   }
+  },
+  {
+   "id": "o033",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 6,
+     "ndcg": 0.23386470445736626
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.4856637624942473
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6552438651310554
+    }
+   }
+  },
+  {
+   "id": "o034",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 4,
+     "ndcg": 0.5050778624218062
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.2591217516005785
+    },
+    "hybrid": {
+     "rank": 4,
+     "ndcg": 0.27727342735504823
+    }
+   }
+  },
+  {
+   "id": "o035",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.562068903096022
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.5087403079104242
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6661998717660158
+    }
+   }
+  },
+  {
+   "id": "o036",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.7757386182436073
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.36945358311109505
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.6975637657739949
+    }
+   }
+  },
+  {
+   "id": "o037",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6448244864271548
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.2467616398388741
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.527454161161288
+    }
+   }
+  },
+  {
+   "id": "o038",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.43292617940918415
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.38980242392690373
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.419665006636777
+    }
+   }
+  },
+  {
+   "id": "o039",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.45250815297345076
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.2021073465005476
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.45250815297345076
+    }
+   }
+  },
+  {
+   "id": "o040",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.4935232796777482
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.4935232796777482
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.5240185826326422
+    }
+   }
+  },
+  {
+   "id": "o041",
+   "group": "core",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.4373488838256943
+    },
+    "vector": {
+     "rank": 5,
+     "ndcg": 0.3295827480202853
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.3759063358712073
+    }
+   }
+  },
+  {
+   "id": "o042",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o043",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o044",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.4692787260227565
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.5730008572581421
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 0.4692787260227565
+    }
+   }
+  },
+  {
+   "id": "o045",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o046",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o047",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o048",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o049",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o050",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o051",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o052",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o053",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o054",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o055",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 0.6131471927654584
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 0.8503449055347546
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o056",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o057",
+   "group": "paraphrase",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o058",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o059",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 7,
+     "ndcg": 0.3333333333333333
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5
+    }
+   }
+  },
+  {
+   "id": "o060",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o061",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o062",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o063",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o064",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o065",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o066",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o067",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 5,
+     "ndcg": 0.38685280723454163
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5
+    }
+   }
+  },
+  {
+   "id": "o068",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o069",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o070",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o071",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o072",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 9,
+     "ndcg": 0.3010299956639812
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o073",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o074",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o075",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o076",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o077",
+   "group": "blind-1",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o078",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o079",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o080",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o081",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o082",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o083",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o084",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o085",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 5,
+     "ndcg": 0.38685280723454163
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o086",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o087",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o088",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o089",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o090",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o091",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o092",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o093",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o094",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o095",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o096",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o097",
+   "group": "blind-2",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o098",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o099",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o100",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o101",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o102",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o103",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.43067655807339306
+    },
+    "hybrid": {
+     "rank": 4,
+     "ndcg": 0.43067655807339306
+    }
+   }
+  },
+  {
+   "id": "o104",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o105",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o106",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o107",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o108",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 4,
+     "ndcg": 0.43067655807339306
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o109",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o110",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o111",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o112",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o113",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o114",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o115",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o116",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o117",
+   "group": "blind-3",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o118",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o119",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o120",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o121",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o122",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o123",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o124",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o125",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o126",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o127",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o128",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o129",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o130",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o131",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o132",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o133",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o134",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o135",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o136",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o137",
+   "group": "blind-4",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o138",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 3,
+     "ndcg": 0.5
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o139",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o140",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o141",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o142",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o143",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o144",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o145",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o146",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5
+    }
+   }
+  },
+  {
+   "id": "o147",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o148",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o149",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o150",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o151",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    }
+   }
+  },
+  {
+   "id": "o152",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 2,
+     "ndcg": 0.6309297535714575
+    },
+    "hybrid": {
+     "rank": 0,
+     "ndcg": 0
+    }
+   }
+  },
+  {
+   "id": "o153",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o154",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 0,
+     "ndcg": 0
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 3,
+     "ndcg": 0.5
+    }
+   }
+  },
+  {
+   "id": "o155",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o156",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  },
+  {
+   "id": "o157",
+   "group": "blind-5",
+   "lanes": {
+    "keyword": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "vector": {
+     "rank": 1,
+     "ndcg": 1
+    },
+    "hybrid": {
+     "rank": 1,
+     "ndcg": 1
+    }
+   }
+  }
+ ]
+}

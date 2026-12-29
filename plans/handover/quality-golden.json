@@ -1,0 +1,935 @@
+{
+ "version": "quality-golden/1",
+ "written": "2026-11-07",
+ "note": "Items of the Examples and Use cases blocks that the sceptic pass (17 commits, kb: sceptic pass over ...) changed and that gained a hedge word; each judged by one reviewer against the page's own prose. A later fix pass is scored by rerunning the same judgement over the same old/new pairs and comparing verdicts. regression: the hedge weakens a claim the page states as definite or that already carried its condition; honest: the old text overclaimed; neutral: nothing a reader acts on changes.",
+ "rubric": {
+  "flag": "a changed item whose new text has a hedge word (can, could, may, might, often, likely, usually, tends to, sometimes, typically, generally) its old text lacked",
+  "verdicts": [
+   "regression",
+   "honest",
+   "neutral"
+  ]
+ },
+ "counts": {
+  "honest": 28,
+  "neutral": 21,
+  "regression": 16
+ },
+ "items": [
+  {
+   "id": "a2a",
+   "path": "docs/patterns/distributed/coordination/a2a.md",
+   "commit": "386e498",
+   "lead": "an acceptance check on every returned file",
+   "gained": [
+    "may"
+   ],
+   "old": "- **An acceptance check on every returned file** — You check each artifact against the brief before you accept it, and one missing section is enough to reject the file. You record the card version and an artifact hash with each result. You still cannot learn why the peer failed. A rising rejection rate tells you the peer changed behind its card.",
+   "new": "- **An acceptance check on every returned file** — You check each artifact against the brief before you accept it, and one missing section is enough to reject the file. You record the card version and an artifact hash with each result. You still cannot learn why the peer failed. A rising rejection rate is a sign the peer may have changed behind its card.",
+   "verdict": "honest",
+   "reason": "The old 'tells you the peer changed' overclaimed, since a rising rejection rate has other causes, and the page itself says the peer can change without a version bump.",
+   "fix": ""
+  },
+  {
+   "id": "fencing-token",
+   "path": "docs/patterns/distributed/coordination/fencing-token.md",
+   "commit": "386e498",
+   "lead": "a lock in place, a store with conditional updates",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A lock already in place, writing to a store with conditional updates** — You hold a distributed lock, but a paused holder could still overwrite a newer result. The store already checks a condition on update, so the guard is one extra clause: one integer per row and one comparison per write.",
+   "new": "- **A lock in place, a store with conditional updates** — A paused lock holder can still overwrite a newer result, and the store already checks a condition on update. The guard is one extra clause: one integer per row and one comparison per write.",
+   "verdict": "neutral",
+   "reason": "'Can still overwrite' restates the old 'could still' and the page's own stale-holder con, so a reader acts the same.",
+   "fix": ""
+  },
+  {
+   "id": "materialized-view",
+   "path": "docs/patterns/distributed/coordination/materialized-view.md",
+   "commit": "386e498",
+   "lead": "a service that needs another service's data on every request",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A service that needs another service's data on every request** — Keep a local read copy built from the owner's events, so you stop calling the owner per request. Refusing to copy any data forces every request through the owner, which is shared state by another name.",
+   "new": "- **A service that needs another service's data on every request** — Keep a local read copy built from the owner's events, so you stop calling the owner on every request. The copy lags the owner by the event delay, so it suits data that can be slightly old.",
+   "verdict": "honest",
+   "reason": "'Can be slightly old' names the staleness condition the page states ('a slightly old answer is fine') and replaces the old claim, which had no cost.",
+   "fix": ""
+  },
+  {
+   "id": "retry-backoff",
+   "path": "docs/patterns/distributed/resilience/retry-backoff.md",
+   "commit": "386e498",
+   "lead": "calls between services over a shaky network",
+   "gained": [
+    "usually"
+   ],
+   "old": "- **Calls between services over a shaky network** — A dropped packet or a busy server fails one call that would pass a moment later. A retry fixes it without the caller ever seeing an error.",
+   "new": "- **Calls between services over a shaky network** — A dropped packet or a busy server fails one call that would pass a moment later. A retry usually hides it from the caller, unless the failure outlasts the attempt cap or the caller's deadline.",
+   "verdict": "regression",
+   "reason": "'Usually' stacks on an 'unless' clause that already carries the condition (attempt cap and deadline, as the page's pro-1 says).",
+   "fix": "A retry hides it from the caller, unless the failure outlasts the attempt cap or the caller's deadline."
+  },
+  {
+   "id": "load-balancer",
+   "path": "docs/patterns/distributed/routing/load-balancer.md",
+   "commit": "386e498",
+   "lead": "name resolution as the only balancer",
+   "gained": [
+    "can",
+    "may"
+   ],
+   "old": "- **Name resolution as the only balancer** — You return several addresses for one hostname and call it balanced. Resolvers and clients cache the answer and ignore the time to live you set, so a withdrawn site keeps receiving traffic for minutes. The shares between addresses are only approximate. Use name resolution to split traffic between regions, with a real balancer in each.",
+   "new": "- **Name resolution as the only balancer** — You return several addresses for one hostname and call it balanced. Resolvers and clients can cache the answer past the time to live you set, so a withdrawn site may keep receiving traffic. The shares between addresses are only approximate. Use name resolution to split traffic between regions, with a real balancer in each.",
+   "verdict": "honest",
+   "reason": "The old 'ignore the time to live ... for minutes' was an absolute and an unsupported figure, and caching past the TTL does depend on the resolver or client.",
+   "fix": ""
+  },
+  {
+   "id": "valet-key",
+   "path": "docs/patterns/distributed/routing/valet-key.md",
+   "commit": "386e498",
+   "lead": "plain signed urls when you must revoke",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Plain signed URLs when you must revoke** — You must withdraw access the moment a user is removed, and you issue plain pre-signed URLs. A plain URL stays valid until it expires, so the removed user keeps access for the rest of the window. Use single-use keys where the store tracks redemption, or a recallable policy, or keep that operation on your server.",
+   "new": "- **Plain signed URLs when you must revoke** — You must withdraw access the moment a user is removed, and you issue plain pre-signed URLs. A plain URL stays valid until it expires, so the removed user keeps access for the rest of the window. Decide at issuing: bind keys to a server-side policy, sign with a key you can rotate, or keep that operation on your server.",
+   "verdict": "neutral",
+   "reason": "'Can' only means ability ('a key you can rotate'), and the page's explain says the same ('a signing key you can rotate').",
+   "fix": ""
+  },
+  {
+   "id": "host-header-rewriting",
+   "path": "docs/hazards/host-header-rewriting.md",
+   "commit": "880e94e",
+   "lead": "rewrite the host at a balancer in front of sticky sessions",
+   "gained": [
+    "can",
+    "may"
+   ],
+   "old": "- **Rewrite the host at a balancer in front of sticky sessions** — A [load balancer](../patterns/distributed/routing/load-balancer.md) rewrites the host before forwarding. Cookies and redirects break behind it, and [sticky-session](../patterns/distributed/routing/sticky-session.md) affinity stops working. One user's requests then spread across backends that do not hold their session.",
+   "new": "- **Rewrite the host at a balancer in front of sticky sessions** — A [load balancer](../patterns/distributed/routing/load-balancer.md) rewrites the host before forwarding. Cookies and redirects break behind it, and [session affinity](../patterns/distributed/routing/sticky-session.md) can break too. One user's requests may then reach backends that do not hold their session.",
+   "verdict": "regression",
+   "reason": "The page's cost block states 'sticky-session affinity stops working' as definite, and the new 'can break too' and 'may then reach' weaken it with two stacked hedges.",
+   "fix": "Cookies and redirects break behind it, and [session affinity](../patterns/distributed/routing/sticky-session.md) stops working, so one user's requests spread across backends that do not hold their session."
+  },
+  {
+   "id": "leaky-abstraction",
+   "path": "docs/hazards/leaky-abstraction.md",
+   "commit": "880e94e",
+   "lead": "choosing between two abstractions",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Choosing between two abstractions** — One hides more, imperfectly; the other hides less. Prefer the one that hides less, per [KISS](../principles/kiss.md), because callers see and handle what it exposes instead of guessing at what the other hides.",
+   "new": "- **Choosing between two abstractions** — One hides more, imperfectly; the other hides less. Lean toward the one that hides less, per [KISS](../principles/kiss.md), when callers can see and handle what it exposes; a larger hide that leaks unseen leaves them guessing.",
+   "verdict": "regression",
+   "reason": "The page's mitigation says 'Prefer the abstraction that hides less' without condition, and 'lean toward ... when' softens the directive and adds a condition the page does not state.",
+   "fix": "Prefer the one that hides less, per [KISS](../principles/kiss.md), because callers see and handle what it exposes instead of guessing at what the other hides."
+  },
+  {
+   "id": "fb-news-feed",
+   "path": "docs/designs/fb-news-feed.md",
+   "commit": "e07ae50",
+   "lead": "fanning out every post, celebrities included",
+   "gained": [
+    "can",
+    "may"
+   ],
+   "old": "- **Fanning out every post, celebrities included** — One post from an account with 90 million followers becomes 90 million list writes. The workers spend their time on that one post, so ordinary posts wait behind it in the queue. Skip accounts above a measured follower cutoff and merge their posts at read time instead.",
+   "new": "- **Fanning out every post, celebrities included** — One post from an account with 90 million followers becomes 90 million list writes. Those writes can fill the queue, so ordinary posts may wait behind them and pass the one-minute window. Skip accounts above a measured follower cutoff and merge their posts at read time instead.",
+   "verdict": "regression",
+   "reason": "Ninety million writes into one queue do hold ordinary posts back, and 'can ... may' stacks two hedges on that mechanism.",
+   "fix": "Those writes fill the queue, so ordinary posts wait behind them and can miss the one-minute window."
+  },
+  {
+   "id": "defense-in-depth",
+   "path": "docs/principles/defense-in-depth.md",
+   "commit": "7445911",
+   "lead": "a query could return far more data than a caller needs.",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A query could return far more data than a caller needs.** — Set limits at the data store on what one request returns. If every check in front is fooled, each request still yields no more than the limit, and logging at each layer makes repeated requests more likely to be seen.",
+   "new": "- **A query could return far more data than a caller needs.** — Set limits at the data store on what one request returns. If every check in front is fooled, each request still yields no more than the limit, and an alert at that layer can flag the repeated requests.",
+   "verdict": "neutral",
+   "reason": "Both versions carry a hedge ('more likely to be seen' versus 'can flag'), and the page itself uses 'more likely'; a reader acts the same either way.",
+   "fix": ""
+  },
+  {
+   "id": "failure-mode-analysis",
+   "path": "docs/principles/failure-mode-analysis.md",
+   "commit": "7445911",
+   "lead": "a path where a lost write costs money",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A path where a lost write costs money** — An order or payment path that accepts a write and silently loses it hurts more than one that is down. Walk it in full, because a quiet failure there reaches a customer first.",
+   "new": "- **A path where a lost write costs money** — An order or payment path that accepts a write and silently loses it can hurt more than one that is simply down. Walk it in full, because a quiet failure there raises no error and only a signal you designed will show it.",
+   "verdict": "honest",
+   "reason": "The old 'hurts more than one that is down' was an absolute the page does not support, and the new text adds the page's mechanism that a quiet failure raises no error.",
+   "fix": ""
+  },
+  {
+   "id": "postels-law",
+   "path": "docs/principles/postels-law.md",
+   "commit": "7445911",
+   "lead": "emit one plain date format",
+   "gained": [
+    "likely"
+   ],
+   "old": "- **Emit one plain date format** — Your service writes order events that parsers you have never seen will read. You send one date format and no optional-but-unusual encoding, though the specification allows them. Receivers written from a partial reading of the specification still parse every event. The price is that you never use the specification's optional extensions.",
+   "new": "- **Emit one plain date format** — Your service writes order events that parsers you have never seen will read. You send one date format and no optional-but-unusual encoding, though the specification allows them. Receivers written from a partial reading of the specification are far more likely to parse every event, because you stay on the common path. The price is that you never use the specification's optional extensions.",
+   "verdict": "honest",
+   "reason": "The old 'still parse every event' was an absolute, and the page says plain form sends 'a whole class' of failures away, not all of them.",
+   "fix": ""
+  },
+  {
+   "id": "factory-method",
+   "path": "docs/patterns/gof/creational/factory-method.md",
+   "commit": "e5340df",
+   "lead": "a static factory called at every call site",
+   "gained": [
+    "sometimes"
+   ],
+   "old": "- **A static factory called at every call site** — You call a static factory method directly wherever you need the product. A static method cannot be overridden, so each call site is fixed to one concrete type and falls into [static cling](../../../hazards/static-cling.md). Substituting another product then means editing every caller. Reach the creator through an instance or an injected factory where the type must vary.",
+   "new": "- **A static factory called at every call site** — You call a static factory method directly wherever you need the product. A static method cannot be overridden, so each call site is fixed to one concrete type, a coupling sometimes called [static cling](../../../hazards/static-cling.md). Substituting another product then means editing every caller. Where the type must vary, reach the creator through an instance or an injected factory.",
+   "verdict": "neutral",
+   "reason": "'Sometimes called' changes how the link is named, not the fixed-type consequence or the fix.",
+   "fix": ""
+  },
+  {
+   "id": "future-promise",
+   "path": "docs/patterns/concurrency/future-promise.md",
+   "commit": "56f5a8c",
+   "lead": "a join with no handler on any future",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A join with no handler on any future** — Recommendations fail at 30 ms and nothing handles that error. The join rejects at once, and the page shows nothing although user and orders were about to arrive. If the chain has no handler at the end either, the error vanishes without a log line. Give each optional future its own handler, and end every chain with one.",
+   "new": "- **A join with no handler on any future** — Recommendations fail at 30 ms and nothing handles that error. The join rejects at once, and the page shows nothing although user and orders were about to arrive. If the chain has no handler at the end either, the error can vanish without a log line, unless the runtime flags unhandled rejections. Give each optional future its own handler, and end every chain with one.",
+   "verdict": "honest",
+   "reason": "The page's own con-2 says an unhandled rejection 'can vanish silently unless the runtime flags it', so the hedge and its 'unless' are the page's condition.",
+   "fix": ""
+  },
+  {
+   "id": "active-record",
+   "path": "docs/patterns/enterprise/active-record.md",
+   "commit": "ac75a47",
+   "lead": "a rule that lives only in a save callback",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A rule that lives only in a save callback** — You put a validation in a before-save callback and trust it to guard every row. A nightly import then uses a bulk write, which skips per-object save, its validations and its callbacks. Invalid rows land with nothing to stop them. Also enforce the invariant in a database constraint, which every write path must pass, bulk or not.",
+   "new": "- **A rule that lives only in a save callback** — You put a validation in a before-save callback and trust it to guard every row. Any write path that skips per-object save, such as a bulk write in many frameworks, skips that check, so invalid rows can land. Enforce the invariant where every write path must pass, such as a database constraint.",
+   "verdict": "honest",
+   "reason": "The old text claimed that every bulk write skips callbacks, and the new 'such as a bulk write in many frameworks' scopes it to what holds.",
+   "fix": ""
+  },
+  {
+   "id": "repository",
+   "path": "docs/patterns/enterprise/repository.md",
+   "commit": "ac75a47",
+   "lead": "a findall() that hides the cost",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A findAll() that hides the cost** — A developer adds findAll() because the repository looks like an in-memory list. A report calls it on 1,000,000 rows and takes the service down. The collection face hid that every call reaches the store.",
+   "new": "- **A findAll() that hides the cost** — A developer adds findAll() because the repository looks like an in-memory list. A report calls it on 1,000,000 rows and can take the service down. The collection face hid that every call reaches the store.",
+   "verdict": "honest",
+   "reason": "The page says an innocent findAll 'may drag back a million rows', so 'takes the service down' was more than the page supports.",
+   "fix": ""
+  },
+  {
+   "id": "vertical-slice",
+   "path": "docs/patterns/architecture/vertical-slice.md",
+   "commit": "a298f8b",
+   "lead": "a team owns a feature area end to end",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A team owns a feature area end to end** — Two people on two features work in two folders instead of one shared class, so merge conflicts drop. You move inside the area without coordinating on shared classes, and a coarse slice with a published interface becomes your module boundary, one step short of [microservices](microservices.md).",
+   "new": "- **A team owns a feature area end to end** — Two people on two features work in two folders instead of one shared class, so merge conflicts drop. You move inside the area without coordinating on shared classes, and a coarse slice with a published interface can serve as a module boundary.",
+   "verdict": "honest",
+   "reason": "A coarse slice serving as a module boundary depends on it having a published interface, and the new text drops the unsupported microservices claim.",
+   "fix": ""
+  },
+  {
+   "id": "lens-optics",
+   "path": "docs/patterns/functional/lens-optics.md",
+   "commit": "2547905",
+   "lead": "profunctor optics for a team new to composition",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Profunctor optics for a team new to composition** — A team that is not fluent in functional composition adopts a profunctor encoding. Composed lenses then fail with long, unreadable inferred types, and every error stalls a change. Use plain get and set pairs, which are easier to read and debug. Annotate each lens with its types, or write a plain update helper.",
+   "new": "- **Profunctor optics for a team new to composition** — A team that is not fluent in functional composition adopts a profunctor encoding. Composed lenses can then fail with long, unreadable inferred types, and errors slow each change. Use plain get and set pairs, which are easier to read and debug. Annotate each lens with its types, or write a plain update helper.",
+   "verdict": "honest",
+   "reason": "The page's con-2 says composition errors 'can produce unreadable inferred types', so the old 'fail' and 'every error stalls a change' overclaimed.",
+   "fix": ""
+  },
+  {
+   "id": "acl",
+   "path": "docs/patterns/ddd/acl.md",
+   "commit": "99d3b62",
+   "lead": "guarding a context's border from a neighbouring team's model",
+   "gained": [
+    "tend to"
+   ],
+   "old": "- **Guarding a context's border from a neighbouring team's model** — Translate at the seam so their model stays foreign. Without the translation, the two contexts share one model and have to be redeployed in step.",
+   "new": "- **Guarding a context's border from a neighbouring team's model** — Translate at the seam so their model stays foreign. Without the translation, the two contexts tend to share one model, so a change to theirs reaches your domain and the two teams must coordinate.",
+   "verdict": "honest",
+   "reason": "The old 'have to be redeployed in step' was invented, and sharing a model without translation is a drift the page describes as 'until', not a certainty.",
+   "fix": ""
+  },
+  {
+   "id": "read-through",
+   "path": "docs/patterns/caching/read-through.md",
+   "commit": "2344b33",
+   "lead": "a backing store whose shape is changing",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A backing store whose shape is changing** — Callers never talk to the store directly. You change the store behind the loader without editing a single call site.",
+   "new": "- **A backing store whose shape is changing** — Callers read only through get(). You can move or reshape the store behind the loader and leave call sites alone, as long as the loader still returns the same value type.",
+   "verdict": "honest",
+   "reason": "The page's con-3 says the cache is tied to one store's shape, so the new 'as long as the loader still returns the same value type' is a real condition.",
+   "fix": ""
+  },
+  {
+   "id": "infrastructure-as-code",
+   "path": "docs/comparisons/infrastructure-as-code.md",
+   "commit": "e337a87",
+   "lead": "one definition stamped per tenant or region.",
+   "gained": [
+    "can"
+   ],
+   "old": "- **One definition stamped per tenant or region.** — You write the environment once and apply it per tenant or region, each with its own state. Every copy comes out identical, so a [deployment stamp](../patterns/distributed/routing/deployment-stamp.md) is a repeatable apply rather than a hand-built clone that drifts.",
+   "new": "- **One definition stamped per tenant or region.** — You write the environment once and apply it per tenant or region, each with its own state. Copies built from the same definition and inputs match, so a [deployment stamp](../patterns/distributed/routing/deployment-stamp.md) is a repeatable apply rather than a hand-built clone. Changes made by hand outside the tool can still make one copy differ.",
+   "verdict": "honest",
+   "reason": "The old 'every copy comes out identical' was an absolute that hand edits outside the tool break, and the new text names that condition.",
+   "fix": ""
+  },
+  {
+   "id": "workflow-orchestrators",
+   "path": "docs/comparisons/workflow-orchestrators.md",
+   "commit": "e337a87",
+   "lead": "one product for both jobs",
+   "gained": [
+    "tends to"
+   ],
+   "old": "- **One product for both jobs** — A team runs its checkout transactions and its nightly date-based pipeline on the same tool. Each product does the other job badly: a scheduler is built to re-run dates, and a durable engine is built to resume one run mid-flight. You end up rebuilding the missing half by hand. Split the field on the job first, then compare products.",
+   "new": "- **One product for both jobs** — A team runs its checkout transactions and its nightly date-based pipeline on the same tool. A scheduler is built to re-run dates and a durable engine to resume one run mid-flight, so the tool you picked for one job tends to leave the other half for you to build by hand. Split the field on the job first, then compare products.",
+   "verdict": "regression",
+   "reason": "The page's description states 'Each product does the other job badly' as definite, and 'tends to' only weakens that.",
+   "fix": "A scheduler is built to re-run dates and a durable engine to resume one run mid-flight, so the tool you picked for one job leaves the other half for you to build by hand."
+  },
+  {
+   "id": "a2a",
+   "path": "docs/patterns/distributed/coordination/a2a.md",
+   "commit": "386e498",
+   "lead": "progress shown on minute-scale work",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Progress shown on minute-scale work** — The delegated work takes seconds to a few minutes while the user watches. Stream status and artifacts as the peer produces them, and resubscribe after a drop. Past that range, register a webhook, because a held stream rarely survives an hour.",
+   "new": "- **Progress shown on minute-scale work** — The delegated work takes seconds to a few minutes while the user watches. Stream status and artifacts as the peer produces them, and resubscribe after a drop. Past that range, register a webhook, because a held connection may not last that long.",
+   "verdict": "regression",
+   "reason": "The page's own example states 'a held connection cannot last 10 minutes' as definite, so 'may not last that long' only weakens a claim the minute-scale range already conditions.",
+   "fix": "Past that range, register a webhook, because a held connection cannot last that long."
+  },
+  {
+   "id": "gossip-protocol",
+   "path": "docs/patterns/distributed/coordination/gossip-protocol.md",
+   "commit": "386e498",
+   "lead": "indirect probes before declaring a peer dead",
+   "gained": [
+    "likely"
+   ],
+   "old": "- **Indirect probes before declaring a peer dead** — When your direct ping to a peer times out, ask a few other members to probe it on your behalf. One slow link then no longer marks a healthy node dead. Pair it with a failure timeout above the longest pause you expect, so an 8 s garbage-collection pause does not trigger a false failure.",
+   "new": "- **Indirect probes before declaring a peer dead** — When your direct ping to a peer times out, ask a few other members to probe it on your behalf. One slow link is then less likely to mark a healthy node dead. Pair it with a failure timeout above the longest pause you expect, because a node paused 8 s by garbage collection fails every probe, direct or indirect, until it wakes.",
+   "verdict": "honest",
+   "reason": "The old 'no longer marks a healthy node dead' overclaimed, and the new text names the case where indirect probes fail (a node paused by GC).",
+   "fix": ""
+  },
+  {
+   "id": "replication",
+   "path": "docs/patterns/distributed/coordination/replication.md",
+   "commit": "386e498",
+   "lead": "copy a hot entry instead of splitting it",
+   "gained": [
+    "often"
+   ],
+   "old": "- **Copy a hot entry instead of splitting it** — One key draws more reads than a single node can serve, and partitioning cannot split one key. Replicate that entry across N nodes and spread its reads over the copies. Reads gain N times the headroom with no coordination, but each update must reach N copies, so a reader may briefly see the old value.",
+   "new": "- **Copy a hot entry instead of splitting it** — One key draws more reads than a single node can serve, and partitioning cannot split one key. Replicate that entry across N nodes and spread its reads over the copies. Read capacity grows roughly with N, but each update must reach all N copies, so a reader may briefly see the old value, and a key that is also written often gains little.",
+   "verdict": "honest",
+   "reason": "'Often' attaches to the named condition of a key that is also written heavily, and 'roughly with N' corrects the old exact 'N times' claim.",
+   "fix": ""
+  },
+  {
+   "id": "api-routing",
+   "path": "docs/patterns/distributed/routing/api-routing.md",
+   "commit": "386e498",
+   "lead": "an edge function as the rollback lever",
+   "gained": [
+    "can"
+   ],
+   "old": "- **An edge function as the rollback lever** — A bad routing change ships in an edge function, and you push a fix. The fix takes minutes to deploy and up to 30 minutes to reach every point of presence, and blocks further updates until it finishes. Callers keep hitting the bad rule for that whole window. Keep rules you may need to revert fast on a proxy or gateway.",
+   "new": "- **An edge function as the rollback lever** — A bad routing change ships in an edge function, and you push a fix. An edge function such as Lambda@Edge can take up to 30 minutes to reach every location, so callers keep hitting the bad rule for that whole window. Keep rules you may need to revert fast on a proxy or gateway.",
+   "verdict": "regression",
+   "reason": "'Up to 30 minutes' already bounds the claim, so 'can take' stacks a second hedge on it, and the consequence 'callers keep hitting the bad rule' stays definite.",
+   "fix": "An edge function such as Lambda@Edge takes up to 30 minutes to reach every location, so callers keep hitting the bad rule for that whole window."
+  },
+  {
+   "id": "pagination",
+   "path": "docs/patterns/distributed/routing/pagination.md",
+   "commit": "386e498",
+   "lead": "a list endpoint with no upper bound",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A list endpoint with no upper bound** — An orders endpoint returns every row that matches, and the table keeps growing. A capped page size bounds each response. Keyset paging on an indexed sort key bounds each query too, so you stop [extraneous fetching](../../../hazards/extraneous-fetching.md) before it reaches production.",
+   "new": "- **A list endpoint with no upper bound** — An orders endpoint returns every row that matches, and the table keeps growing. A capped page size bounds each response, and keyset paging on an indexed sort key bounds each query, so one caller can no longer take the service down.",
+   "verdict": "neutral",
+   "reason": "'Can no longer take the service down' is not a hedge, and the claims stay definite.",
+   "fix": ""
+  },
+  {
+   "id": "boat-anchor",
+   "path": "docs/hazards/boat-anchor.md",
+   "commit": "880e94e",
+   "lead": "give every flag a removal date at rollout",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Give every flag a removal date at rollout** — Set the date the day you add the flag, not the day someone notices it. Once the rollout is done, the dated schedule removes the dead branch unless someone shows it is still used. Old flags stop piling up, so no branch survives years with nobody able to say why.",
+   "new": "- **Give every flag a removal date at rollout** — Set the date the day you add the flag, not the day someone notices it. Once the rollout is done, the dated schedule removes the dead branch unless someone shows it is still used. Fewer old flags pile up, and a branch that stays has someone who can say why.",
+   "verdict": "neutral",
+   "reason": "The 'can' in the new text is 'someone who can say why', not a hedge, and 'fewer old flags' is an honest wording of the same outcome.",
+   "fix": ""
+  },
+  {
+   "id": "hot-partition",
+   "path": "docs/hazards/hot-partition.md",
+   "commit": "880e94e",
+   "lead": "aggregating counts keyed by one entity",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Aggregating counts keyed by one entity** — An [ad click aggregator](../designs/ad-click-aggregator.md) keyed by ad_id overloads one shard when a single ad turns hot. Decide in advance which keys you salt.",
+   "new": "- **Aggregating counts keyed by one entity** — An [ad click aggregator](../designs/ad-click-aggregator.md) keyed by ad_id overloads one shard when a single ad turns hot, while the other shards idle. Before launch, list the keys that can turn hot and salt only those, with the smallest sub-key count that clears the limit.",
+   "verdict": "neutral",
+   "reason": "'Keys that can turn hot' is the definition of the set to list, not a hedge on a claim, and the added mechanism and salt-sizing advice match the page's mitigation.",
+   "fix": ""
+  },
+  {
+   "id": "design-rate-limiter",
+   "path": "docs/designs/design-rate-limiter.md",
+   "commit": "e07ae50",
+   "lead": "one gateway process owns every counter",
+   "gained": [
+    "can"
+   ],
+   "old": "- **One gateway process owns every counter** — You run the API gateway as a single process, so in-memory counters guarded by per-client locks enforce each quota exactly.",
+   "new": "- **One gateway process owns every counter** — You run the API gateway as a single process, so in-memory counters behind per-client locks can enforce each quota. The locking must be right, and the guarantee ends once a second server shares the limit.",
+   "verdict": "honest",
+   "reason": "Exactness holds only while one process owns the counters and the locking is right, a condition the page's single-process framing and its locking discussion name.",
+   "fix": ""
+  },
+  {
+   "id": "file-system",
+   "path": "docs/designs/file-system.md",
+   "commit": "e07ae50",
+   "lead": "many path reads, few tree changes, many threads",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Many path reads, few tree changes, many threads** — Your callers mostly resolve and list paths and rarely create or move. Get and list change nothing, so a [read-write lock](../patterns/concurrency/rw-lock.md) lets reads run together while writes take the lock alone.",
+   "new": "- **Many path reads, few tree changes, many threads** — Your callers mostly resolve and list paths and rarely create or move. The model is single-threaded, so add locking before sharing it; get and list change nothing, so reads can share access while creates and moves take it alone.",
+   "verdict": "neutral",
+   "reason": "'Reads can share access' says what the page's 'lets them run concurrently' says, and the added single-threaded caveat is the page's own con-3.",
+   "fix": ""
+  },
+  {
+   "id": "design-for-evolution",
+   "path": "docs/principles/design-for-evolution.md",
+   "commit": "7445911",
+   "lead": "publish a second api version with no end date",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Publish a second API version with no end date** — The team ships a second version and never retires the first. The surface doubles, and every later fix and feature must cross both. It stays because proving the old one unused takes usage data few teams collect. Log calls per consumer and date the old version at launch.",
+   "new": "- **Publish a second API version with no end date** — The team ships a second version and never retires the first. The surface doubles, and every later fix and feature must cross both. It stays because nobody can show the old one is unused without usage data. Log calls per consumer and date the old version at launch.",
+   "verdict": "neutral",
+   "reason": "The new text adds no hedge, and it swaps the unsupported 'few teams collect' for 'nobody can show the old one is unused without usage data'.",
+   "fix": ""
+  },
+  {
+   "id": "hyrums-law",
+   "path": "docs/principles/hyrums-law.md",
+   "commit": "7445911",
+   "lead": "call a change safe because the docs did not mention it",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Call a change safe because the docs did not mention it** — You remove an undocumented field or make a slow call faster, and ship it without a new version. With enough users, somebody read the field or the timing, and their code breaks on a change you classed as internal. Ask who reads it before you ship, and spend a version on it in proportion to your callers.",
+   "new": "- **Call a change safe because the docs did not mention it** — You remove an undocumented field or make a slow call faster, and ship it without a new version. With many callers, someone may well have read the field or the timing, and their code breaks on a change you classed as internal. Ask who reads it before you ship, and weigh a new version against how many callers you have.",
+   "verdict": "regression",
+   "reason": "The page states the law as definite ('somebody depends on every observable behaviour' with enough users), and the old item already carried the condition 'with enough users', so 'may well' stacks on it.",
+   "fix": "With enough users, somebody has read the field or the timing, and their code breaks on a change you classed as internal; ask who reads it before you ship, and weigh a new version against how many callers you have."
+  },
+  {
+   "id": "interpreter",
+   "path": "docs/patterns/gof/behavioral/interpreter.md",
+   "commit": "e5340df",
+   "lead": "policy and access rules in infrastructure",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Policy and access rules in infrastructure** — Kubernetes runs CEL in CRD validation rules and ValidatingAdmissionPolicy, and Envoy uses it for role-based access control and access-log filters. A language with no unbounded loops lets operators write rules that always finish.",
+   "new": "- **Policy and access rules in infrastructure** — Kubernetes runs CEL in CRD validation rules and ValidatingAdmissionPolicy, and Envoy uses it for role-based access control and access-log filters. A language with no unbounded loops means a rule written by an operator terminates, and each parses to a tree that can be checked before it runs.",
+   "verdict": "neutral",
+   "reason": "'Can be checked before it runs' states a capability a tree gives, and the main claim 'a rule terminates' is stated as definite.",
+   "fix": ""
+  },
+  {
+   "id": "null-object",
+   "path": "docs/patterns/gof/extra/null-object.md",
+   "commit": "e5340df",
+   "lead": "one shared instance when it holds no state",
+   "gained": [
+    "can"
+   ],
+   "old": "- **One shared instance for every call site** — A null object holds no state, so build it once, freeze it and return the same instance from the factory. Every caller shares it, and nothing is allocated per use.",
+   "new": "- **One shared instance when it holds no state** — A null object that only does nothing can be built once, frozen and returned from the factory. Every caller shares it, and nothing is allocated per use. Once it reports calls tagged by call site, the tag is state: share the instance only if the tag arrives with the call.",
+   "verdict": "neutral",
+   "reason": "'Can be built once' describes an option, and the real change is the stateless condition and the call-site-tag caveat, which the page's example supports.",
+   "fix": ""
+  },
+  {
+   "id": "lock-free",
+   "path": "docs/patterns/concurrency/lock-free.md",
+   "commit": "56f5a8c",
+   "lead": "every thread writing one hot word",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Every thread writing one hot word** — Under heavy write contention, all threads swap the same word on every operation. One wins and the rest fail and redo their work, while the cache line bounces between cores. The retry loop then runs slower than a [mutex](mutex.md), which would have parked the losers cheaply. Measure at your real thread count, or give each thread its own counter and add them up at the end.",
+   "new": "- **Every thread writing one hot word** — Under heavy write contention, all threads swap the same word on every operation. One wins and the rest fail and redo their work, while the cache line bounces between cores. The retry loop can then run slower than a [mutex](mutex.md), which would have parked the losers cheaply. Measure at your real thread count, or give each thread its own counter and add them up at the end.",
+   "verdict": "honest",
+   "reason": "The page's con-3 says 'can be slower than a mutex' and the explain block says 'retries can lose', so the old definite 'runs slower' overclaimed.",
+   "fix": ""
+  },
+  {
+   "id": "front-controller",
+   "path": "docs/patterns/enterprise/front-controller.md",
+   "commit": "ac75a47",
+   "lead": "a second dispatcher on top of the framework's",
+   "gained": [
+    "can"
+   ],
+   "old": "- **A second dispatcher on top of the framework's** — A team writes its own front controller inside an MVC framework that already has one. Every request is now dispatched twice, and the two route tables disagree about which handler owns a URL. Extend the framework's dispatcher with its own hooks instead of stacking a second one on it.",
+   "new": "- **A second dispatcher on top of the framework's** — A team writes its own front controller inside an MVC framework that already has one. Requests can now be dispatched twice, and two route tables can disagree about which handler owns a URL. Extend the framework's dispatcher with its own hooks instead of stacking a second one on it.",
+   "verdict": "regression",
+   "reason": "Stacking a second dispatcher on a framework that has one dispatches every request twice by construction, so 'can now be dispatched twice' hedges a certain consequence; only the route-table disagreement is conditional.",
+   "fix": "Every request is now dispatched twice, and the two route tables can disagree about which handler owns a URL."
+  },
+  {
+   "id": "big-compute",
+   "path": "docs/patterns/architecture/big-compute.md",
+   "commit": "a298f8b",
+   "lead": "a parameter sweep on interruptible capacity",
+   "gained": [
+    "usually"
+   ],
+   "old": "- **A parameter sweep on interruptible capacity** — Rent cores that can be reclaimed at short notice, at a fraction of the price of guaranteed ones. A reclaimed node costs one requeue, because every trial is repeatable. Keep the coordinator on guaranteed capacity, so a reclamation never loses the job itself. Expect the run to take longer when reclamation is heavy.",
+   "new": "- **A parameter sweep on interruptible capacity** — Rent cores that can be reclaimed at short notice, usually cheaper than guaranteed ones. A reclaimed node costs one requeue, because every trial is repeatable. Keep the coordinator on guaranteed capacity, so a reclamation never loses the job itself. Heavy reclamation lengthens the run, so the saving holds only while the extra time is acceptable.",
+   "verdict": "honest",
+   "reason": "Old 'a fraction of the price' was an unpriced marketing claim the page does not support, and the new text states the condition under which the saving holds.",
+   "fix": ""
+  },
+  {
+   "id": "authentication-enforcer",
+   "path": "docs/patterns/security/authentication-enforcer.md",
+   "commit": "06c5417",
+   "lead": "service-to-service calls inside a mesh",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Service-to-service calls inside a mesh** — A proxy beside each service checks the caller's certificate before traffic reaches it. You authenticate calls between services with no code in the services themselves.",
+   "new": "- **Service-to-service calls inside a mesh** — A proxy beside each service checks the caller's certificate before traffic reaches it. The services need no authentication code of their own, provided nothing can reach them except through the proxy.",
+   "verdict": "honest",
+   "reason": "The 'provided nothing can reach them except through the proxy' condition is the page's own bypass-route con ('any path that bypasses it breaks the guarantee'), and the new text adds no hedge word.",
+   "fix": ""
+  },
+  {
+   "id": "pipeline",
+   "path": "docs/patterns/functional/pipeline.md",
+   "commit": "2547905",
+   "lead": "chaining command-line programs",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Chaining command-line programs** — The Unix | operator wires one program's stdout into the next's stdin, and the stages run at the same time. Turn on set -o pipefail, so a failure in any stage surfaces instead of only the last one.",
+   "new": "- **Chaining command-line programs** — The Unix | operator wires one program's stdout into the next's stdin. Each stage is a separate program, not a function on one value, so a failure in a middle stage can pass unseen unless you turn on set -o pipefail.",
+   "verdict": "honest",
+   "reason": "Whether a middle-stage failure surfaces depends on the named condition set -o pipefail, so 'can pass unseen unless' is accurate.",
+   "fix": ""
+  },
+  {
+   "id": "bounded-context",
+   "path": "docs/patterns/ddd/bounded-context.md",
+   "commit": "99d3b62",
+   "lead": "splitting by layer, not by language",
+   "gained": [
+    "tend to",
+    "usually"
+   ],
+   "old": "- **Splitting by layer, not by language** — You cut the system into a UI service, a logic service and a data service. Every feature change crosses all three, so they deploy together. You get a distributed monolith: the cost of a network between parts, with none of the independence. Cut along the lines where the vocabulary changes instead.",
+   "new": "- **Splitting by layer, not by language** — You cut the system into a UI service, a logic service and a data service. A feature change usually crosses all three, so they tend to deploy together. You pay for a network between the parts and keep little of the independence. Cut along the lines where the vocabulary changes instead.",
+   "verdict": "regression",
+   "reason": "'Usually' and 'tend to' put two hedges on one claim, and 'keep little of the independence' softens the distributed-monolith consequence.",
+   "fix": "A feature change usually crosses all three, so they deploy together. You pay for a network between the parts and keep none of the independence."
+  },
+  {
+   "id": "application-platforms",
+   "path": "docs/comparisons/application-platforms.md",
+   "commit": "e337a87",
+   "lead": "stay on your cloud's own platform",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Stay on your cloud's own platform** — Your data, identity and private network already live in one cloud. Deploy the service on that cloud's own application platform. It reaches the database over the private network and signs in with the identity you already run, so you build no bridge to a second vendor.",
+   "new": "- **Stay on your cloud's own platform** — Your data, identity and private network already live in one cloud. Deploy the service on that cloud's own application platform. It can reach the database over the private network and sign in with the identity you already run, so you need no bridge to a second vendor.",
+   "verdict": "regression",
+   "reason": "The item's own premise (data, identity and network already in one cloud) makes reaching the database and signing in definite, so 'can' hedges a claim that already carried its condition.",
+   "fix": "It reaches the database over the private network and signs in with the identity you already run, so you need no bridge to a second vendor."
+  },
+  {
+   "id": "infrastructure-as-code",
+   "path": "docs/comparisons/infrastructure-as-code.md",
+   "commit": "e337a87",
+   "lead": "a general-purpose language for reviewers who are not programmers.",
+   "gained": [
+    "likely"
+   ],
+   "old": "- **A general-purpose language for reviewers who are not programmers.** — You write the infrastructure in a programming language because the platform team likes it. The people who approve changes cannot follow its loops and functions. Changes then pass review unread, which removes the check that code review was supposed to add.",
+   "new": "- **A general-purpose language for reviewers who are not programmers.** — You write the infrastructure in a programming language because the platform team likes it. The people who approve changes cannot follow its loops and functions. Changes are then likely to pass review unread, which removes the check that code review was supposed to add.",
+   "verdict": "honest",
+   "reason": "Old 'Changes then pass review unread' was an absolute no page supports, and 'likely' is a single hedge on a probabilistic outcome.",
+   "fix": ""
+  },
+  {
+   "id": "identity",
+   "path": "docs/capabilities/identity.md",
+   "commit": "1a1cb18",
+   "lead": "you need a record of who changed what that insiders cannot easily edit.",
+   "gained": [
+    "may"
+   ],
+   "old": "- **You need a record of who changed what that insiders cannot edit.** — The control-plane audit trail is append-only, so a caller inside the account cannot rewrite what it recorded: a [secure logger](../patterns/security/secure-logger.md) you do not have to build. Export it, because default retention is shorter than the gap before you look.",
+   "new": "- **You need a record of who changed what that insiders cannot easily edit.** — Use the control-plane audit trail, which ordinary callers in the account cannot rewrite. Export it, because default retention may be shorter than the gap before you look.",
+   "verdict": "honest",
+   "reason": "The old 'insiders cannot edit' overclaimed, since privileged callers can alter retention or the sink, and the new text says ordinary callers cannot rewrite it.",
+   "fix": ""
+  },
+  {
+   "id": "distributed-lock",
+   "path": "docs/patterns/distributed/coordination/distributed-lock.md",
+   "commit": "386e498",
+   "lead": "lease a database row when the data already lives there",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Lease a database row when the data already lives there** — Add locked_by and locked_until columns, and acquire with a conditional UPDATE that succeeds only if the row is free or its lease has expired. You add no new infrastructure. Track wait time on the lock row, because it becomes a write hotspot.",
+   "new": "- **Lease a database row when the data already lives there** — Add locked_by and locked_until columns, and acquire with a conditional UPDATE that succeeds only if the row is free or its lease has expired. You add no new infrastructure, and the lease outlives a single transaction. Every waiter writes the same row, so the store can become a bottleneck.",
+   "verdict": "honest",
+   "reason": "The page's own con-5 says the lock store can become a bottleneck, so the hedge matches a claim that depends on waiter load.",
+   "fix": ""
+  },
+  {
+   "id": "index-table",
+   "path": "docs/patterns/distributed/coordination/index-table.md",
+   "commit": "386e498",
+   "lead": "one table per query on a wide-column store",
+   "gained": [
+    "may"
+   ],
+   "old": "- **One table per query on a wide-column store** — A store such as Apache Cassandra will not scan across partitions for you. Write the same data into several tables, each partitioned by the key one query filters on, so each query reads one partition.",
+   "new": "- **One table per query on a wide-column store** — A wide-column store may not scan across partitions for you. Write the same data into several tables, each partitioned by the key one query filters on, so each query reads one partition and pays one write per table.",
+   "verdict": "regression",
+   "reason": "The page's wild block states definitely that the engine will not scan across partitions, so \"may not\" weakens a true, useful fact.",
+   "fix": "Restore \"A wide-column store such as Apache Cassandra will not scan across partitions for you\" and keep the added \"and pays one write per table\"."
+  },
+  {
+   "id": "rate-limiter",
+   "path": "docs/patterns/distributed/resilience/rate-limiter.md",
+   "commit": "386e498",
+   "lead": "meter your own calls under someone else's ceiling.",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Meter your own calls under someone else's ceiling.** — When a paid API or a scraped site sets the limit, hold the counter in your caller and let the overflow wait instead of failing. The work still has to go through, so waiting costs you latency, not lost requests. A [web crawler](../../../designs/web-crawler.md) bounds its rate per domain this way and stays a polite guest on every site.",
+   "new": "- **Meter your own calls under someone else's ceiling.** — When a paid API or a scraped site sets the limit, hold the counter in your caller and let the overflow wait instead of failing. The work still has to go through, so waiting costs you latency, not lost requests. A [web crawler](../../../designs/web-crawler.md) can bound its rate per domain this way.",
+   "verdict": "regression",
+   "reason": "The old definite statement that a web crawler bounds its rate per domain this way is true, and \"can\" removes the example's point without any named condition.",
+   "fix": "Write \"A [web crawler](../../../designs/web-crawler.md) bounds its rate per domain this way.\" (the dropped \"polite guest on every site\" claim may stay dropped)."
+  },
+  {
+   "id": "bff",
+   "path": "docs/patterns/distributed/routing/bff.md",
+   "commit": "386e498",
+   "lead": "an edge bff far from its data",
+   "gained": [
+    "can"
+   ],
+   "old": "- **An edge BFF far from its data** — You run the BFF as an edge function close to the client, but the services it calls sit in one distant region with no cache or replica near the edge. Each fan-out call now crosses the long backbone hop the edge was meant to avoid, so the screen is slower than with a BFF beside the services. Keep it there until the data is cached or replicated near the edge.",
+   "new": "- **An edge BFF far from its data** — You run the BFF as an edge function close to the client, but the services it calls sit in one distant region with no cache or replica near the edge. Each fan-out call then crosses the long backbone hop the edge was meant to avoid, so the screen can be slower than with a BFF beside the services. Run it beside the services until the data is cached or replicated near the edge.",
+   "verdict": "regression",
+   "reason": "The item already names its condition (distant region, no cache or replica), so \"can be slower\" stacks a hedge on a claim that carries it.",
+   "fix": "Restore \"so the screen is slower than with a BFF beside the services\" and keep the new \"Run it beside the services until the data is cached or replicated near the edge.\""
+  },
+  {
+   "id": "stateless-service",
+   "path": "docs/patterns/distributed/routing/stateless-service.md",
+   "commit": "386e498",
+   "lead": "functions over managed storage",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Functions over managed storage** — Your compute runs as functions whose environments may be created fresh on any call. Keep durable state in a managed backing service, so a fresh environment loses nothing and the platform scales functions without your help.",
+   "new": "- **Functions over managed storage** — Your compute runs as functions whose environments may be created fresh on any call. Keep durable state in a managed backing service, so a fresh environment loses nothing and the platform can add functions freely. Each call pays a store trip, and the backing service must absorb the peak.",
+   "verdict": "neutral",
+   "reason": "\"can add functions freely\" changes nothing a reader acts on, and the added store-trip and peak-load costs are the real gain.",
+   "fix": ""
+  },
+  {
+   "id": "god-object",
+   "path": "docs/hazards/god-object.md",
+   "commit": "880e94e",
+   "lead": "tests need half the system faked",
+   "gained": [
+    "often"
+   ],
+   "old": "- **Tests need half the system faked** — A test that fakes a dozen collaborators to check one rule is testing a class with many jobs. Pull that rule out with only the collaborators it uses. Its tests then fake only those: 2 instead of 12 for AppManager.",
+   "new": "- **Tests need half the system faked** — A test that fakes a dozen collaborators to check one rule often points at a class with many jobs. Pull that rule out with only the collaborators it uses. Its tests then fake only those, as in the AppManager example: 2 instead of 12.",
+   "verdict": "honest",
+   "reason": "Heavy faking can also come from a badly written test, so the old absolute \"is testing a class with many jobs\" overclaimed.",
+   "fix": ""
+  },
+  {
+   "id": "lava-flow",
+   "path": "docs/hazards/lava-flow.md",
+   "commit": "880e94e",
+   "lead": "remove a release flag once rollout ends",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Remove a release flag once rollout ends** — Delete a [feature flag](../patterns/distributed/routing/feature-flag.md) and its dead branch in the same sprint that finishes its rollout. A flag left in place is a common start of lava flow. Once nobody remembers which side is live, both branches stay.",
+   "new": "- **Remove a release flag once rollout ends** — Delete a [feature flag](../patterns/distributed/routing/feature-flag.md) and its dead branch in the same sprint that finishes its rollout. A flag left in place can start a lava flow. Once nobody remembers which side is live, both branches stay.",
+   "verdict": "neutral",
+   "reason": "\"A common start\" and \"can start\" say the same thing and no reader would act differently.",
+   "fix": ""
+  },
+  {
+   "id": "distributed-rate-limiter",
+   "path": "docs/designs/distributed-rate-limiter.md",
+   "commit": "e07ae50",
+   "lead": "fail-closed with no replica to promote",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Trusting the client to throttle itself** — A client library promises to stay under 100 requests a minute. A misbehaving or hostile client ignores it, and nothing on the server stops the overflow. Enforce the cap on the server, where every request passes the check before it reaches the backend.",
+   "new": "- **Fail-closed with no replica to promote** — A shard runs with no replica. When it dies, its clients cannot be checked and nobody can promote a copy. Gateways must either admit them unchecked or reject them for as long as the shard is down. Replicate each shard so a promotion takes 1 to 2 seconds, not an open-ended outage.",
+   "verdict": "neutral",
+   "reason": "The flagged \"can\" is the word \"cannot\" and there is no real hedge; the whole item was replaced with a definite one.",
+   "fix": ""
+  },
+  {
+   "id": "robinhood",
+   "path": "docs/designs/robinhood.md",
+   "commit": "e07ae50",
+   "lead": "a partner api that only accepts a narrow, paced flow of orders.",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Paced egress to a partner API.** — All exchange-bound traffic goes through one dispatch gateway with a small fixed egress, so pacing and retries live in one place. The cost is a concentrated dependency: if the gateway fails, all order submission stalls.",
+   "new": "- **A partner API that only accepts a narrow, paced flow of orders.** — The other side limits how fast you may send, so route all exchange-bound traffic through one gateway where pacing and retries live. Expect that one dependency to stall all submission if it fails.",
+   "verdict": "neutral",
+   "reason": "\"may send\" is permission wording (the limit on how fast you are allowed to send), not a hedge on a claim.",
+   "fix": ""
+  },
+  {
+   "id": "fail-fast",
+   "path": "docs/principles/fail-fast.md",
+   "commit": "7445911",
+   "lead": "rules a type cannot rule out",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Rules a type cannot rule out** — Some rules depend on run-time data, such as an amount that must be positive. Where the type system cannot forbid the bad state, check it at run time and reject that value at once, naming the field, rather than aborting the process.",
+   "new": "- **Rules a type cannot rule out** — A payment amount must be positive, but the type only says it is a number. Check it when the value arrives and reject it at once, naming the field and the value, so the caller can fix it and resend.",
+   "verdict": "neutral",
+   "reason": "\"can fix it\" describes what the caller is able to do, not a weakened claim, and the dropped abstract wording was replaced by a concrete case.",
+   "fix": ""
+  },
+  {
+   "id": "open-closed",
+   "path": "docs/principles/open-closed.md",
+   "commit": "7445911",
+   "lead": "an elevator controller that gains behaviour",
+   "gained": [
+    "can"
+   ],
+   "old": "- **An elevator controller that gains behaviour** — An elevator's movement algorithm is tested and shipped. Add new behaviour as an extension beside it, not as edits inside it. The movement logic then keeps passing the cases it already passes.",
+   "new": "- **An elevator controller that gains behaviour** — An elevator's movement algorithm is tested and shipped, and new behaviours keep being requested. Once you can name the axis they vary on, add each as an extension beside the algorithm, not an edit inside it. Until then, leave the working logic as it is.",
+   "verdict": "honest",
+   "reason": "Extension points pay off only once you can name the axis of variation, which is a condition the new text states and the old text ignored.",
+   "fix": ""
+  },
+  {
+   "id": "state",
+   "path": "docs/patterns/gof/behavioral/state.md",
+   "commit": "e5340df",
+   "lead": "protocol or connection handling",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Protocol or connection handling** — A connection that is opening, open, closing or closed must treat the same message differently in each phase. A class per phase makes each phase say what send does, so a send after close cannot slip through a missed branch.",
+   "new": "- **Protocol or connection handling** — A connection that is opening, open, closing or closed must treat the same message differently in each phase. A class per phase makes each phase say what send does, so a send after close is handled in one named place instead of a branch someone may have missed.",
+   "verdict": "neutral",
+   "reason": "\"may have missed\" describes a hypothetical branch someone forgot, and the claim that handling sits in one named place is stated definitely.",
+   "fix": ""
+  },
+  {
+   "id": "bridge",
+   "path": "docs/patterns/gof/structural/bridge.md",
+   "commit": "e5340df",
+   "lead": "a class whose private members slow every build",
+   "gained": [
+    "often"
+   ],
+   "old": "- **A heavy object that many holders pass around** — Many parts of your code need the same heavy object. Give them a lightweight handle backed by one shared body, so passing the handle never copies the body. You can swap the body while callers keep the same handle type.",
+   "new": "- **A class whose private members slow every build** — Many files include one header whose private members change often. Move the members behind a pointer to an implementation, so callers see a stable public header. A change to the members no longer recompiles every caller. You buy build isolation, not variation.",
+   "verdict": "neutral",
+   "reason": "\"often\" describes how frequently the members change (the situation), not confidence in the claim, and the consequence is stated definitely.",
+   "fix": ""
+  },
+  {
+   "id": "lock-free",
+   "path": "docs/patterns/concurrency/lock-free.md",
+   "commit": "56f5a8c",
+   "lead": "fast event hand-off between threads",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Fast event hand-off between threads** — Threads pass events through a [ring buffer](ring-buffer.md), and a lock per event would cost more than the hand-off. Producers claim slots by advancing a shared sequence counter with compare-and-swap. Pad the counters so two never share a cache line, because false sharing dominates once the claim is cheap.",
+   "new": "- **Fast event hand-off between threads** — Threads pass events through a [ring buffer](ring-buffer.md), and a lock per event would cost more than the hand-off. Producers claim slots by advancing a shared sequence counter with compare-and-swap. Pad the counters so two never share a cache line, because false sharing can cost more than the claim itself once the claim is cheap.",
+   "verdict": "honest",
+   "reason": "The old \"false sharing dominates\" was an absolute the page does not support; \"can cost more than the claim itself\" is the condition-dependent version.",
+   "fix": ""
+  },
+  {
+   "id": "gateway",
+   "path": "docs/patterns/enterprise/gateway.md",
+   "commit": "ac75a47",
+   "lead": "a vendor you may switch later",
+   "gained": [
+    "may",
+    "might"
+   ],
+   "old": "- **Business logic tests that must run without a network** — When code calls the outside system through one object, you swap that object for a fast, deterministic fake. The tests stay honest only while the fake matches what the vendor really does, so update both when the vendor changes.",
+   "new": "- **A vendor you may switch later** — Say a payment vendor might be replaced next year. Callers speak only to the gateway, so a replacement with the same capabilities changes one file. One with different capabilities still needs real translation work.",
+   "verdict": "neutral",
+   "reason": "\"may switch\" and \"might be replaced\" set up a scenario, and the swap consequence plus the different-capabilities caveat (matching con-3) are stated definitely.",
+   "fix": ""
+  },
+  {
+   "id": "repr",
+   "path": "docs/patterns/architecture/repr.md",
+   "commit": "a298f8b",
+   "lead": "put a dispatched handler behind the endpoint",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Put a dispatched handler behind the endpoint** — Let the endpoint only turn the transport into a request object and hand it to a separate handler. The same handler then serves an HTTP call, a queue consumer and a scheduled job, so the operation's logic is not tied to the web edge.",
+   "new": "- **Put a dispatched handler behind the endpoint** — Let the endpoint only turn the transport into a request object and hand it to a separate handler. The operation's logic then does not depend on the web edge, and a test can call the handler with a request object. The cost is one more class per operation.",
+   "verdict": "neutral",
+   "reason": "\"can call the handler\" states a capability of the test, and the new text adds a definite cost.",
+   "fix": ""
+  },
+  {
+   "id": "rag",
+   "path": "docs/patterns/ml/rag.md",
+   "commit": "9d821a6",
+   "lead": "hybrid retrieval for what users type literally",
+   "gained": [
+    "can"
+   ],
+   "old": "- **Hybrid retrieval for what users type literally** — Users search for error codes, identifiers and product names, which dense vectors match worst. Run a keyword search beside the vector search and fuse the two rankings. The keyword side ranks the exact identifier high, so it reaches the candidate set and the reranker only has to order it.",
+   "new": "- **Hybrid retrieval for what users type literally** — Users search for error codes, identifiers and product names, which dense vectors can match poorly. Run a keyword search beside the vector search and fuse the two rankings. The keyword side can rank the exact identifier high, so it reaches the candidate set and the reranker only has to order it.",
+   "verdict": "regression",
+   "reason": "Exact-term matching is the definite mechanism of the keyword side, and \"can rank\" weakens the step the next clause (\"so it reaches the candidate set\") depends on.",
+   "fix": "Restore \"The keyword side ranks the exact identifier high, so it reaches the candidate set and the reranker only has to order it\" and keep \"match poorly\" in place of the dropped \"worst\"."
+  },
+  {
+   "id": "acl",
+   "path": "docs/patterns/ddd/acl.md",
+   "commit": "99d3b62",
+   "lead": "keep wire concerns in the gateway and the translator pure",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Keep wire concerns in the gateway and the translator pure** — The gateway owns auth, retries and serialization. The translator behind it is pure, so you test it without the network. Time out the gateway, 300 ms against an 80 ms call in the CRM case. Then serve cached reads and fail writes rather than use stale data.",
+   "new": "- **Keep wire concerns in the gateway and the translator pure** — The gateway owns auth, retries and serialization. The translator behind it is pure, so you test it without the network. Set the gateway timeout at 300 ms for the 80 ms CRM call, serve cached reads, which may be stale, and fail writes.",
+   "verdict": "neutral",
+   "reason": "\"which may be stale\" only flags the stale-read cost the page's con-6 already states, and the exact timeout figures stay.",
+   "fix": ""
+  },
+  {
+   "id": "in-process-cache",
+   "path": "docs/patterns/caching/in-process-cache.md",
+   "commit": "2344b33",
+   "lead": "a latency budget with no room for a network hop",
+   "gained": [
+    "may"
+   ],
+   "old": "- **A latency budget with no room for a network hop** — When a lookup must cost microseconds, not milliseconds, a memory read is the only cache that fits. Measure the hop first, so you add the cache where it pays.",
+   "new": "- **A latency budget with no room for a network hop** — When a lookup must cost microseconds, not milliseconds, a memory read is the cache that fits, since even a shared-cache hop at about 0.5 ms may exceed the budget. Measure the hop first, so you add the cache only where it pays.",
+   "verdict": "honest",
+   "reason": "Whether a 0.5 ms hop breaks the budget depends on the budget, which the item leaves open, so \"may exceed\" is accurate.",
+   "fix": ""
+  },
+  {
+   "id": "application-platforms",
+   "path": "docs/comparisons/application-platforms.md",
+   "commit": "e337a87",
+   "lead": "force a workload the platform cannot model",
+   "gained": [
+    "may"
+   ],
+   "old": "- **Force a workload the platform cannot model** — A service needs a persistent local disk, a non-HTTP protocol, a sidecar or a GPU. Bending it onto an application platform fights the product at every deploy. Run the orchestrator yourself for that service instead.",
+   "new": "- **Force a workload the platform cannot model** — A service needs a persistent local disk, a non-HTTP protocol, a sidecar or a GPU. The platform may not model it, and bending it on means workarounds at each deploy. Run the orchestrator yourself for that service instead.",
+   "verdict": "regression",
+   "reason": "The lead and the listed workloads (local disk, non-HTTP, sidecar, GPU) already say the platform cannot model them, so \"may not model it\" contradicts the lead and stacks a hedge on the condition.",
+   "fix": "Write \"The platform does not model it, and bending it on means workarounds at each deploy.\""
+  },
+  {
+   "id": "relational-databases",
+   "path": "docs/comparisons/relational-databases.md",
+   "commit": "e337a87",
+   "lead": "start a new service on postgresql",
+   "gained": [
+    "often"
+   ],
+   "old": "- **Start a new service on PostgreSQL** — You need tables, joins and transactions, and nothing yet forces another engine. Its license constrains nothing and every major cloud rents it, so leaving later costs you little. When map queries or vector search arrive, add them as an extension. You keep one system to run instead of two.",
+   "new": "- **Start a new service on PostgreSQL** — You need tables, joins and transactions, and nothing yet forces another engine. Its license constrains nothing and every major cloud rents it, so no vendor owns your choice. When map queries or vector search arrive, they often come as an extension. You keep one system to run instead of two.",
+   "verdict": "honest",
+   "reason": "The page's own explain block says the next need \"often arrives as an extension\", and not every need does.",
+   "fix": ""
+  }
+ ]
+}
