@@ -1,15 +1,3 @@
-/**
- * The RAG benchmark over a fixture store: the record fixture's corpus synced
- * with the `hash` embedder into a file store and a SQLite store, a rag.json
- * and a small oracle the test writes. It proves the mechanics, not the
- * numbers: the report's shape and the summary line, each question embedded
- * alone in a warm-up pass and a measured one, the sync numbers recorded as
- * given, the budgets met, breached and not their shape, the `--cold` finds
- * through the real kb.mjs and through a stub that logs its calls or fails, and
- * the `--mcp` probe against a stub server the test writes (answering, exiting,
- * answering an error, silent, missing). Then the refusals, which write nothing (exit 2).
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -50,11 +38,9 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, ...reply }) + '\\n');
 });
 `;
-/** The oracle `--cold` is tried on: six questions of three words or more, among shorter ones. */
 const LONG = ['the breaker opens', 'a shortener for links', 'steady loop of work', 'storm of many retries', 'validators check the input', 'breaker one too many'];
 const COLD_CASES = ['Breaker', LONG[0], 'Steady loop', ...LONG.slice(1)].map((q) => ({ q, top: ['breaker'], set: 'core' }));
 const COLD_CLAUSE = / · cold find keyword p50 \d+\.\d ms · hybrid p50 \d+\.\d ms$/;
-/** A kb.mjs that logs its arguments, KB_ROOT and ATLAS_QUERY_CACHE; in COLD_STUB_MODE's mode it fails when its arguments hold COLD_STUB_ON. */
 const KB_STUB = `import fs from 'node:fs';
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.COLD_STUB_LOG, JSON.stringify({ args, root: process.env.KB_ROOT, kept: process.env.ATLAS_QUERY_CACHE }) + '\\n');
@@ -73,7 +59,6 @@ let stubPath: string;
 let logPath: string;
 const budgets = (data: unknown): void => void sb.write(BUDGETS, `${JSON.stringify(data)}\n`);
 const report = (rel: string = DEFAULT_OUT): BenchReport => JSON.parse(sb.read(rel)) as BenchReport;
-/** Point --mcp at the stub server in `mode`, with a fresh log of what it heard. */
 const stub = (mode: string): (() => void) => {
   fs.rmSync(logPath, { force: true });
   return setMcpCommand({ command: process.execPath, args: [stubPath, mode, logPath] });
@@ -198,7 +183,6 @@ describe('rag-bench', () => {
   describe('with --cold', () => {
     const oracle = (cases: unknown): void => void sb.write(SRC, `${JSON.stringify({ version: 1, updated: 'x', note: 'fixture', cases })}\n`);
     const coldLog = (): string => path.join(sb.dir, 'tmp/cold.log');
-    /** Run --cold through the stub, failing in `mode` on the runs whose arguments hold `on`. */
     const stubbed = async (mode: string, on: string, argv: readonly string[] = []): Promise<Captured> => {
       fs.rmSync(coldLog(), { force: true });
       vi.stubEnv('COLD_STUB_LOG', coldLog());

@@ -1,9 +1,3 @@
-/**
- * The tag-list rules the writers and the lint hold a page to: read from a
- * tag list of any shape, switched on by the first topic, and worded as the
- * tags gate words them (tools/src/gates/check-tags.ts on the tags lane).
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { FACET_ORDER, tagListProblems, tagRules } from './tags.js';
@@ -43,7 +37,6 @@ describe('tagListProblems', () => {
       'tag "latency" is written twice',
       'tags are out of facet order at "caching" — topics first, then skills, then languages',
     ]);
-    // A facet the list does not order sorts last.
     const loose = tagRules([
       { id: 'caching', facet: 'topic', applies: ['page'] },
       { id: 'mystery', facet: 'other', applies: ['page'] },

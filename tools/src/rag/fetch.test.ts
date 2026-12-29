@@ -1,20 +1,3 @@
-/**
- * The published-store fetch over a stubbed `fetch`: a store whose embedder
- * and fingerprint match is written atomically (exit 0); a 404 for the asset,
- * another HTTP status, an unreachable server, a rag.json that is not JSON,
- * names no fingerprint or does not answer, a body that is not a SQLite store,
- * and a store recording another embedder or fingerprint, or another build of
- * the model than the local one (each removed, the store already there left
- * as it was), and a store lock another reindex holds (the store left as it
- * was, no lock left behind by a fetch that succeeds),
- * are each a finding (exit 1); and a missing or non-sqlite `--store` is
- * misuse (exit 2); an error taking the lock other than a held one is
- * thrown, the download still removed. The network is not trusted: a timeout, a body over the
- * size cap (by header or by stream), a missing, malformed or different
- * sha256 beside the asset are each a finding and write nothing; a bare-hex
- * checksum is accepted. The asset name is checked on its own.
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 
@@ -40,7 +23,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The bytes of a store that records `embedder` and `fingerprint`. */
 async function storeBytes(embedder: string, fingerprint: string | null, digest: string | null = null): Promise<Uint8Array> {
   const file = sb.write('src.sqlite', '');
   fs.rmSync(file);
@@ -53,7 +35,6 @@ async function storeBytes(embedder: string, fingerprint: string | null, digest: 
   return fs.readFileSync(file);
 }
 
-/** A fetch answering from a map of URL to status and body; an absent URL is a thrown network error. */
 function stub(routes: Record<string, { status: number; body: string | Uint8Array }>): typeof fetch {
   return (async (input: string | URL | Request) => {
     const hit = routes[String(input)];
@@ -64,7 +45,6 @@ function stub(routes: Record<string, { status: number; body: string | Uint8Array
 
 const sha = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
 
-/** The asset and its checksum file, the checksum in sha256sum format unless `sum` says otherwise. */
 const asset = (body: Uint8Array, sum: string = `${sha(body)}  ${NAME}\n`) => ({
   [`${RELEASE}/${NAME}`]: { status: 200, body },
   [`${RELEASE}/${NAME}.sha256`]: { status: 200, body: sum },

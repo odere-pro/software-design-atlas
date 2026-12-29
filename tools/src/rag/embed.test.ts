@@ -1,21 +1,3 @@
-/**
- * The embedders: the `hash` vector's width, length, determinism and what it
- * counts; the `ollama` and `openai-compatible` adapters against a stubbed
- * `fetch` (request URL, body and headers, the base URL from the environment,
- * the batching, the index order, and every error path); the retry schedule,
- * the give-up, the refusal to retry a 4xx and the timeout, through a stubbed
- * sleep; the `--embed` names and the refusal of an unknown one; the default
- * embedder the Makefile names; the model digest Ollama's model list gives
- * and when two digests name two models; and cosine. Every test runs with a sleep that
- * does not wait, so a retried failure costs no real backoff.
- *
- * Two live smoke tests embed through a real Ollama server, once through its
- * native /api/embed and once through its OpenAI-compatible /v1. They run only
- * when KB_EMBED_LIVE is `1`, against the server at OLLAMA_HOST or at
- * localhost:11434 with DEFAULT_MODEL pulled, and skip everywhere else, CI
- * included, so the default run opens no connection.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -50,7 +32,6 @@ import {
   setTransport,
 } from './embed.js';
 
-/** Every wait the stubbed sleep was asked for, in order. */
 const slept: number[] = [];
 let restoreTransport: () => void;
 beforeAll(() => {
@@ -130,14 +111,12 @@ describe('the default embedder', () => {
   });
 });
 
-/** One request the stubbed `fetch` received. */
 interface Asked {
   url: string;
   headers: Record<string, string>;
   body: Record<string, unknown>;
 }
 
-/** Stubs `fetch` with `answer`, which turns each request into a Response or throws; returns what was asked. */
 function network(answer: (a: Asked) => Response): Asked[] {
   const asked: Asked[] = [];
   vi.stubGlobal('fetch', (url: string, init: { headers: Record<string, string>; body: string }) => {
@@ -150,7 +129,6 @@ function network(answer: (a: Asked) => Response): Asked[] {
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status });
 
-/** A distinct two-number vector per text, so order is checkable. */
 const vec = (text: string): number[] => [text.length, Number(text.replace(/\D/g, '') || '0')];
 
 describe('ollama', () => {
@@ -250,7 +228,6 @@ describe('ollama', () => {
   });
 });
 
-/** An OpenAI-shaped answer for the texts of a request, in reverse index order. */
 const reversed = (a: Asked): Response =>
   json({ object: 'list', data: (a.body['input'] as string[]).map((t, index) => ({ object: 'embedding', embedding: vec(t), index })).reverse(), model: a.body['model'] });
 
@@ -463,7 +440,6 @@ describe('the model digest', () => {
     vi.unstubAllGlobals();
   });
 
-  /** Answer every fetch with `body` as JSON at `status`, keeping each URL asked. */
   const tags = (body: unknown, status = 200): string[] => {
     const urls: string[] = [];
     vi.stubGlobal('fetch', (url: string) => {
@@ -586,7 +562,6 @@ describe('EmbedError', () => {
   });
 });
 
-/** The live tests reach a real server, so they are opt-in. */
 const LIVE = process.env['KB_EMBED_LIVE'] === '1';
 
 describe.skipIf(!LIVE)('ollama, live (KB_EMBED_LIVE=1)', () => {

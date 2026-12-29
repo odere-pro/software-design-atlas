@@ -1,19 +1,3 @@
-/**
- * The MCP server (tools/src/mcp/server.ts) end to end: spawned as the program
- * an MCP client starts, over the kb record fixture (`writeRecordFixture` in
- * tools/src/lib/fixtures.ts) and over the real tree, driven with JSON-RPC
- * lines on stdin. The same paths run in-process through `Atlas` and `serve`
- * too, since a child process's lines are not measured for coverage.
- *
- * `atlas_find` is held to its envelope: the compact hit, `fields`, the limit's
- * bounds, the hybrid lane over a fresh store and the keyword envelope it falls
- * back to, with the server's stderr line. The lane itself (a stale store, a
- * store read again after a sync, an embedder that is not the store's or times
- * out) is tools/src/rag/lane.test.ts's.
- * `atlas_get` to its citation footer and its whole-page ceiling, and
- * `atlas_brief` to its ceiling, on the fixture and the real tree.
- */
-
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -72,7 +56,6 @@ interface Spawned {
   readonly replies: readonly Reply[];
 }
 
-/** Start the server as a client would, write `lines` to its stdin, close it, and read every reply. */
 function spawnServer(argv: readonly string[], lines: readonly string[] = []): Spawned {
   const env = { ...process.env };
   delete env['KB_ROOT'];
@@ -86,16 +69,13 @@ const callLine = (id: number, name: string, args: Record<string, unknown>): stri
 const INIT = request(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
 const INITIALIZED = JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' });
 
-/** The text of a tool result. */
 const textOf = (r: ToolResult | Record<string, unknown> | undefined): string => ((r as ToolResult).content[0] as { text: string }).text;
 
-/** The envelope an `atlas_find` result's one text item holds. */
 const envOf = (r: ToolResult | Record<string, unknown> | undefined): FindEnvelope => {
   expect((r as ToolResult).content).toHaveLength(1);
   return JSON.parse(textOf(r)) as FindEnvelope;
 };
 
-/** The first element id and fingerprint a record holds below its blocks: a citation to check. */
 function citeOf(id: string, value: unknown): string {
   const seek = (v: unknown): string | null => {
     if (Array.isArray(v)) return v.map(seek).find((x) => x !== null) ?? null;
@@ -155,7 +135,6 @@ describe('the program over the fixture, through stdio', () => {
   it('exits 0 when stdin ends, writes only JSON-RPC to stdout and says what it serves on stderr', () => {
     expect(s.status, s.stderr).toBe(0);
     expect(s.stderr).toBe(`mcp: serving ${root}\n`);
-    // A quick request passes a slower one, so the ids arrive in no fixed order; each arrives once.
     expect(s.replies.map((r) => r.id).sort((a, b) => Number(a) - Number(b))).toEqual([null, 1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 25, 26, 27]);
   });
 
@@ -225,7 +204,6 @@ describe('the command line', () => {
     child.stderr.on('data', (c: Buffer) => (stderr += c.toString()));
     try {
       await vi.waitFor(() => expect(stderr).toContain('mcp: serving'), { timeout: REAL_TREE_TIMEOUT, interval: 50 });
-      // Give a stray startup write the chance to land before the stream is judged empty.
       await new Promise((resolve) => setTimeout(resolve, 200));
       expect(stdout).toBe('');
       child.stdin.write(`${request(1, 'ping')}\n`);
@@ -247,8 +225,6 @@ describe('the command line', () => {
 });
 
 describe('the real tree', () => {
-  // The ranking is kb.mjs's (tools/src/kb/relevance.test.ts holds it); this
-  // holds the server to it: the same list, and the page within the default 8.
   it('ranks a symptom as kb.mjs ranks it, in a compact envelope, and serves a card, a cited block, a refusal and a brief', async () => {
     const q = 'one slow dependency blocks my threads';
     const s = spawnServer(
@@ -270,7 +246,6 @@ describe('the real tree', () => {
     const env = envOf(found?.result);
     expect(env).toEqual(JSON.parse(out.join('\n')));
     expect(env.hits.map((h) => h['id'])).toContain('circuit-breaker');
-    // Eight compact hits fit an agent's context: about 700 tokens.
     expect(textOf(found?.result).length).toBeLessThan(2800);
     expect(textOf(card?.result)).toMatch(/^---\ndoc: circuit-breaker\/card\npage: circuit-breaker\ntitle: Circuit Breaker\n/);
     expect(textOf(usage?.result)).toMatch(/\n## cites\n\n(circuit-breaker#usage-[a-z0-9-]+@[0-9a-f]{8}\n?)+$/);
@@ -323,7 +298,6 @@ describe('Atlas, in-process', () => {
   it('reads the pages ahead once the client is ready, one at a time, so a request meanwhile is answered first', async () => {
     const a = new Atlas(root);
     const read: string[] = [];
-    // Another server's read-ahead may still run in this process, so only this one's pages count.
     const body = vi.spyOn(Session.prototype, 'body').mockImplementation(function (this: Session, n) {
       if (this.corpus === a.corpus()) read.push(n.id);
       return { terms: [] } as never;
@@ -336,7 +310,6 @@ describe('Atlas, in-process', () => {
       expect(read).toHaveLength(12);
       expect(await a.handle('notifications/initialized', undefined)).toBeNull();
       await vi.waitFor(() => expect(read).toHaveLength(24));
-      // A server that is closing reads no further.
       a.close();
       await a.warm();
       expect(read).toHaveLength(24);
@@ -392,7 +365,6 @@ describe('Atlas, in-process', () => {
     expect(all).toEqual(TOOLS.map(listedTool));
     for (const t of all) expect(Object.keys(t), String(t['name'])).toEqual(['name', 'description', 'inputSchema', 'annotations', 'title', ...(['atlas_find', 'atlas_reindex'].includes(t['name'] as string) ? ['outputSchema'] : [])]);
     expect(await listed({})).toEqual(all.filter((t) => t['name'] !== 'atlas_reindex'));
-    // It is a tool all the same: a call says why it cannot run.
     expect(await refused('atlas_reindex', { dry: true })).toMatch(/ATLAS_RAG_STORE/);
   });
 
@@ -401,7 +373,6 @@ describe('Atlas, in-process', () => {
     expect(found.structuredContent).toEqual(JSON.parse(textOf(found)));
     expect(await call('atlas_related', { id: 'breaker', json: true })).not.toHaveProperty('structuredContent');
     expect(await call('atlas_find', { q: 'x', kind: 'nope' })).not.toHaveProperty('structuredContent');
-    // HTTP's route answers the call's own result, whose text is the object.
     expect(await atlas.call({ name: 'atlas_find', arguments: { q: 'threads hang dependency' } })).not.toHaveProperty('structuredContent');
   });
 
@@ -428,7 +399,6 @@ describe('Atlas, in-process', () => {
     }
   });
 
-  /** The message of an error result; a call that answers is a failure. */
   const refused = async (name: string, args: Record<string, unknown>): Promise<string> => {
     const r = (await call(name, args)) as ToolResult;
     expect(r.isError, `${name} ${JSON.stringify(args)}`).toBe(true);
@@ -453,9 +423,7 @@ describe('Atlas, in-process', () => {
     expect(await refused('atlas_get', { id: 'Zzyzx Qwvx' })).toBe(shape);
     expect(await refused('atlas_get', { id: '--' })).toBe(shape);
     expect(await refused('atlas_get', { page: 'breaker' })).toBe('atlas_get: missing argument "id"; it has no "page", and takes id, block, json, full');
-    // A tool that takes no id gets no page suggested for one.
     expect(await refused('atlas_doc', { id: 'breaker/card' })).toBe('atlas_doc: missing argument "doc"; it has no "id", and takes doc, json');
-    // Thrown past the JSON-RPC surface, the same words are HTTP's 400.
     await expect(atlas.call({ name: 'atlas_get', arguments: { id: 'Breaker' } })).rejects.toMatchObject({ code: -32602, message: `${shape}; did you mean "breaker"` });
   });
 
@@ -519,7 +487,6 @@ describe('atlas_find on the hybrid lane, in-process', () => {
   const STORE = 'tmp/rag.json';
   let fingerprint: string;
   const find = (atlas: Atlas, args: Record<string, unknown>): Promise<ToolResult> => atlas.handle('tools/call', { name: 'atlas_find', arguments: args }) as Promise<ToolResult>;
-  /** An Atlas whose stderr lines are kept. */
   const logged = (env: Record<string, string>): { atlas: Atlas; lines: string[] } => {
     const lines: string[] = [];
     return { atlas: new Atlas(root, env, (l) => lines.push(l)), lines };
@@ -536,7 +503,6 @@ describe('atlas_find on the hybrid lane, in-process', () => {
 
   it('keeps the keyword ranking where the keyword lane is sure of its first page, over a fresh store', async () => {
     const { atlas, lines } = logged({ ATLAS_RAG_STORE: `file:${STORE}` });
-    // The keyword lane matches one page alone, so the gate trusts it and the vectors add nothing.
     const r = envOf(await find(atlas, { q: 'threads hang dependency', lane: 'hybrid', limit: 3 }));
     const keyword = envOf(await find(new Atlas(root), { q: 'threads hang dependency', limit: 3 }));
     expect(r.hits.map((h) => h['id'])).toEqual(keyword.hits.map((h) => h['id']));
@@ -599,7 +565,6 @@ describe('atlas_find on the hybrid lane, in-process', () => {
       expect(r.hits.map((x) => x['id'])).toEqual(['breaker', 'shortener']);
       expect(r.hits[1]?.['why']).toBeNull();
       expect(r.settings).toBe('confidence-gated, k=10, weight=0.95, threshold=1.025, slot=2; the keyword ranking kept, sure of its first page; case study shortener placed at rank 2');
-      // A store synced without a fingerprint is not fresh, though it holds every document.
       expect(r.store).toMatchObject({ fingerprint: null, fresh: false, staleDocs: 0 });
     } finally {
       spy.mockRestore();
@@ -630,7 +595,6 @@ describe('atlas_find on the hybrid lane, in-process', () => {
       expect(r, JSON.stringify(env)).toEqual({ lane: 'keyword', store: null, fallback: why, settings: null, hits: keyword });
       expect(lines.at(-1)).toBe(`mcp: atlas_find answered on the keyword lane: ${why}`);
     }
-    // A store read before the embedder failed is still reported; the embedder's own words reach stderr alone.
     const spy = vi.spyOn(hashEmbedder, 'embed').mockRejectedValueOnce('no route to host');
     const { atlas, lines } = logged({ ATLAS_RAG_STORE: `file:${STORE}` });
     const r = envOf(await find(atlas, { q: 'threads hang dependency', lane: 'hybrid' }));
@@ -678,11 +642,9 @@ describe('atlas_find, the envelope', () => {
     expect(Object.keys(full.hits[0] as object)).toEqual(['id', 'kind', 'essence', 'why', 'doc', ...FIND_FIELDS]);
     expect(full.hits[0]).toMatchObject({ name: 'Breaker', band: 'distributed', path: expect.stringMatching(/breaker/) as string });
     expect(Array.isArray(full.hits[0]?.['aliases'])).toBe(true);
-    // A page with no aliases, tags or solves lines carries an empty list, never a missing key.
     const every = envOf((await find({ q: 'the page', limit: 50, fields: ['aliases', 'solves', 'tags'] })) as ToolResult).hits;
     expect(every.every((h) => Array.isArray(h['aliases']) && Array.isArray(h['solves']) && Array.isArray(h['tags']))).toBe(true);
     expect(every.some((h) => (h['aliases'] as unknown[]).length === 0)).toBe(true);
-    // The keyword lane reaches no document, so it has none to quote.
     expect((full.hits[0] as Record<string, unknown>)['passage']).toBeNull();
   });
 
@@ -728,7 +690,6 @@ describe('atlas_get and atlas_brief, sized for a context', () => {
     expect(new Set(cites).size).toBe(cites.length);
     const rels = textOf(await call(atlas, 'atlas_get', { id: 'breaker', block: 'relationships' }));
     expect(rels.endsWith('\n\n## cites\n\nbreaker#relationships')).toBe(true);
-    // JSON keeps kb.mjs's shape, so a parser sees no footer.
     expect(JSON.parse(textOf(await call(atlas, 'atlas_get', { id: 'breaker', block: 'tradeoffs', json: true })))).toMatchObject({ id: 'breaker' });
   });
 
@@ -751,7 +712,6 @@ describe('atlas_get and atlas_brief, sized for a context', () => {
       expect(listed).toEqual(Object.entries(others).map(([b, t]) => [b, t.length.toLocaleString('en-US')]));
       expect(textOf(await call(atlas, 'atlas_get', { id: 'breaker', block: 'usage' }))).toContain(long.trim());
       expect(textOf(await call(atlas, 'atlas_get', { id: 'breaker', full: true }))).toContain(long.trim());
-      // With full, the JSON is the payload every surface shares, kb.mjs's own.
       const json = JSON.parse(textOf(await call(atlas, 'atlas_get', { id: 'breaker', json: true }))) as { outline: { blocks: Record<string, number> } };
       expect(json.outline.blocks).toEqual(Object.fromEntries(Object.entries(blocks).map(([b, t]) => [b, t.length])));
       expect((JSON.parse(textOf(await call(atlas, 'atlas_get', { id: 'breaker', json: true, full: true }))) as { blocks: Record<string, string> }).blocks).toEqual(blocks);
@@ -865,7 +825,6 @@ describe('argProblem', () => {
         if (p['enum'] === undefined) expect(p['maxLength'], `${t.name}.${key}`).toBeGreaterThan(0);
         if (key !== 'q' && p['enum'] === undefined) expect(typeof p['pattern'], `${t.name}.${key}`).toBe('string');
       }
-      // What the table keeps for itself is never published.
       for (const p of Object.values(t.inputSchema.properties)) for (const own of ['shape', 'value', 'default']) expect(Object.keys(p), `${t.name} ${own}`).not.toContain(own);
     }
     expect(argProblem(get.op, { id: 'x'.repeat(128) })).toBeNull();
@@ -966,7 +925,6 @@ describe('ENV_HELP', () => {
   });
 });
 
-/** A writable that keeps what is written to it. */
 function sink(): { stream: Writable; text: () => string } {
   const chunks: string[] = [];
   const stream = new Writable({
@@ -995,7 +953,6 @@ describe('serve and main, in-process', () => {
   it('answers a ping while a reindex embeds, reports its progress, and ends the embedding of a cancelled find', async () => {
     const own = makeSandbox();
     writeRecordFixture(own.dir);
-    /** The embedder's requests as they come, each answered when the test says. */
     const asked: { readonly signal: AbortSignal; answer(): void }[] = [];
     const restore = setTransport({
       fetch: (url, init) => {

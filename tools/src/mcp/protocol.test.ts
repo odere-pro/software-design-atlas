@@ -1,8 +1,3 @@
-/**
- * The JSON-RPC 2.0 line protocol (tools/src/mcp/protocol.ts), in-process:
- * every kind of line in, the one line or the silence that comes out.
- */
-
 import { PassThrough } from 'node:stream';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -13,7 +8,6 @@ import type { Caller } from '../kb/ops.js';
 import { MAX_DEPTH, MAX_IN_FLIGHT } from './limits.js';
 import { depthOf, ERR, handleMessage, INTERNAL_ERROR, MAX_LINE_BYTES, MAX_OPEN, messageIn, readLines, RpcError, serveLines, type Handler } from './protocol.js';
 
-/** Echoes the method and params; `fail` throws an RpcError, `crash` an Error, `raw` a string, `refuse` a KbError. */
 const echo: Handler = async (method, params) => {
   if (method === 'fail') throw new RpcError(ERR.methodNotFound, 'no such method');
   if (method === 'crash') throw new Error('boom');
@@ -22,11 +16,9 @@ const echo: Handler = async (method, params) => {
   return { method, params };
 };
 
-/** A request whose params nest `depth` levels inside the message's own object. */
 const nested = (depth: number, id: unknown = 9): string => line({ jsonrpc: '2.0', id, method: 'ping', params: JSON.parse(`${'['.repeat(depth)}${']'.repeat(depth)}`) as unknown });
 
 const line = (msg: unknown): string => JSON.stringify(msg);
-/** The answer to the message one line holds, null for none. */
 const handleLine = (l: string, handler: Handler, log: (l: string) => void = () => undefined): Promise<string | null> => handleMessage(messageIn(l, log), handler, log);
 const parsed = async (l: string): Promise<unknown> => JSON.parse((await handleLine(l, echo, () => undefined)) as string);
 
@@ -158,7 +150,6 @@ describe('serveLines', () => {
 });
 
 describe('serveLines with requests in flight', () => {
-  /** A server whose tool calls wait until the test lets each go by its name, and the lines it wrote so far. */
   function held(): { send(msg: unknown): Promise<void>; end(): Promise<void>; let(name: string): Promise<void>; readonly out: unknown[]; readonly started: string[]; readonly callers: Map<string, Caller> } {
     const input = new PassThrough();
     const out: unknown[] = [];
@@ -219,7 +210,6 @@ describe('serveLines with requests in flight', () => {
     await s.let('c1');
     expect(s.started).toHaveLength(MAX_IN_FLIGHT + 2);
     for (const name of s.started.filter((n) => n !== 'c1' && n !== 'c2')) await s.let(name);
-    // Every slot is free again: a further call starts at once.
     await s.send(call(99));
     expect(s.started.at(-1)).toBe('c99');
     await s.let('c99');

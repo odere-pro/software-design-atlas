@@ -1,58 +1,3 @@
-/**
- * kb.mjs — the reader and writer over docs/, launched by scripts/kb.mjs
- * (tools/src/kb/spec.ts is its command surface): the argument rules and
- * output shapes the HTML-era reader set, read from the markdown and the data
- * files. tools/src/kb/relevance.test.ts holds `find` to its fixture.
- *
- * The writers are tools/src/kb/write.ts: frontmatter, blocks, suffixes and
- * the data files, each write worked out whole before a byte is written;
- * tools/src/kb/write.test.ts and write-tree.test.ts hold them in sandbox trees.
- * A page or data file a generator owns (a stamp, or a note that says
- * GENERATED) is refused.
- *
- * The exit code says which kind of failure it was, the same split as every
- * gate (tools/src/lib/gate.ts): 0 done, an empty result included; 1 a call
- * that is well formed and that the knowledge base refuses, so fix the content:
- * an unknown id or block, a check that found problems, a writer that refused
- * the content; 2 a call that is malformed, so fix the command: an unknown
- * command or flag, a flag with no value, a missing id, query or required flag,
- * a value of the wrong form. A failed call says why on stderr and writes
- * nothing to stdout, with or without `--json`. `validate` and `resolve` are
- * the answers that exit 1 and still print, since their findings are the answer.
- *
- * `record`, `graph` and `resolve` are the retrieval contract's commands
- * (tools/src/kb/record.ts): the first two print its two documents, `kb-record/1`
- * for a page and `kb-graph/1` for the whole base, as the bytes
- * `serialize` gives, and `resolve` checks citations of what they print.
- *
- * The read commands that are operations (tools/src/kb/ops.ts) print with
- * `--json` exactly the JSON the MCP tool and the HTTP route answer, since both
- * servers answer by calling `run`: `find --json` prints the `atlas_find`
- * envelope on either lane. `doc` prints one retrieval document, and `reindex`
- * brings the vector store level with docs/ (tools/src/rag/reindex.ts); every
- * writer takes `--reindex` to run it for the pages it wrote.
- *
- * Before such a command runs, its flags and words are read as the tool call
- * they stand for and checked by the table's own `argProblem`, as the servers
- * check a call (`checkedCall`): a value outside an argument's length,
- * pattern, set or bounds is a malformed call, exit 2, in the table's words.
- * The handler reads its arguments from that checked call.
- *
- * `find` ranks by the keyword lane, or by the hybrid lane of
- * tools/src/rag/lane.ts when `--lane hybrid` asks for it or a store is named
- * (`--store`, else ATLAS_RAG_STORE in the env `run` is handed), through the
- * caller's warm lane when it hands one. The lane is imported only then, so a
- * call that reads no store never loads the vector store's modules. A run
- * handed no env reads none: the gates that call `run` in-process stay on the
- * keyword lane.
- *
- * `kb.mjs <command> --help` (or `-h`) prints that command's help and exits 0
- * (tools/src/kb/spec.ts `helpText`); `spec` prints the operation table.
- *
- * `run` is the whole program and writes only through `io`, so a test drives
- * it in-process; `main` is the process wrapper.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -108,13 +53,6 @@ export interface Io {
 
 const json = (v: unknown): string => JSON.stringify(v, null, 2);
 
-/**
- * What one invocation reads: the corpus, the parsed flags, the environment
- * (the store variables `find` and `reindex` read; empty unless the caller
- * hands one) and the hybrid lane a long-running caller keeps warm (null: a
- * hybrid `find` builds its own). Exported so the relevance fixture scores
- * through exactly the path `find` takes.
- */
 export class Session {
   readonly corpus: Corpus;
   readonly args: Args;
@@ -134,7 +72,6 @@ export class Session {
     return this.corpus.doc(slug);
   }
 
-  /** Every block of a page, as text. */
   blocks(page: Page): Record<string, string> {
     const doc = this.doc(page.slug);
     const out: Record<string, string> = {};
@@ -148,12 +85,10 @@ export class Session {
     return out;
   }
 
-  /** A page's relation sides in the order its relationships block renders them. */
   relations(slug: string): Relation[] {
     const { verbs, relOrder } = this.corpus.model;
     return this.corpus.cached(`relations:${slug}`, () =>
       relationGroups(slug, this.corpus.relations, verbs, relOrder).flatMap((g) =>
-        // relationGroups has already refused a verb the content model does not label.
         g.sides.map((s) => ({ type: s.verb, verb: s.verb, to: s.to, label: (verbs[s.verb] as { label: string }).label, note: mdPlain(s.note) })),
       ),
     );
@@ -178,11 +113,6 @@ export class Session {
     };
   }
 
-  /**
-   * The listing, filtered by --tag, --band, --kind. A filter no page could
-   * match is a KbError naming the values there are, since an empty answer
-   * would read as "the Atlas has nothing on it".
-   */
   candidates(): CatalogNode[] {
     const tag = this.args.opt('tag');
     const band = this.args.opt('band');
@@ -209,7 +139,6 @@ export class Session {
     return rank({ nodes, q, syn, bodyOf: (n) => this.body(n), categoriesOf: (n) => this.corpus.need(n.id).categories, asksOf: (n) => this.corpus.meta(n.id).asks, tagLabels, limit });
   }
 
-  /** A page's prose mentions: the ones `backlinks` lists, which the corpus works out (tools/src/kb/corpus.ts). */
   mentions(page: Page): string[] {
     return this.corpus.mentions(page.slug);
   }
@@ -231,20 +160,13 @@ function printMatches(io: Io, scored: readonly Pick<Scored, 'n' | 'why'>[]): voi
   }
 }
 
-// ---------------------------------------------------------------------------
-// Commands
-// ---------------------------------------------------------------------------
-
-/** The checked arguments of an operation's call, as the table names them; empty for a command that is no operation. */
 type Call = Readonly<Record<string, unknown>>;
 
 function cmdGet(s: Session, io: Io, call: Call): number {
   const page = s.corpus.need(call['id'] as string);
   const meta = s.corpus.meta(page.slug);
   const blocks = s.blocks(page);
-  // The table's pattern has already held the list to names joined by commas, none empty.
   const only = (call['block'] as string | undefined)?.split(',') ?? null;
-  // Own keys only: `--block constructor` names no block, whatever Object.prototype holds.
   const missing = (only ?? []).filter((b) => !Object.hasOwn(blocks, b));
   if (missing.length > 0) {
     io.err(`no block ${missing.map((b) => `"${b}"`).join(', ')} on ${page.slug}. has: ${Object.keys(blocks).join(', ')}`);
@@ -260,7 +182,6 @@ function cmdGet(s: Session, io: Io, call: Call): number {
     ...('usecases' in picked ? { usecases: usecasesItems(doc) } : {}),
   };
   if (s.args.flag('json')) {
-    // The route is the path under a leading slash, and the markdown is the same route with .md.
     const route = `/${page.path}`;
     io.out(
       json({
@@ -311,20 +232,17 @@ function cmdRelated(s: Session, io: Io, call: Call): number {
   return 0;
 }
 
-/** The store `find` reads: `--store`, else ATLAS_RAG_STORE; null when neither names one. */
 function storeOf(s: Session): string | null {
   const store = s.args.opt('store') ?? s.env['ATLAS_RAG_STORE'];
   return store === undefined || store === '' ? null : store;
 }
 
-/** The trailing line of a hybrid find in text: the lane that answered, and its store or why it fell back. */
 function laneLine(r: Ranked): string {
   if (r.lane === 'keyword') return `lane: keyword — fallback: ${r.fallback}`;
   const state = r.store.fresh ? 'fresh' : `stale ${String(r.store.staleDocs)}`;
   return `lane: hybrid — store ${r.store.path} (${r.store.embedder}), ${state}; ${r.settings}`;
 }
 
-/** One ranked page as `find` prints it, on either lane. */
 interface Found {
   readonly n: CatalogNode;
   readonly why: string | null;
@@ -332,15 +250,8 @@ interface Found {
   readonly passage: string | null;
 }
 
-/** A page of the keyword ranking, which reaches no document. */
 const foundByKeyword = (x: Pick<Scored, 'n' | 'why'>): Found => ({ n: x.n, why: x.why, doc: null, passage: null });
 
-/**
- * `find` on the hybrid lane (tools/src/rag/lane.ts), over the store and
- * embedder the flags or the env name, through the caller's warm lane when it
- * handed one. When the lane falls back, the keyword ranking answers with the
- * reason.
- */
 async function rankHybrid(s: Session, io: Io, q: string, limit: number): Promise<{ r: Ranked; pages: readonly Found[] }> {
   let lane = s.lane;
   if (lane === null) {
@@ -358,11 +269,6 @@ async function rankHybrid(s: Session, io: Io, q: string, limit: number): Promise
   return { r, pages };
 }
 
-/**
- * `find`: the listing the filters keep when the call has no query (the
- * check let it through only with a filter), else the ranking on `--lane`, or
- * on hybrid when a store is named and keyword when none is.
- */
 async function cmdFind(s: Session, io: Io, call: Call): Promise<number> {
   const raw = (call['q'] as string | undefined) ?? '';
   const q = raw.toLowerCase();
@@ -373,13 +279,11 @@ async function cmdFind(s: Session, io: Io, call: Call): Promise<number> {
   const limit = (call['limit'] as number | undefined) ?? FIND_LIMIT;
   const lane = (call['lane'] as Lane | undefined) ?? (storeOf(s) === null ? 'keyword' : 'hybrid');
   const fields = (call['fields'] as readonly string[] | undefined) ?? [];
-  // The hybrid lane reads the filtered listing itself, so only the keyword lane builds it here.
   const { r, pages } =
     lane === 'hybrid'
       ? await rankHybrid(s, io, raw, limit)
       : { r: null, pages: (await s.search(q, s.candidates(), limit)).map(foundByKeyword) };
   if (s.args.flag('json')) {
-    // The atlas_find envelope of kb-mcp/1 on either lane, so the CLI, the MCP tool and the HTTP route print one payload.
     const envelope: FindEnvelope = {
       lane: r?.lane ?? 'keyword',
       store: r?.store ?? null,
@@ -403,8 +307,6 @@ async function cmdBrief(s: Session, io: Io, call: Call): Promise<number> {
   const q = (call['q'] as string).toLowerCase();
   const limit = (call['limit'] as number | undefined) ?? BRIEF_MATCHES;
   const scored = await s.search(q, s.candidates(), limit);
-  // Text says so in one line. JSON keeps its shape with an empty match list, so a parser has no second case
-  // to handle, and an explicit --theme is still resolved as it is for a hit.
   if (scored.length === 0 && !s.args.flag('json')) {
     io.out(`no match for "${q}"`);
     return 0;
@@ -458,7 +360,6 @@ function cmdLs(s: Session, io: Io): number {
   return 0;
 }
 
-/** `doc`: one retrieval document (tools/src/rag/docs.ts), its file text, or `{ path, frontmatter, body }` with --json. */
 async function cmdDoc(s: Session, io: Io, call: Call): Promise<number> {
   const id = call['doc'] as string;
   const { docOf } = await import('../rag/docs.js');
@@ -467,11 +368,6 @@ async function cmdDoc(s: Session, io: Io, call: Call): Promise<number> {
   return 0;
 }
 
-/**
- * `--file`: a markdown page under docs/. A page the structure file lists in
- * an area of no kind (the reference pages) is named as such: kb.mjs reads the
- * seven kinds only.
- */
 function pageOfFile(s: Session, file: string): Page {
   const abs = path.resolve(file);
   const rel = path.relative(s.corpus.root, abs).split(path.sep).join('/');
@@ -556,17 +452,12 @@ function cmdRefs(s: Session, io: Io): number {
   return 0;
 }
 
-/** The themes a page's fluency block names, in its order (tools/src/lib/render-tours.ts). */
 function fluencyOf(s: Session, page: Page): string[] {
   const touring = s.corpus.paths.profiles.filter((p) => p.stages.includes(page.route)).map((p) => p.id);
   const named = Object.keys(s.corpus.paths.notes[page.route] ?? {}).filter((t) => touring.includes(t));
   return [...named, ...touring.filter((t) => !named.includes(t))];
 }
 
-/**
- * A JSON document as the line `Io.out` takes: `serialize` ends its document
- * with the newline `Io.out` adds, so the bytes written are `serialize`'s.
- */
 const document = (value: unknown): string => serialize(value).slice(0, -1);
 
 function cmdRecord(s: Session, io: Io, call: Call): number {
@@ -574,13 +465,10 @@ function cmdRecord(s: Session, io: Io, call: Call): number {
   const only = (call['block'] as string | undefined) ?? null;
   if (s.args.flag('all')) {
     if (id !== undefined || only !== null) throw new KbUsageError(`--all takes no id and no --block. usage: ${usageLine('record')}`);
-    // JSON Lines: one compact record to a line. All are built before the first
-    // is printed, so a page the record cannot hold stops the call with nothing on stdout.
     const lines = s.corpus.listing.map((p) => JSON.stringify(recordOf(s.corpus, p.slug)));
     for (const line of lines) io.out(line);
     return 0;
   }
-  // The table's pattern has already held the list to names joined by commas, none empty.
   io.out(document(recordOf(s.corpus, call['id'] as string, only === null ? {} : { blocks: only.split(',') })));
   return 0;
 }
@@ -590,7 +478,6 @@ function cmdGraph(s: Session, io: Io): number {
   return 0;
 }
 
-/** `spec`: the operation table as every surface publishes it, as data with --json, else one block per operation. */
 function cmdSpec(s: Session, io: Io): number {
   io.out(s.args.flag('json') ? json({ operations: publishedOps() }) : specText());
   return 0;
@@ -605,12 +492,10 @@ function cmdResolve(s: Session, io: Io): number {
   return results.every((r) => r.status === 'ok') ? 0 : 1;
 }
 
-/** `reindex`: tools/src/rag/reindex.ts over the store `--store` or ATLAS_RAG_STORE names, for the ids given or every page. */
 async function cmdReindex(s: Session, io: Io, call: Call): Promise<number> {
   return reindexInto(s, io, storeOf(s), s.args.opt('embed'), (call['ids'] as readonly string[] | undefined) ?? [], call['dry'] === true);
 }
 
-/** Run a reindex and print its answer: one line, or the JSON with --json. A refusal is a KbError, exit 1. */
 async function reindexInto(s: Session, io: Io, store: string | null, embed: string | null, ids: readonly string[], dry: boolean): Promise<number> {
   const { answerLine, reindex } = await import('../rag/reindex.js');
   const answer = await reindex({
@@ -628,18 +513,11 @@ async function reindexInto(s: Session, io: Io, store: string | null, embed: stri
   return 0;
 }
 
-/** The pages a writer wrote, from its positional words: both ends of an edge for link and unlink, else the one id. */
 function writtenIds(cmd: string, positional: readonly string[]): string[] {
   const at = cmd === 'link' ? [1, 3] : cmd === 'unlink' ? [1, 2] : [1];
   return [...new Set(at.map((i) => positional[i]).filter((id): id is string => id !== undefined))];
 }
 
-/**
- * A writer, then, with `--reindex`, a reindex of the pages it wrote. The store
- * is ATLAS_RAG_STORE, checked before the write so a call that cannot reindex
- * writes nothing; a reindex the store refuses after a write that landed says
- * so and exits 1.
- */
 async function writeThenReindex(s: Session, io: Io, cmd: string, writer: (s: Session, io: Io, opts: { today: string }) => number, day: string): Promise<number> {
   const reindexing = s.args.flag('reindex');
   const store = s.env['ATLAS_RAG_STORE'] ?? '';
@@ -654,22 +532,13 @@ async function writeThenReindex(s: Session, io: Io, cmd: string, writer: (s: Ses
   }
 }
 
-/** A read command: its handler, and for an operation the arguments the command line reads its own way. */
 interface Reader {
   readonly run: (s: Session, io: Io, call: Call) => number | Promise<number>;
-  /**
-   * The arguments the command line's superset reads its own way, given the
-   * call's flags, so the table neither checks nor requires them: `find` with
-   * a filter and no query lists, `record --all` takes no id, and `resolve`
-   * takes several refs, each a path or a site URL as well as a citation.
-   */
   readonly own?: (a: Args) => readonly string[];
 }
 
-/** The filters `find` lists by when the call has no query. */
 const FILTERS = ['kind', 'band', 'tag'] as const;
 
-/** Every read command's handler, one for each operation that reads or writes the store and each command of the superset. */
 const READ: Readonly<Record<OpName | SupersetName, Reader>> = {
   find: { run: cmdFind, own: (a) => (a.positional.slice(1).join(' ') === '' && FILTERS.some((f) => a.opt(f) !== null) ? ['q'] : []) },
   brief: { run: cmdBrief },
@@ -687,22 +556,12 @@ const READ: Readonly<Record<OpName | SupersetName, Reader>> = {
   spec: { run: cmdSpec },
 };
 
-/** A flag's value as an argument of `type`, read as the HTTP server reads a query value: an integer written as one, a list split at its commas, each item trimmed and an empty one dropped. */
 function coerced(arg: OpArg, raw: string): unknown {
   if (arg.type === 'integer' && /^-?\d+$/.test(raw)) return Number(raw);
   if (arg.type === 'array') return raw.split(',').map((v) => v.trim()).filter((v) => v !== '');
   return raw;
 }
 
-/**
- * The tool call an operation's command stands for, checked by the table: the
- * positional words as the positional argument (a list of them, or one string
- * of them joined by spaces), a boolean argument as true when its flag is
- * given, and each other argument from its flag, else from a flag that is its
- * alias, read as `coerced` reads it. Leaves out `json`, which is the global
- * flag, the arguments only the servers take, and those `own` names. A call that does not fit is a
- * malformed call, refused in `argProblem`'s words.
- */
 function checkedCall(op: Op, a: Args, own: readonly string[]): Call {
   const call: Record<string, unknown> = {};
   const words = a.positional.slice(1);
@@ -723,29 +582,18 @@ function checkedCall(op: Op, a: Args, own: readonly string[]): Call {
   return call;
 }
 
-/** What a run may be told beyond its arguments. */
 export interface RunOptions {
-  /** The day a writer dates a data file with (`updated`); today by default. */
   readonly today?: string;
-  /** The environment `find` and `reindex` read their store variables from; none by default, so `find` stays on the keyword lane. */
   readonly env?: NodeJS.ProcessEnv;
-  /** A hybrid lane a long-running caller keeps warm, which a hybrid `find` answers through instead of building one. */
   readonly lane?: HybridLane;
-  /** Who waits for the answer: `find` and `reindex` stop embedding once they gave up, and `reindex` reports to them. */
   readonly caller?: Caller;
 }
 
-/** A table's own entry for `key`: `constructor` and `toString` name no command. */
 function own<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
-/**
- * One run, up to the point it returns an exit code or throws. A KbError ends
- * the run at its message: a KbUsageError with exit 2, any other with exit 1.
- */
 async function dispatch(argv: readonly string[], io: Io, root: string | Corpus, opts: RunOptions): Promise<number> {
-  // Read once with no flags known, only to find the command, which says which flags there are.
   const first = parseArgs(argv);
   if (first.flag('level')) throw new KbUsageError('--level is gone: reading levels were retired, a page reads at one depth');
   const cmd = first.positional[0];
@@ -760,14 +608,12 @@ async function dispatch(argv: readonly string[], io: Io, root: string | Corpus, 
   if (reader === undefined && writer === undefined) {
     throw new KbUsageError(`unknown command: ${cmd}. The commands are ${CLI_COMMANDS.map((c) => c.name).join(', ')}; kb.mjs with no command prints the usage`);
   }
-  // Help is asked before the command's own flags are checked, so `--help` and `-h` never read as unknown.
   if (argv.includes('--help') || argv.includes('-h')) {
     io.out(helpText(cmd));
     return 0;
   }
   const args = parseArgs(argv, flagsOf(cmd));
   const op = opOf(cmd);
-  // An operation is never a writer, so it always has a reader.
   const call = op === undefined ? {} : checkedCall(op, args, (reader as Reader).own?.(args) ?? []);
   const session = new Session(typeof root === 'string' ? new Corpus(root) : root, args, opts.env, opts.lane ?? null, opts.caller ?? null);
   if (writer !== undefined) return writeThenReindex(session, io, cmd, writer, opts.today ?? today());
@@ -776,11 +622,6 @@ async function dispatch(argv: readonly string[], io: Io, root: string | Corpus, 
   return code;
 }
 
-/**
- * The whole program: the exit code is 0 when done, 1 when a well-made call
- * failed or a check found problems, 2 when the call was made badly. What is
- * not a KbError is a crash and is thrown.
- */
 export async function run(argv: readonly string[], io: Io, root: string | Corpus, opts: RunOptions = {}): Promise<number> {
   try {
     return await dispatch(argv, io, root, opts);
@@ -791,17 +632,12 @@ export async function run(argv: readonly string[], io: Io, root: string | Corpus
   }
 }
 
-/**
- * Stop writing quietly when the reader goes away (`kb.mjs ls | head`), as
- * console.log does for scripts/kb.mjs; any other stream error still throws.
- */
 export function quietOnClose(stream: NodeJS.WritableStream): void {
   stream.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EPIPE') throw e;
   });
 }
 
-/** Run as a program when this file is the entry point. */
 export function main(moduleUrl: string, argv: readonly string[] = process.argv): void {
   const entry = argv[1];
   if (entry === undefined || pathToFileURL(path.resolve(entry)).href !== moduleUrl) return;

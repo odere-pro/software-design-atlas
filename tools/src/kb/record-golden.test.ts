@@ -1,27 +1,3 @@
-/**
- * The record of every page of the fixture tree, byte for byte against a file
- * kept beside this one: tools/src/kb/golden/record.<id>.json. A change to what
- * a record says, to the order of its keys or to the way it is written makes
- * these fail with the line that moved, which is the point: a reader of the
- * records is held to nothing else, and the change is then reviewed in the
- * diff of the goldens.
- *
- * The tree is `writeRecordFixture`: one page of each of the seven kinds and
- * the rest the record tells apart (every node type, both kinds of group, a
- * trailing paragraph after a list, written and numbered ids, a task list, an
- * aligned table, a wide captioned diagram, code and prose sketches, a link
- * with a fragment, generated blocks that say what the edges say, a theme with a
- * tour, prerequisites). There are no goldens over real pages: a page edit would
- * change one, and a gate that every content change must also rewrite is a gate
- * nobody reads.
- *
- *   KB_GOLDEN=update   write the goldens from what the code makes now, in place
- *                      of comparing: `KB_GOLDEN=update make tools-test T=record-golden`
- *
- * A missing golden is a failure, never a file written quietly: the update is a
- * decision.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,19 +15,12 @@ import { recordOf } from './record.js';
 
 const UPDATE = (process.env['KB_GOLDEN'] ?? '') === 'update';
 
-/** The folder the goldens are kept in. */
 const GOLDEN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'golden');
 
-/** Every page of the fixture tree, in the order the listing gives them. */
 const IDS = ['breaker', 'retry', 'queue', 'storm', 'loop', 'steady', 'quick', 'boundary', 'shortener', 'queues', 'validators', 'brokers'];
 
 const goldenFile = (dir: string, id: string): string => path.join(dir, `record.${id}.json`);
 
-/**
- * Hold `text` to the golden of `id` in `dir`, line by line so that a failure
- * names the line, or write it when `update` is set. A golden that is not there
- * is a failure.
- */
 function holdToGolden(dir: string, id: string, text: string, update: boolean): void {
   const file = goldenFile(dir, id);
   if (update) {
@@ -88,7 +57,6 @@ describe('the golden records', () => {
     const empty = makeSandbox();
     try {
       expect(() => holdToGolden(empty.dir, 'breaker', serialize(recordOf(corpus, 'breaker')), false)).toThrow(/no golden for breaker: .*record\.breaker\.json is missing/);
-      // Asked to update, it writes the file, and the file then holds.
       holdToGolden(empty.dir, 'breaker', serialize(recordOf(corpus, 'breaker')), true);
       expect(() => holdToGolden(empty.dir, 'breaker', serialize(recordOf(corpus, 'breaker')), false)).not.toThrow();
     } finally {

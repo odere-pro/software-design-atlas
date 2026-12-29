@@ -1,9 +1,3 @@
-/**
- * The glossary reference page: rendered whole from the data file, stamped,
- * every Don't say line opted out of the ban it documents (spec:
- * kb.data.glossary, reference-page, glossary-C8).
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 

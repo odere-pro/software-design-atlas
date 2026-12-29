@@ -1,12 +1,3 @@
-/**
- * gen-relations, the relationships-block generator, and ./blocks.ts, which it shares with gen-tours. What is defended
- * is the marked-block contract on real pages: only the inside of a block
- * changes; an edit inside is STALE and one outside is not; a page that lost a
- * marker is a finding and the other pages are still written; nothing is drawn
- * from an edge the renderer cannot draw. The real tree comes last: its blocks
- * are what the converter wrote, so the check passes byte for byte.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,13 +20,11 @@ const [OPEN, CLOSE] = markers('relationships');
 const BLOCK = ['## How it relates', '<!--meta block=relationships-->', '', OPEN, 'a stale line', CLOSE].join('\n');
 const findings = (err: string): string[] => err.split('\n').filter((l) => l.startsWith('[relations-fresh] FAIL'));
 
-/** The learning tree, with a relationships block on every page that holds an edge. */
 function tree(edges: readonly unknown[] = EDGES): void {
   sourceTree(sb, edges);
   for (const slug of ['alpha', 'beta', 'gamma', 'delta']) sb.write(rowOf(slug).source, learningPageText(slug, 'stable', BLOCK));
 }
 
-/** The text between a page's markers. */
 const inside = (text: string): string => text.slice(text.indexOf(OPEN) + OPEN.length, text.indexOf(CLOSE));
 
 describe('the blocks', () => {

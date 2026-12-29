@@ -1,8 +1,3 @@
-/**
- * The search-synonyms reference page: rendered whole from the data file,
- * stamped, never built from a table the synonyms gate refuses.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { fileStamp } from '../lib/generated.js';

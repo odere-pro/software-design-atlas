@@ -1,15 +1,3 @@
-/**
- * The page record and the checks that hang on it, over the fixture tree
- * (`writeRecordFixture` in tools/src/lib/fixtures.ts): the header read from the
- * frontmatter and the page's place, the relations in the order the page shows
- * them, a record of some blocks, themes and tours and prerequisites, the graph
- * and its agreement with the records, and the citation check with a sandbox
- * edit for each way a citation can stop being ok. The last group holds the
- * records of the real tree to the published schema; the schema file itself and
- * the CLI's output are held by json-contract.test.ts and cli.test.ts, and the
- * bytes of the fixture's records by record-golden.test.ts.
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +27,6 @@ afterAll(() => sb.cleanup());
 
 const BREAKER = 'docs/patterns/distributed/resilience/breaker.md';
 
-/** A copy of the fixture tree with `edit` applied to it, and a corpus over the copy. */
 function edited(edit: (own: Sandbox) => void): { own: Sandbox; corpus: Corpus } {
   const own = makeSandbox();
   writeRecordFixture(own.dir);
@@ -47,12 +34,10 @@ function edited(edit: (own: Sandbox) => void): { own: Sandbox; corpus: Corpus } 
   return { own, corpus: new Corpus(own.dir) };
 }
 
-/** `edit` applied to the text of one file of a sandbox. */
 function rewrite(own: Sandbox, file: string, edit: (text: string) => string): void {
   own.write(file, edit(own.read(file)));
 }
 
-/** The object a JSON Pointer names in a record. */
 function at(root: unknown, pointer: string): Record<string, unknown> {
   return pointer
     .split('/')
@@ -60,7 +45,6 @@ function at(root: unknown, pointer: string): Record<string, unknown> {
     .reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], root) as Record<string, unknown>;
 }
 
-/** The keys of a record, in the order the schema and the bytes carry them. */
 const KEYS = [
   '$schema',
   'contract',
@@ -162,7 +146,6 @@ describe('the body', () => {
       expect(ids.length, id).toBeGreaterThan(10);
       for (const element of ids) expect(at(r, r.anchors[element] as string), `${id}#${element}`).toMatchObject({ id: element });
     }
-    // Above the first block a paragraph is a node and has no id: nothing there is numbered.
     expect(recordOf(corpus, 'boundary').intro.map((n) => [n.type, 'id' in n ? n.id : undefined])).toEqual([['paragraph', null]]);
   });
 
@@ -178,13 +161,11 @@ describe('the body', () => {
       ['again', 'retry', null],
       ['the queue', 'queue', null],
     ]);
-    // A click on a route reaches the page the route names; a click on a route with no page reaches none.
     const clicks = links.filter((l) => l.via === 'click').map((l) => [l.text, l.href, l.to]);
     expect(clicks).toEqual([
       ['B', '/patterns/distributed/resilience/retry.html', 'retry'],
       ['A', '/patterns/nowhere.html', null],
     ]);
-    // `linkTarget` is the corpus's: the record asks the question the commands ask.
     for (const l of links.filter((x) => x.via === 'text')) expect(corpus.linkTarget(BREAKER, l.href)?.slug ?? null, l.href).toBe(l.to);
   });
 
@@ -193,7 +174,6 @@ describe('the body', () => {
     try {
       expect(() => recordOf(c, 'breaker')).toThrow(KbError);
       expect(() => recordOf(c, 'breaker')).toThrow(/^breaker: the region "relationships" is never closed$/);
-      // The other pages still have theirs.
       expect(recordOf(c, 'retry').id).toBe('retry');
     } finally {
       own.cleanup();
@@ -201,7 +181,6 @@ describe('the body', () => {
   });
 
   it('lets what is not a refusal of the content through', () => {
-    // A corpus of its own, so that no body made before is reused: the body of `retry` is made now, and it has a link.
     const fresh = new Corpus(sb.dir);
     vi.spyOn(fresh, 'linkTarget').mockImplementation(() => {
       throw new TypeError('not the record’s to hide');
@@ -217,14 +196,12 @@ describe('a record of some blocks', () => {
     expect(part.scope).toEqual(['applying', 'selfcheck']);
     expect(part.blocks.map((b) => b.name)).toEqual(['applying', 'selfcheck']);
     expect(part.intro).toEqual([]);
-    // The intro's link goes, the two kept blocks' stay, in page order.
     expect(full.links.map((l) => l.block)).toEqual([null, 'applying', 'selfcheck']);
     expect(part.links).toEqual(full.links.filter((l) => l.block !== null));
     expect(Object.keys(part.anchors)[0]).toBe('applying');
     expect(part.anchors['applying']).toBe('/blocks/0');
     expect(part.anchors['selfcheck']).toBe('/blocks/1');
     expect(Object.keys(part.anchors).some((id) => id.startsWith('rationale'))).toBe(false);
-    // The pointers read from the record that keeps the blocks.
     for (const [id, pointer] of Object.entries(part.anchors)) expect(at(part, pointer), id).toMatchObject({ id });
   });
 
@@ -250,7 +227,6 @@ describe('a record of some blocks', () => {
     expect(() => recordOf(corpus, 'retry', { blocks: ['usage', 'zzz'] })).toThrow(
       'no block "zzz" on retry. has: description, explain, structure, variations, tradeoffs, usage, sketch, relationships',
     );
-    // Own blocks only: what every object inherits names none.
     expect(() => recordOf(corpus, 'retry', { blocks: ['constructor'] })).toThrow('no block "constructor" on retry');
   });
 });
@@ -298,7 +274,6 @@ describe('relations', () => {
       note: { text: 'Fails fast', md: 'Fails fast' },
       edge: { a: 'breaker', verb: 'prevents-hazard', b: 'storm' },
     });
-    // A symmetric verb reads the same from both ends, and the edge is still the one written from `a`.
     expect(recordOf(corpus, 'retry').relations[0]).toMatchObject({ verb: 'combines-with', inverse: 'combines-with', to: 'breaker', edge: { a: 'breaker', b: 'retry' } });
   });
 
@@ -313,7 +288,6 @@ describe('relations', () => {
   });
 
   it('keeps the order the page’s block shows them in, a pinned one included', () => {
-    // The default would put the verb's own heading first; the page pins the custom one before it.
     expect(recordOf(corpus, 'boundary').relations.map((r) => [r.group, r.verb])).toEqual([
       ['Off the shelf', 'implemented-by'],
       ['Enables', 'enables'],
@@ -339,7 +313,6 @@ describe('relations', () => {
       expect(written, p.slug).toEqual(rows);
       said += rows.length;
     }
-    // Breaker (2), retry, storm, boundary (2) and validators (2) have edges and say them.
     expect(said).toBe(8);
   });
 
@@ -394,12 +367,10 @@ describe('themes, the tour and prerequisites', () => {
       { id: 'breaker', title: 'Breaker', route: '/patterns/distributed/resilience/breaker.html', role: { text: 'Stop hammering it', md: 'Stop hammering it' } },
       { id: 'retry', title: 'Retry', route: '/patterns/distributed/resilience/retry.html', role: { text: 'Ride out blips', md: 'Ride out blips' } },
     ]);
-    // Only a theme has a tour.
     expect(recordOf(corpus, 'breaker').tour).toEqual([]);
   });
 
   it('leaves out a stage whose route names no page, and a role keeps its markdown', () => {
-    // The `loop` theme's second stage is /patterns/gone.html.
     expect(recordOf(corpus, 'loop').tour.map((s) => s.id)).toEqual(['queue']);
     const { own, corpus: c } = edited((o) => rewrite(o, 'docs/data/learning-paths.json', (t) => t.replace('"role": "Stop hammering it"', '"role": "Stop **hammering** it"')));
     try {
@@ -412,7 +383,6 @@ describe('themes, the tour and prerequisites', () => {
   it('reads what to read first, and what sits beside the page, from the prerequisite file', () => {
     expect(recordOf(corpus, 'validators').prerequisites).toEqual({ requires: ['boundary'], related: [] });
     expect(recordOf(corpus, 'breaker').prerequisites).toEqual({ requires: [], related: ['retry'] });
-    // A page with no record, and a record with no edge, have none.
     expect(recordOf(corpus, 'storm').prerequisites).toEqual({ requires: [], related: [] });
     expect(recordOf(corpus, 'boundary').prerequisites).toEqual({ requires: [], related: [] });
   });
@@ -460,7 +430,6 @@ describe('graphOf', () => {
       route: '/patterns/distributed/resilience/breaker.html',
       record: '/patterns/distributed/resilience/breaker.json',
     });
-    // By kind in the order the kinds are listed in, then in reading order.
     expect([...new Set(g.nodes.map((n) => n.kind))]).toEqual([...KIND_SEQ]);
   });
 
@@ -537,7 +506,6 @@ describe('graphOf', () => {
 });
 
 describe('resolveRefs', () => {
-  /** The fingerprint of the first pro of the breaker: its words, folded. */
   const pro1 = fingerprint('Fails fast.');
 
   it('finds an element by the page id, and tells where it sits: its block, its group, its place and its words', () => {
@@ -562,11 +530,9 @@ describe('resolveRefs', () => {
 
   it('has no group for an element outside one, and says so for the heading of a group and for a block', () => {
     expect(resolveRefs(corpus, ['breaker#description-p-1'])[0]).toMatchObject({ status: 'ok', block: 'description', group: null });
-    // A requirement group, and the prose that follows a polarity group's list, which belongs to the block (X-06).
     expect(resolveRefs(corpus, ['shortener#requirements-fr-1'])[0]).toMatchObject({ block: 'requirements', group: 'fr' });
     expect(resolveRefs(corpus, ['breaker#usage-p-1'])[0]).toMatchObject({ block: 'usage', group: 'when', text: 'It holds a socket too.' });
     expect(resolveRefs(corpus, ['breaker#usage-p-2'])[0]).toMatchObject({ block: 'usage', group: null, text: 'A trailing smell paragraph.' });
-    // A block is cited by its name, has no fingerprint, and sits in no block but itself.
     expect(resolveRefs(corpus, ['breaker#tradeoffs'])[0]).toMatchObject({ status: 'ok', now: { id: 'tradeoffs', fp: null }, block: 'tradeoffs', group: null, pointer: '/blocks/4' });
   });
 
@@ -629,7 +595,6 @@ describe('resolveRefs', () => {
       text: null,
     });
     expect(resolveRefs(corpus, ['breaker#tradeoffs-pro-99'])[0]).toMatchObject({ status: 'gone', now: null });
-    // A page that is gone is gone with a pin too.
     expect(resolveRefs(corpus, ['nowhere#tradeoffs-pro-1@aaaaaaaa'])[0]).toMatchObject({ status: 'gone' });
   });
 
@@ -642,25 +607,21 @@ describe('resolveRefs', () => {
     const whole = recordOf(corpus, 'breaker');
     expect(at(whole, whole.anchors['tradeoffs'] as string)).not.toHaveProperty('fp');
     const expected = { status: 'ok', fp: null, now: { id: 'tradeoffs', fp: null }, pointer: '/blocks/4', block: 'tradeoffs', group: null };
-    // A pin that matches nothing, and one that is the fingerprint of an element of the page: neither moves, splits or changes it.
     const pins = ['00000000', pro1, fingerprint('Check each value once, at the edge.')];
     for (const pin of pins) {
       const [r] = resolveRefs(corpus, [`breaker#tradeoffs@${pin}`]);
       expect(r, pin).toMatchObject({ ref: `breaker#tradeoffs@${pin}`, page: 'breaker', id: 'tradeoffs', ...expected });
     }
-    // The pin is also ignored on a page where two elements say the pinned words, which would be ambiguous for any element.
     const said = fingerprint('Check each value once, at the edge.');
     expect(resolveRefs(corpus, [`boundary#description@${said}`, `boundary#applying@${said}`, `boundary#description-p-9@${said}`]).map((r) => [r.status, r.fp])).toEqual([
       ['ok', null],
       ['ok', null],
       ['ambiguous', said],
     ]);
-    // With no pin it is the same answer.
     expect(resolveRefs(corpus, ['breaker#tradeoffs'])[0]).toMatchObject(expected);
   });
 
   it('says ambiguous when the cited words are on several elements and not on the cited id', () => {
-    // Boundary says one sentence in two places.
     const said = fingerprint('Check each value once, at the edge.');
     const twice = resolveRefs(corpus, [`boundary#description-p-9@${said}`, `boundary#overreach-p-1@${said}`, `boundary#description-p-1@${said}`]);
     expect(twice.map((r) => r.status)).toEqual(['ambiguous', 'ambiguous', 'ok']);
@@ -671,7 +632,6 @@ describe('resolveRefs', () => {
     const pros = '- Fails fast.\n- Frees threads.';
     const old = fingerprint('Frees threads.');
 
-    /** The citation of the second pro of the breaker, as it was made, answered against the page after `edit`. */
     function after(edit: (text: string) => string): Resolved {
       const { own, corpus: c } = edited((o) => rewrite(o, BREAKER, (t) => t.replace(pros, edit(pros))));
       try {
@@ -708,7 +668,6 @@ describe('resolveRefs', () => {
     it('says ok for an element in the intro, which sits in no block', () => {
       const { own, corpus: c } = edited((o) => rewrite(o, BREAKER, (t) => t.replace('# Breaker\n\nStops calling', '# Breaker\n\nStops calling {#intro-keyed}\n\nStops calling')));
       try {
-        // Two paragraphs, the first with the id; the second says it again, unkeyed.
         expect(resolveRefs(c, ['breaker#intro-keyed'])[0]).toMatchObject({ status: 'ok', block: null, group: null, pointer: '/intro/0' });
       } finally {
         own.cleanup();
@@ -765,12 +724,7 @@ describe('determinism', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The real tree
-// ---------------------------------------------------------------------------
-
 describe('the real tree', () => {
-  /** Up to three pages of each kind: its first, its middle and its last in listing order. */
   function sample(real: Corpus): string[] {
     return KIND_SEQ.flatMap((kind) => {
       const ids = real.listing.filter((p) => p.kind === kind).map((p) => p.slug);

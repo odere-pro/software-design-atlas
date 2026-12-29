@@ -1,39 +1,3 @@
-/**
- * kb.mjs v2's writers: the write half of scripts/kb.mjs's surface
- * (tools/src/kb/spec.ts), each writing the markdown source and the data files
- * instead of the HTML.
- *
- *   set           the page's frontmatter (aliases, tags, solves, asks, favourite,
- *                 description as --essence)
- *   link, unlink  docs/data/relations.json, then both pages' relationships
- *                 blocks re-rendered from it (tools/src/lib/render-relations.ts)
- *   wild, production, explain, examples, usecases
- *                 that block's markdown, replaced whole, put in or taken out
- *   new           a scaffold from the content model, and its row in
- *                 docs/data/site-structure.json (a theme's profile too)
- *
- * Every write is worked out whole before anything is written: the files it
- * changes are collected, each changed page is parsed again and refused if the
- * write would leave a problem it did not have, and only then is each file
- * replaced (a temp file and a rename, as every generator writes).
- *
- * A page carrying a generator's whole-file stamp, and a data file whose note
- * says it is generated, belong to their generator: a writer refuses both.
- *
- * Two kinds of refusal, told by their exit code. Exit 2 means the call is
- * malformed, so fix the command: it leaves out what the writer needs (an id, a
- * required flag), or a flag's value is not the form the flag takes (text that
- * is not JSON, JSON of the wrong shape, a word that is not true or false, a
- * number that is not a whole number of 1 or more, an id that is not an id).
- * That is a KbUsageError. Exit 1 means the call is well formed and the
- * knowledge base refuses it, so fix the content: a tag outside the vocabulary
- * or the wrong number of tags, an explain block that breaks KB-014, an examples
- * block that breaks KB-017 or a usecases block that breaks KB-018, an unknown
- * kind, band, group, verb or id, an edge that exists, a page related to
- * itself, a description or group heading the page rules refuse. That is a
- * KbError.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -76,16 +40,10 @@ import { descriptionLengthProblem } from './validate.js';
 
 import type { Io, Session } from './cli.js';
 
-/** What a writer needs beyond the session: the day it writes on. */
 export interface WriteOptions {
   readonly today: string;
 }
 
-// ---------------------------------------------------------------------------
-// A write, worked out whole, then committed
-// ---------------------------------------------------------------------------
-
-/** The files one command changes: repo-relative path → new bytes, in the order they were put. */
 export class Change {
   readonly root: string;
   readonly files = new Map<string, string>();
@@ -98,14 +56,6 @@ export class Change {
     this.files.set(rel, text);
   }
 
-  /**
-   * Refuse a page this change would leave with a problem it did not have,
-   * then write every file that differs from the disk, all or none: each new
-   * text goes to a temp file beside its target first, and only when every
-   * one is written are they renamed into place. A failure before the renames
-   * leaves the tree as it was; one during them puts back what was replaced.
-   * Returns how many files changed.
-   */
   commit(): number {
     const writes: { abs: string; text: string; old: string | null; tmp: string }[] = [];
     for (const [rel, text] of this.files) {
@@ -130,7 +80,6 @@ export class Change {
         fs.writeFileSync(w.tmp, w.text);
       }
     } catch (e) {
-      // No debris: a stray temp file beside a page reads as a page.
       for (const w of writes) fs.rmSync(w.tmp, { force: true });
       for (const dir of made.reverse()) fs.rmSync(dir, { recursive: true, force: true });
       throw e;
@@ -153,26 +102,21 @@ export class Change {
   }
 }
 
-/** A page's text for an edit, refused when a generator owns it. */
 function pageText(s: Session, page: Page): string {
   const text = s.corpus.text(page.slug);
   refuseStamped(page.source, text);
   return text;
 }
 
-/** The kind a page is, from the content model. */
 function kindOf(s: Session, page: Page): Kind {
-  // readPages keeps only pages whose folder names a kind of the model.
   return s.corpus.model.kinds.find((k) => k.id === page.kind) as Kind;
 }
 
-/** Every page as the block renderers name it, by slug and by route; `extra` joins them. */
 function pageRefs(s: Session, extra: readonly PageRef[] = []): { bySlug: Map<string, PageRef>; byRoute: Map<string, PageRef> } {
   const refs = [...s.corpus.pages.map((p) => ({ slug: p.slug, route: p.route, source: p.source, title: s.corpus.meta(p.slug).title })), ...extra];
   return { bySlug: new Map(refs.map((r) => [r.slug, r])), byRoute: new Map(refs.map((r) => [r.route, r])) };
 }
 
-/** The value seen most often, the first seen on a tie; null for none. */
 function mostCommon(values: readonly string[]): string | null {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -181,14 +125,6 @@ function mostCommon(values: readonly string[]): string | null {
   return best;
 }
 
-/**
- * The heading `kind` fixes for a block in the content model (KB-021); else the
- * heading most pages of `kind` give it (or, with `value`, a group of it), the
- * first seen on a tie; else the one most pages of any kind give it; else
- * `fallback`; else its name, title-cased. The fixed heading comes first
- * because one block id carries a different heading on each kind: a hazard's
- * first `wild` block must not borrow the patterns' heading.
- */
 export function commonHeading(s: Session, kind: string, block: string, value?: string, fallback?: string): string {
   const fixed = value === undefined ? s.corpus.model.kinds.find((k) => k.id === kind)?.headings?.[block] : undefined;
   if (fixed !== undefined) return fixed;
@@ -204,11 +140,6 @@ export function commonHeading(s: Session, kind: string, block: string, value?: s
   );
 }
 
-/**
- * The heading the page's kind fixes for a block, else the page's own heading
- * for it (and group), else the corpus's, else `fallback`. A fixed heading wins
- * over the page's own, so a rewrite repairs a heading KB-021 fails.
- */
 function headingFor(s: Session, page: Page, text: string, block: string, value?: string, fallback?: string): string {
   const fixed = value === undefined ? kindOf(s, page).headings?.[block] : undefined;
   if (fixed !== undefined) return fixed;
@@ -217,16 +148,6 @@ function headingFor(s: Session, page: Page, text: string, block: string, value?:
   return mine ?? commonHeading(s, page.kind, block, value, fallback);
 }
 
-// ---------------------------------------------------------------------------
-// Argument helpers, in scripts/kb.mjs's words
-// ---------------------------------------------------------------------------
-
-/**
- * A flag's JSON, checked, or null when the flag is absent. `check` holds the
- * form of what the flag takes — its types, required keys, non-blank strings and
- * the id and href grammar — so text that is not JSON and JSON that fails `check`
- * are both a malformed call. The knowledge base's own rules come after, outside.
- */
 function jsonFlag<T>(s: Session, name: string, check: (v: unknown) => string | null): T | null {
   const raw = s.args.opt(name);
   if (raw === null) return null;
@@ -252,16 +173,11 @@ const strings = (v: unknown): string | null =>
         ? 'no empty strings'
         : null;
 
-/** Reading levels are retired: an item carrying a `level` key is refused, so a dump from before the retirement cannot slip one back in. */
 const levels = (v: readonly unknown[]): string | null =>
   v.some((x) => isObj(x) && x['level'] !== undefined) ? '`level` is retired: a page reads at one depth; delete the key' : null;
 
 const text = (x: unknown): boolean => typeof x === 'string' && x.trim() !== '';
 
-/**
- * Tags a writer may put on a page: every one a term of docs/data/tags.json,
- * 2-5 of them, and the list the tags gate accepts (tools/src/kb/tags.ts).
- */
 function checkTags(s: Session, tags: readonly string[], more: string): void {
   const rules = tagRules(readJsonFile(s.corpus.root, DATA.tags)['terms']);
   const terms = [...rules.terms.keys()];
@@ -273,10 +189,6 @@ function checkTags(s: Session, tags: readonly string[], more: string): void {
   const problems = tagListProblems(tags, rules);
   if (problems.length > 0) throw new KbError(`--tags: ${problems.join('; ')}`);
 }
-
-// ---------------------------------------------------------------------------
-// set
-// ---------------------------------------------------------------------------
 
 function cmdSet(s: Session, io: Io): number {
   const page = s.corpus.need(s.args.positional[1]);
@@ -319,11 +231,6 @@ function cmdSet(s: Session, io: Io): number {
   return 0;
 }
 
-// ---------------------------------------------------------------------------
-// link, unlink
-// ---------------------------------------------------------------------------
-
-/** A page's text with its relationships block rendered from `file` (the block put in when it lacks one). */
 function withRelations(s: Session, page: Page, text: string, file: RelationsFile, refs: ReadonlyMap<string, PageRef>): string {
   const { verbs, relOrder } = s.corpus.model;
   let lines: string[];
@@ -348,14 +255,8 @@ function withRelations(s: Session, page: Page, text: string, file: RelationsFile
   return fm + putBlock(body, 'relationships', [`## ${heading}`, printFacts({ block: 'relationships' }), '', ...region], kind.blocks);
 }
 
-/**
- * What to run after an edge changes: `make gen` rebuilds what is generated
- * from relations.json (the prerequisite graph), then `make validate` checks
- * the tree.
- */
 const REBUILD = 'Now run: make gen && make validate';
 
-/** The records that join two pages, whichever way round. */
 function between(file: RelationsFile, a: string, b: string): RelationRecord[] {
   return file.relations.filter((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
 }
@@ -363,7 +264,6 @@ function between(file: RelationsFile, a: string, b: string): RelationRecord[] {
 function cmdLink(s: Session, io: Io, opts: WriteOptions): number {
   const [, fromId, verb, toId] = s.args.positional;
   const { verbs } = s.corpus.model;
-  // The same usage line answers a positional left out (misuse) and a verb the content model does not have (a refusal).
   const usage = `usage: ${usageLine('link')}\nverbs: ${Object.keys(verbs).join(', ')}`;
   if (fromId === undefined || verb === undefined || toId === undefined) throw new KbUsageError(usage);
   if (!Object.hasOwn(verbs, verb)) throw new KbError(usage);
@@ -389,12 +289,9 @@ function cmdLink(s: Session, io: Io, opts: WriteOptions): number {
   };
   const fromSide = { note, ...group('group', verb) };
   const toSide = { note: noteBack, ...group('group-back', inverse) };
-  // One spelling per edge: the pair's first verb in the content model, and a
-  // symmetric verb read from the page first in site-path order.
   const order = Object.keys(verbs);
   const forward = verbs[verb]?.symmetric === true ? from.route < to.route : order.indexOf(verb) <= order.indexOf(inverse);
   const [a, b, v, sa, sb] = forward ? [from, to, verb, fromSide, toSide] : [to, from, inverse, toSide, fromSide];
-  // A pin names a row of the implementing page's mapping or matrix table, and carries its label.
   const maps = s.args.opt('maps');
   let pin: { maps_a?: string; maps_label_a?: string } = {};
   if (maps !== null) {
@@ -444,7 +341,6 @@ function cmdUnlink(s: Session, io: Io, opts: WriteOptions): number {
   }
   const { verbs, relOrder } = s.corpus.model;
   const kept: RelationsFile = { ...data.value, relations: data.value.relations.filter((r) => !gone.includes(r)) };
-  // A pinned group order may pin only groups the page still has.
   const pins = { ...(kept.group_order ?? {}) };
   for (const p of [a, b]) {
     const pinned = pins[p.slug];
@@ -477,11 +373,6 @@ function cmdUnlink(s: Session, io: Io, opts: WriteOptions): number {
   return 0;
 }
 
-// ---------------------------------------------------------------------------
-// wild, production, explain, examples, usecases
-// ---------------------------------------------------------------------------
-
-/** The page with block `name` set to `lines`, or taken out; refused on a kind without that block. */
 function putPageBlock(s: Session, page: Page, text: string, name: string, lines: readonly string[] | null): string {
   const kind = kindOf(s, page);
   if (!kind.blocks.includes(name)) throw new KbError(`${page.slug}: a ${kind.id} page carries no ${name} block`);
@@ -539,7 +430,6 @@ function cmdProduction(s: Session, io: Io): number {
         : (v as Record<string, unknown>[]).some((x) => !text(x['label']) || !text(x['note']))
           ? 'every item needs label and note'
           : levels(v);
-  // A checklist gate is bare text or an object with its text.
   const gates = (v: unknown): string | null =>
     !Array.isArray(v)
       ? 'must be a JSON array'
@@ -574,15 +464,6 @@ function cmdProduction(s: Session, io: Io): number {
 const costsCheck = (v: unknown): string | null =>
   !Array.isArray(v) ? 'must be a JSON array' : v.some((x) => !isObj(x) || !text(x['lead']) || !text(x['note'])) ? 'every item needs a lead and a note' : null;
 
-/**
- * The explain block: `--text` and `--example`, both empty to remove the block.
- * `--costs '[{"lead":"…","note":"…"}]'` writes the costs list between them;
- * left out it keeps the page's own, and `[]` drops it. A `[label](path.md)` in
- * `--text` or in a cost's note is written as a link; every other bracket stays text.
- * With `--example-lang` the example is a fenced sketch in that language and
- * `--example-caption` names the question it answers. A shape KB-014 rejects
- * is refused before anything is written.
- */
 function cmdExplain(s: Session, io: Io): number {
   const page = s.corpus.need(s.args.positional[1]);
   const text = s.args.opt('text');
@@ -600,9 +481,7 @@ function cmdExplain(s: Session, io: Io): number {
   if (lang === null && caption !== null) throw new KbUsageError('--example-caption goes with --example-lang: a caption names a sketch');
   if (lang !== null && (caption === null || caption.trim() === '')) throw new KbUsageError('--example-lang needs --example-caption "…": a sketch example names the question it answers');
   const body = collapse(text);
-  // A sketch keeps its newlines; a prose example is one paragraph.
   const sample = lang === null ? collapse(example) : example;
-  // `--costs` absent keeps the page's own list, so rewriting the paragraph never drops it; `[]` removes it.
   const costs = given ?? explainItems(parsePage(source))?.costs ?? [];
   const lines = explainLines(headingFor(s, page, source, 'explain'), {
     text: body,
@@ -618,7 +497,6 @@ function cmdExplain(s: Session, io: Io): number {
   return 0;
 }
 
-/** The shape of a lead-and-note list: an array of objects, each with a non-blank lead and note. */
 const leadItemsCheck = (v: unknown): string | null =>
   !Array.isArray(v)
     ? 'must be a JSON array'
@@ -628,7 +506,6 @@ const leadItemsCheck = (v: unknown): string | null =>
         ? 'every item needs a lead and a note'
         : null;
 
-/** The same, where an item may carry `sketch: {lang, code}`, both non-blank. */
 const examplesCheck = (v: unknown): string | null =>
   leadItemsCheck(v) ??
   ((v as Record<string, unknown>[]).some((x) => {
@@ -638,18 +515,10 @@ const examplesCheck = (v: unknown): string | null =>
     ? 'a sketch is {"lang":"…","code":"…"}, both non-empty'
     : null);
 
-/** A writer's refusal: the block's lines read back as the gate reads them, and every problem named under its rule. */
 function refuseShape(page: Page, block: string, rule: string, problems: readonly string[]): void {
   if (problems.length > 0) throw new KbError(`${page.slug}: the ${block} block breaks ${rule}:\n  - ${problems.join('\n  - ')}`);
 }
 
-/**
- * The examples block: `--good` and `--bad`, each a JSON list of
- * `{lead, note, sketch?}`, both required and both `[]` to remove the block. A
- * `[label](path.md)` in a note is written as a link. A sketch is a bare fence
- * under its item, in a language of the content model's closed list and never
- * mermaid. A shape KB-017 rejects is refused before anything is written.
- */
 function cmdExamples(s: Session, io: Io): number {
   const page = s.corpus.need(s.args.positional[1]);
   const good = jsonFlag<ExampleInput[]>(s, 'good', examplesCheck);
@@ -683,11 +552,6 @@ function cmdExamples(s: Session, io: Io): number {
   return 0;
 }
 
-/**
- * The usecases block: `--items`, a JSON list of `{lead, note}`, `[]` to
- * remove the block. A `[label](path.md)` in a note is written as a link. A
- * shape KB-018 rejects is refused before anything is written.
- */
 function cmdUsecases(s: Session, io: Io): number {
   const page = s.corpus.need(s.args.positional[1]);
   const items = jsonFlag<LeadInput[]>(s, 'items', leadItemsCheck);
@@ -706,10 +570,6 @@ function cmdUsecases(s: Session, io: Io): number {
   return 0;
 }
 
-// ---------------------------------------------------------------------------
-// new
-// ---------------------------------------------------------------------------
-
 interface StructArea {
   readonly id: string;
   readonly label: string;
@@ -725,7 +585,6 @@ interface Structure {
   readonly areas: StructArea[];
 }
 
-/** Where a new page of `kind` goes: its leaf area and its folder under docs/. */
 export function placeNew(areas: readonly StructArea[], kind: Kind, band: string | null, group: string | null): { area: StructArea; folder: string } {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const chain = (id: string): string[] => {
@@ -745,19 +604,16 @@ export function placeNew(areas: readonly StructArea[], kind: Kind, band: string 
   const sibling = area.pages.find((p) => p.source.split('/')[1] === kind.folder);
   if (sibling !== undefined) return { area, folder: path.posix.dirname(sibling.source) };
   if (kind.id !== 'pattern') return { area, folder: `docs/${kind.folder}` };
-  // docs/patterns/<band>[/<group without its band prefix>], as the folders are laid out.
   const below = chain(id).reverse().slice(1);
   const parts = below.map((a, i) => (i > 0 && a.startsWith(`${below[i - 1] as string}-`) ? a.slice((below[i - 1] as string).length + 1) : a));
   return { area, folder: ['docs/patterns', ...parts].join('/') };
 }
 
-/** The owner most pages in `area` name, else most pages at all. */
 function ownerFor(s: Session, area: string): string {
   const owners = (pages: readonly Page[]): string[] => pages.map((p) => s.corpus.frontmatter(p.slug)['owner']).filter((o): o is string => typeof o === 'string' && o !== '');
   return mostCommon(owners(s.corpus.pages.filter((p) => p.area === area))) ?? mostCommon(owners(s.corpus.pages)) ?? 'TODO';
 }
 
-/** `profiles` with the new theme's profile after the nearest earlier theme's, else before the next one's. */
 export function withProfile(lp: LearningPaths, structureOrder: readonly string[], id: string, profile: LearningPaths['profiles'][number]): LearningPaths {
   const at = structureOrder.indexOf(id);
   const ids = lp.profiles.map((p) => p.id);
@@ -843,7 +699,6 @@ function cmdNew(s: Session, io: Io, opts: WriteOptions): number {
   return 0;
 }
 
-/** The writers, by command. */
 export const WRITE: Readonly<Record<string, (s: Session, io: Io, opts: WriteOptions) => number>> = {
   set: cmdSet,
   link: cmdLink,

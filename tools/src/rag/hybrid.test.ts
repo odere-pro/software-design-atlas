@@ -1,13 +1,3 @@
-/**
- * The hybrid lane's pure functions: `queryText`, a query as each lane reads
- * it; `vectorRanking` and `vectorPages`, a store's documents read as pages
- * under each aggregation, the second with each page's best document; `fuse`, reciprocal rank fusion over any
- * number of rankings, weighted or not; `keywordFirst`; the keyword lane's
- * margin and confidence; each strategy's settings; and `hybridRanking` under
- * every strategy. Hand-made vectors, rankings and scores, so every result is
- * one a reader can work out.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -49,8 +39,6 @@ const at = (doc: string, kind: string, vector: number[]): StoredVector => ({ id:
 const ids = (pages: readonly { id: string }[]): string[] => pages.map((p) => p.id);
 
 describe('vectorRanking', () => {
-  // For the query [1, 0]: a's one document scores 0.9 (cosine of [0.9, 0.436]);
-  // b's three score 0.8, 0.8 and 0.8; c's one scores 0.
   const stored = [
     at('a/card', 'pattern', [0.9, Math.sqrt(1 - 0.81)]),
     at('b/card', 'hazard', [0.8, 0.6]),
@@ -131,7 +119,6 @@ describe('fuse', () => {
   const p = (id: string, tag = ''): { id: string; tag: string } => ({ id, tag });
 
   it('scores a page by the sum of 1 / (k + rank) over the rankings that hold it', () => {
-    // With k = 0: x gets 1/1 + 1/3, y 1/2 + 1/1, z 1/3 + 1/2, w 1/4.
     expect(ids(fuse([[p('x'), p('y'), p('z'), p('w')], [p('y'), p('z'), p('x')]], 0))).toEqual(['y', 'x', 'z', 'w']);
   });
 
@@ -144,8 +131,6 @@ describe('fuse', () => {
 
   it('uses k = 30 when none is given', () => {
     expect(DEFAULT_K).toBe(30);
-    // x is first in one ranking and absent from the other; y is second and third.
-    // At k = 30, x scores 1/31 and y 1/32 + 1/33; at k = 0, x scores 1 and y 1/2 + 1/3.
     const one = [p('x'), p('y')];
     const two = [p('a'), p('b'), p('y')];
     expect(ids(fuse([one, two]))[0]).toBe('y');
@@ -168,7 +153,6 @@ describe('fuse', () => {
   });
 
   it('weighs each ranking by its weight, 1 where none is given', () => {
-    // With k = 0 and weights 2, 1: x gets 2/1, y 2/2 + 1/1, z 1/2. Unweighted, y wins at 1/2 + 1.
     const one = [p('x'), p('y')];
     const two = [p('y'), p('z')];
     expect(ids(fuse([one, two], 0))).toEqual(['y', 'x', 'z']);
@@ -238,11 +222,9 @@ describe('settingsOf and describe', () => {
     const lean = settingsOf('confidence-gated', { weight: 0.35, threshold: 1.2 });
     expect(gateFor(words(SHORT_MAX_TERMS), lean)).toEqual({ ...lean, ...SHORT_GATE });
     expect(gateFor(words(SHORT_MAX_TERMS + 1), lean)).toBe(lean);
-    // A stopword is no scored word, so it does not make a question long.
     expect(gateFor(`${words(SHORT_MAX_TERMS)} and the of`, lean)).toEqual({ ...lean, ...SHORT_GATE });
     const trusting = settingsOf('confidence-gated', { weight: 3, threshold: 1 });
     expect(gateFor(words(1), trusting)).toEqual(trusting);
-    // Settings built by hand may leave both knobs out; each then stands at 1.
     expect(gateFor(words(1), { strategy: 'confidence-gated' })).toEqual({ strategy: 'confidence-gated', weight: 1, threshold: 1 });
     const fixed = settingsOf('weighted');
     expect(gateFor(words(1), fixed)).toBe(fixed);
@@ -274,21 +256,17 @@ describe('settingsOf and describe', () => {
 
 describe('hybridRanking', () => {
   const p = (id: string): { id: string } => ({ id });
-  // The keyword lane puts a first by a margin of 1.01 over b; the vector lane puts c first and a third.
   const keyword = [p('a'), p('b'), p('d')];
   const scores = [101, 100, 50];
   const vector = [p('c'), p('b'), p('a')];
   const description = 'callers wait on a dependency that never answers';
   const run = (q: string, s: Parameters<typeof settingsOf>[0], given: Parameters<typeof settingsOf>[1] = {}): { ids: string[]; kept: boolean } => {
-    // The lift is off here, so each strategy's own order shows; its own tests are under agreementLift.
     const h = hybridRanking(q, keyword, scores, vector, { ...settingsOf(s, given), lift: false });
     return { ids: ids(h.pages), kept: h.kept };
   };
 
   it('fuses both lanes at weight 1 under rrf, and the keyword lane at its weight under weighted', () => {
-    // k = 0: a 1 + 1/3, b 1/2 + 1/2, c 1, d 1/3.
     expect(run(description, 'rrf', { k: 0 })).toEqual({ ids: ['a', 'b', 'c', 'd'], kept: false });
-    // k = 0, keyword weight 0: only the vector order counts, d last at 0.
     expect(run(description, 'weighted', { k: 0, weight: 0 })).toEqual({ ids: ['c', 'b', 'a', 'd'], kept: false });
   });
 
@@ -299,10 +277,8 @@ describe('hybridRanking', () => {
   it('keeps the keyword ranking under confidence-gated when the lane is confident, and fuses it when not', () => {
     expect(run(description, 'confidence-gated', { threshold: 1.005 })).toEqual({ ids: ['a', 'b', 'd'], kept: true });
     expect(run('dependency', 'confidence-gated', { threshold: 2 })).toEqual({ ids: ['a', 'b', 'd'], kept: true });
-    // Thirteen words once the stopwords are gone, so the settings' own weight and threshold gate it.
     const long = 'every caller waits on a slow dependency that never answers until each thread in the shared pool is gone';
     expect(run(long, 'confidence-gated', { threshold: 1.02, k: 0, weight: 0 })).toEqual({ ids: ['c', 'b', 'a', 'd'], kept: false });
-    // A margin of 1.01 is under SHORT_GATE's threshold too, so a short question also fuses, the keyword lane at its weight: b 0.85/2 + 1/2, c 1, a 0.85 + 1/3.
     expect(run(description, 'confidence-gated', { threshold: 1.2, k: 0, weight: 0 })).toEqual({ ids: ['a', 'c', 'b', 'd'], kept: false });
   });
 
@@ -319,7 +295,6 @@ describe('hybridRanking', () => {
     expect({ ids: ids(sure.pages), kept: sure.kept, fused: sure.fused, slotted: sure.slotted }).toEqual({ ids: ['lock', 'tickets', 'queue'], kept: false, fused: false, slotted: 'tickets' });
     const off = hybridRanking(description, kw, [200, 100], vec, settingsOf('confidence-gated', { slot: 0 }));
     expect({ ids: ids(off.pages), kept: off.kept, fused: off.fused, slotted: off.slotted }).toEqual({ ids: ['lock', 'queue'], kept: true, fused: false, slotted: null });
-    // Unsure, the gate fuses first and the slot then places the case study in the fused order.
     const unsure = hybridRanking(description, kw, [101, 100], vec, settingsOf());
     expect({ fused: unsure.fused, slotted: unsure.slotted, second: unsure.pages[1]?.id }).toEqual({ fused: true, slotted: 'tickets', second: 'tickets' });
     const rrf = hybridRanking(description, kw, [200, 100], vec, settingsOf('rrf'));
@@ -356,15 +331,11 @@ describe('caseStudySlot', () => {
   it('places the case study the keyword lane ranks within SLOT_KEYWORD_DEPTH over the vector lane\'s first, among its AGREE_DEPTH best', () => {
     expect(SLOT_KEYWORD_DEPTH).toBe(10);
     const neighbours = [page('auction', 'design'), page('tickets', 'design'), page('retry', 'pattern'), page('lock', 'pattern')];
-    // The keyword lane ranks tickets third, auction not at all: tickets takes the slot.
     expect(slotCandidate(description, keyword, neighbours)?.id).toBe('tickets');
     expect(ids(caseStudySlot(description, keyword, neighbours, keyword, 2) ?? [])).toEqual(['lock', 'tickets', 'queue']);
-    // Neither case study is ranked high by the keyword lane: the vector lane's first stands.
     expect(slotCandidate(description, [page('lock', 'pattern'), page('queue', 'pattern')], neighbours)?.id).toBe('auction');
-    // A case study the keyword lane ranks high but the vector lane ranks below AGREE_DEPTH case studies is not a candidate.
     const deep = [page('auction', 'design'), page('shop', 'design'), page('bank', 'design'), page('tickets', 'design')];
     expect(slotCandidate(description, keyword, deep)?.id).toBe('auction');
-    // The keyword lane's depth is SLOT_KEYWORD_DEPTH: tickets at rank 11 does not count.
     const long = [...Array.from({ length: 10 }, (_, i) => page(`p${String(i)}`, 'pattern')), page('tickets', 'design')];
     expect(slotCandidate(description, long, neighbours)?.id).toBe('auction');
     expect(hybridRanking(description, keyword, [200, 100, 50], neighbours, settingsOf()).slotted).toBe('tickets');
@@ -373,20 +344,16 @@ describe('caseStudySlot', () => {
   it('places nothing when the vector lane also ranks the scorer\'s first page within AGREE_DEPTH', () => {
     expect(AGREE_DEPTH).toBe(3);
     const agreeing = [page('tickets', 'design'), page('auction', 'design'), page('lock', 'pattern')];
-    // The keyword lane's first case study is another one, so the lanes agree on lock and on nothing else.
     const other = [page('lock', 'pattern'), page('queue', 'pattern'), page('bank', 'design'), page('tickets', 'design')];
     expect(caseStudySlot(description, other, agreeing, other, 2)).toBeNull();
-    // On a fused ranking the gate trusts no first page, so agreement guards nothing and the slot opens.
     expect(slotCandidate(description, other, agreeing, true)?.id).toBe('tickets');
     expect(caseStudySlot(description, other, agreeing, other, 2, true)?.[1]?.id).toBe('tickets');
   });
 
   it('opens the slot on a trusted first page when both lanes put the same case study first among case studies', () => {
     const agreeing = [page('tickets', 'design'), page('lock', 'pattern'), page('auction', 'design')];
-    // The damp left tickets far down the keyword ranking, yet above every other case study.
     const damped = [page('lock', 'pattern'), ...Array.from({ length: 200 }, (_, i) => page(`p${String(i)}`, 'pattern')), page('tickets', 'design'), page('auction', 'design')];
     expect(slotCandidate(description, damped, agreeing)?.id).toBe('tickets');
-    // It also wins over a nearer neighbour that the keyword lane ranks within SLOT_KEYWORD_DEPTH.
     expect(slotCandidate(description, [page('lock', 'pattern'), page('tickets', 'design'), page('auction', 'design')], agreeing)?.id).toBe('tickets');
   });
 
@@ -397,21 +364,16 @@ describe('caseStudySlot', () => {
     const scores = (tickets: number, auction: number): number[] => [...filler.map(() => 100), tickets, auction];
     const pick = (ranking: typeof kw, s: number[]): string | undefined => slotCandidate(description, ranking, neighbours, false, { scores: s, threshold: 1.025 })?.id;
     expect(pick(kw, scores(20, 10))).toBe('tickets');
-    // Under the threshold the two are all but tied, and the vector lane's order stands; so it does with no scores to read.
     expect(pick(kw, scores(10.2, 10))).toBe('auction');
     expect(slotCandidate(description, kw, neighbours)?.id).toBe('auction');
-    // Three case studies above tickets put it outside the keyword lane's AGREE_DEPTH best, whatever its score.
     const crowded = [...filler, page('bank', 'design'), page('shop', 'design'), page('taxi', 'design'), page('tickets', 'design'), page('auction', 'design')];
     expect(pick(crowded, [...filler.map(() => 100), 40, 40, 40, 20, 10])).toBe('auction');
-    // A first case study the keyword lane never matched scores 0, so a matched second one is sure.
     expect(pick([...filler, page('tickets', 'design')], [...filler.map(() => 100), 20])).toBe('tickets');
-    // hybridRanking passes the lane's scores and its own threshold.
     expect(hybridRanking(description, kw, [200, ...scores(20, 10).slice(1)], neighbours, settingsOf()).slotted).toBe('tickets');
     expect(hybridRanking(description, kw, [200, ...scores(20, 10).slice(1)], neighbours, settingsOf('confidence-gated', { threshold: 2.5 })).slotted).toBe('auction');
   });
 
   it('opens the slot on the fused branch whatever the agreement, unless slotWhenFused is false', () => {
-    // Keyword margin 100/99: unsure, so the gate fuses; the vector lane agrees on lock yet names a case study first.
     const kw = [page('lock', 'pattern'), page('queue', 'pattern')];
     const agreeing = [page('tickets', 'design'), page('lock', 'pattern'), page('queue', 'pattern')];
     const open = hybridRanking(description, kw, [100, 99], agreeing, { ...settingsOf(), lift: false });
@@ -424,7 +386,6 @@ describe('caseStudySlot', () => {
 describe('agreementLift', () => {
   const p = (id: string): { id: string } => ({ id });
   const description = 'callers wait on a dependency that never answers';
-  // The keyword lane ranks e fifth; the vector lane ranks it first, and x, which the keyword lane lacks, second.
   const keyword = ['a', 'b', 'c', 'd', 'e'].map(p);
   const vector = ['e', 'x', 'c', 'a'].map(p);
 
@@ -436,7 +397,6 @@ describe('agreementLift', () => {
   });
 
   it('leaves a page one lane alone ranks high, and one already at LIFT_RANK or above', () => {
-    // x is high in the vector lane only; a is first already; d is high in the keyword lane only.
     const lifted = agreementLift(description, keyword, ['a', 'x', 'b'].map(p), keyword);
     expect({ ids: ids(lifted.pages), lifted: lifted.lifted }).toEqual({ ids: ['a', 'b', 'c', 'd', 'e'], lifted: [] });
   });
@@ -461,7 +421,6 @@ describe('agreementLift', () => {
     const off = hybridRanking(description, keyword, [200, 100, 90, 80, 70], vector, { ...settingsOf(), lift: false });
     expect({ ids: ids(off.pages), kept: off.kept, lifted: off.lifted }).toEqual({ ids: ['a', 'b', 'c', 'd', 'e'], kept: true, lifted: [] });
     expect(hybridRanking(description, keyword, [200, 100, 90, 80, 70], vector, settingsOf('rrf')).lifted).toEqual([]);
-    // The slot places the case study at rank 2 first; the lift then sets the agreed page above it.
     const kw = [{ id: 'lock', kind: 'pattern' }, { id: 'queue', kind: 'pattern' }, { id: 'lease', kind: 'pattern' }];
     const vec = [{ id: 'tickets', kind: 'design' }, { id: 'lease', kind: 'pattern' }];
     const both = hybridRanking(description, kw, [200, 100, 90], vec, settingsOf());

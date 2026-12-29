@@ -1,21 +1,3 @@
-/**
- * The recall eval over a fixture store: the record fixture's corpus synced
- * into a file store with the `hash` embedder, measured against a small oracle
- * the test writes. It proves the mechanics, not the recall: the pages a
- * ranking yields, the questions embedded as queries, the cases that hold and
- * miss on each of the three lanes, `via: cli` and `via: hybrid` counted apart,
- * each set counted on the lane's line, `--lane`, `--strategy` with its knobs,
- * `--aggregate` and `--top`, exit 0 whatever the count. A store of hand-made
- * vectors, with the query embedding stubbed, makes the lanes disagree on
- * purpose. Then the floors: met, missed (exit 1), judged only on the lanes
- * that run, `--floor` over `--floors`, and a floors file not its shape (exit
- * 1), and a hybrid key per embedder, `hybrid@<embedder>`, judging only
- * the runs of that embedder. Then the refusals: an oracle missing or malformed (exit 1), and a store
- * that is empty or of another embedder, a floor naming no lane or set, or an
- * argument that is wrong (exit 2). Last, rankCase alone: the lanes it runs
- * and the times it reports.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -37,7 +19,6 @@ import { sync, type TreeDoc } from './sync.js';
 
 const STORE = 'tmp/rag.json';
 const ARGS = ['--store', `file:${STORE}`];
-/** The hybrid lane's name in a summary line, at the default strategy's settings. */
 const HYBRID = 'hybrid (confidence-gated, k=10, weight=0.95, threshold=1.1, slot=2)';
 const named = (lane: string): string => (lane === 'hybrid' ? HYBRID : lane);
 
@@ -49,7 +30,6 @@ const CASES = [
   { q: 'Storm', within: { storm: 1 }, via: 'cli', set: 'core' },
   { q: 'Validators', covers: { ids: ['validators', 'queues'], n: 2, min: 2 }, via: 'cli', set: 'core' },
 ];
-/** The by-set line every lane prints for CASES: the "Validators" miss is core's, the "Quick" miss blind-1's. */
 const BY_SET = 'core 3/4, blind-1 1/2';
 const FLOORS = 'docs/data/rag-floors.json';
 const floors = (data: unknown): string => `${JSON.stringify(data)}\n`;
@@ -99,7 +79,6 @@ describe('rag-eval', () => {
       expect(asked).toEqual([]);
       const r = await sb.run(spec, [...ARGS, '--rerank', 'ollama:r']);
       expectPass(r);
-      // A model that keeps the first page first changes the lane's name and nothing it holds.
       expect(r.out).toBe(plain.out.replace(HYBRID, `${HYBRID.slice(0, -1)}, reranked by ollama:r)`));
       expect(new Set(asked)).toEqual(new Set(['http://localhost:11434/api/chat']));
     } finally {
@@ -128,8 +107,6 @@ describe('rag-eval', () => {
   });
 
   describe('on a store whose vectors disagree with the keyword lane', () => {
-    // Every query embeds as [1, 0]: the storm page is nearest, the breaker page next, the rest last.
-    // "Breaker" puts breaker first and storm ninth on the keyword lane; fused, storm rises to fourth.
     const CTL = ['--store', 'file:tmp/ctl.json'];
     const PARAPHRASES = [
       { q: 'Breaker', top: ['breaker'], set: 'core' },
@@ -176,7 +153,6 @@ describe('rag-eval', () => {
     });
 
     it('places the case study the scorer damped at --slot, and nowhere with --slot 0', async () => {
-      // The keyword lane puts breaker first for its own symptom; the vectors put the shortener case study first and breaker last.
       const slotStore = fileStore(path.join(sb.dir, 'tmp/slot.json'));
       await slotStore.reset('hash');
       const near: Record<string, number[]> = { shortener: [1, 0], breaker: [-1, 0] };

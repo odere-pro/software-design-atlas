@@ -1,13 +1,3 @@
-/**
- * The store lock (tools/src/rag/lock.ts) in a sandbox: a free lock is taken
- * and let go; a lock a live process holds is a refusal naming it, EPERM
- * counting as live; a lock whose pid is dead, or older than LOCK_STALE_MS, is
- * taken over by rename; a pid not yet written or unreadable holds the lock
- * until it ages; a lock that vanishes while it is read is tried again, and
- * one that keeps vanishing is refused; letting go removes only a lock that
- * still holds this pid; and an error other than the lock's own goes through.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,10 +18,8 @@ afterEach(() => {
   sb.cleanup();
 });
 
-/** Take the sandbox's lock, named as LOCK, `now` the clock. */
 const take = (now?: () => number): (() => void) => takeLock(path.join(sb.dir, LOCK), LOCK, now);
 
-/** The refusal taking the lock answers, as its message. */
 const refusal = (): string => {
   let caught: unknown = null;
   try {
@@ -43,10 +31,8 @@ const refusal = (): string => {
   return (caught as Error).message;
 };
 
-/** An error carrying a Node error code. */
 const coded = (code: string): NodeJS.ErrnoException => Object.assign(new Error(code), { code });
 
-/** No temporary file of a takeover is left beside the lock. */
 const noTemp = (): void => {
   expect(fs.readdirSync(path.join(sb.dir, 'tmp'))).toEqual(['rag.json.lock']);
 };
@@ -57,7 +43,6 @@ describe('takeLock', () => {
     expect(sb.read(LOCK)).toBe(MINE);
     release();
     expect(sb.exists(LOCK)).toBe(false);
-    // Letting go of a lock already gone is no error.
     release();
   });
 

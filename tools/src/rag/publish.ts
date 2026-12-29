@@ -1,23 +1,3 @@
-/**
- * The store publisher: puts a synced SQLite store and its checksum where the
- * nightly run uploads them, under the one name `make rag-fetch` looks for.
- * Unregistered: a tool make runs (`make rag-publish`), not a check gate,
- * though it keeps the gate contract (tools/src/lib/gate.ts).
- *
- *     node_modules/.bin/tsx tools/src/rag/publish.ts --store sqlite:tmp/rag.sqlite --out tmp/publish [--embed ollama:nomic-embed-text] [--rag site/dist/rag]
- *
- * The asset name comes from `assetName` in fetch.ts, the same function the
- * fetch calls, so the publisher and the consumer cannot disagree about it.
- * The store must record the embedder `--embed` names (default DEFAULT_EMBED)
- * and the fingerprint of `<rag dir>/rag.json`; a store that records another,
- * or a header with no fingerprint, is a finding (exit 1) and nothing is
- * written. Otherwise `<out>/<asset>` is a copy of the store and
- * `<out>/<asset>.sha256` holds its checksum in the `sha256sum` format
- * (`<hex>  <asset>`), and both paths are printed. Only a `sqlite:` store is
- * accepted. A missing flag, a `file:` store or an unknown embedder is misuse
- * (exit 2). It uploads nothing: the workflow does that with `gh`.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,17 +8,14 @@ import { HEADER_FILE, RAG_DIR } from './rag.js';
 import { checkRecorded, DEFAULT_EMBED, embedArgOf, FINGERPRINT_CHARS, headerFingerprint, messageOf, sha256Hex, storeArgOf } from './setup.js';
 import { openStore, storeFileOf } from './store.js';
 
-/** The fingerprint `<rag dir>/rag.json` names, or null when the file is absent, not JSON or names none. */
 function wantedOf(ragDir: string): string | null {
   try {
     return headerFingerprint(ragDir).fingerprint;
   } catch {
-    // headerFingerprint throws a UsageError alone; here a bad header is a finding, not misuse.
     return null;
   }
 }
 
-/** The finding when the store at `file` does not record `embedder` and `wanted`, or is no store; null when it does. */
 async function mismatchOf(storeArg: string, root: string, file: string, embedder: string, wanted: string): Promise<string | null> {
   const store = openStore(storeArg, root);
   try {
@@ -53,7 +30,6 @@ async function mismatchOf(storeArg: string, root: string, file: string, embedder
   }
 }
 
-/** The rag-publish program, run through the gate contract. */
 export const spec: GateSpec = {
   name: 'rag-publish',
   usage: 'usage: rag-publish --store sqlite:<path> --out <dir> [--embed ollama:<model>|openai-compatible:<model>] [--rag site/dist/rag]',

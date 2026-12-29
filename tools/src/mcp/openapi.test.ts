@@ -1,12 +1,3 @@
-/**
- * The OpenAPI document (tools/src/mcp/openapi.ts) against the OpenAPI 3.1
- * schema vendored at tools/src/contract/vendor/openapi-3.1.json, never
- * fetched here, and against the operation table and the HTTP server it
- * describes: every operation once, every parameter an argument of the table
- * with the schema the MCP tool publishes, every status http.ts writes
- * documented. And the Swagger UI page: the pinned CDN files and the policy.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,12 +15,6 @@ import { TOOLS } from './server.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * The vendored OpenAPI 3.1 schema, its `$dynamicRef: "#meta"` written as the
- * `$ref` to `#/$defs/schema` it stands for under the default dialect: ajv
- * resolves the dynamic reference against the wrong schema (json-schema.ts
- * `foreignCheck`).
- */
 function oasSchema(): JsonSchema {
   const text = fs.readFileSync(path.join(HERE, '../contract/vendor/openapi-3.1.json'), 'utf8');
   return JSON.parse(text.replaceAll('"$dynamicRef": "#meta"', '"$ref": "#/$defs/schema"')) as JsonSchema;
@@ -37,7 +22,6 @@ function oasSchema(): JsonSchema {
 
 const check = foreignCheck(oasSchema());
 
-/** A document's findings against the OpenAPI 3.1 schema, one line each. */
 const findings = (doc: unknown): string[] => check(doc).map(formatFinding);
 
 type Doc = {
@@ -114,7 +98,6 @@ describe('the document', () => {
     const written = new Set([...source.matchAll(/(?:fail\(\[|send\()(\d{3})\b/g)].map((m) => Number(m[1])));
     written.delete(204);
     expect([...written].sort((a, b) => a - b)).toEqual(expect.arrayContaining([200, 202, 400, 401, 403, 404, 405, 409, 413, 414, 415, 429, 500, 503]));
-    // A refused call is answered 422 through `result`, not by a literal status.
     expect(source).toContain('send(r.isError === true ? 422 : 200, r)');
     written.add(422);
     const documented = new Set(Object.values(doc.paths).flatMap((item) => Object.values(item).flatMap((o) => Object.keys(o.responses).map(Number))));

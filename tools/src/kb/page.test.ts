@@ -1,9 +1,3 @@
-/**
- * One page's structure: frontmatter left to its door, blocks by their facts,
- * marked regions, links, clicks, and the writer-owned blocks dumped
- * in the writers' shape.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import type { Paragraph, PhrasingContent } from '../lib/kb-attrs.js';

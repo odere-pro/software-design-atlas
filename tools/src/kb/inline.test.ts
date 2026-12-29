@@ -1,17 +1,9 @@
-/**
- * The writers' inline markdown: the converter's escaping and whitespace
- * rules, and the two input shapes scripts/kb.mjs took. That the bytes are the
- * converter's is proved on the real tree by write.test.ts, which rewrites
- * every wild and production block from its own dump and gets the page back.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parseKb, plainText } from '../lib/kb-attrs.js';
 
 import { codeSpan, collapse, inlineMd, linkedTokens, plainTokens, richTokens, type Tok } from './inline.js';
 
-/** What a CommonMark + GFM reader gets back from a line: its plain text. */
 const reads = (md: string): string => plainText(parseKb(md).tree);
 
 describe('plainTokens and richTokens', () => {

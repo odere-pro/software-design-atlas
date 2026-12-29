@@ -1,10 +1,3 @@
-/**
- * The ranking behind `find` and `brief`: the shared scorer's stemming, query
- * terms and weights pinned, the limit rule, the prose index built from
- * markdown and the synonym loader. How well it ranks the real corpus is
- * relevance.test.ts's.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { writeKbFixture } from '../lib/fixtures.js';

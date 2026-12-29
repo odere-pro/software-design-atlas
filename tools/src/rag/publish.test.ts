@@ -1,12 +1,3 @@
-/**
- * The store publisher in a sandbox: a store synced with the `hash` embedder
- * is copied to the asset name `assetName` gives, beside a checksum in
- * sha256sum format that the copy hashes to (exit 0). A store recording
- * another embedder or fingerprint, a store that is not one, a missing store
- * and a header with no fingerprint are findings that write nothing (exit 1);
- * a missing flag, a `file:` store and an unknown embedder are misuse (exit 2).
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 
@@ -30,7 +21,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A store at tmp/rag.sqlite that records `embedder` (none when null) and `fingerprint`. */
 async function makeStore(embedder: string | null, fingerprint: string | null): Promise<void> {
   const file = sb.write('tmp/rag.sqlite', '');
   fs.rmSync(file);

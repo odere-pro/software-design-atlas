@@ -1,21 +1,3 @@
-/**
- * The hybrid lane (tools/src/rag/lane.ts) over the kb record fixture
- * (`writeRecordFixture` in tools/src/lib/fixtures.ts) and `file:` stores
- * synced with the hash embedder: the ranking over a fresh store, a stale
- * store and what it lacks, a store read again after a sync, each reason it
- * falls back (no store, a store it cannot read, an embedder that is not the
- * store's, a store that records another build of its model, a store whose
- * vectors are another width than the query's, an embedder that fails or
- * times out), the reindex of a few stale pages before a find
- * under ATLAS_RAG_REINDEX=auto, by reindex.ts or an injected stub, a
- * repeated question embedded once, and by no embedder in a later run, the
- * question embedded before the vectors are read, an embedder's failure read
- * from its kind and status, the default lane, the corpus's cut kept per
- * corpus, and the citation a stored document gives.
- * The envelope each surface builds from a ranking is server.test.ts's and
- * cli.test.ts's.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -39,22 +21,18 @@ let root: string;
 let fingerprint: string;
 const STORE = 'tmp/rag.json';
 
-/** The fixture's retrieval rows with their bodies, as a sync takes them. */
 const treeDocs = (): { row: RagRow; body: string }[] => {
   const set = ragOf(new Corpus(root));
   return set.rows.map((row, i) => ({ row, body: set.docs[i]?.body as string }));
 };
 
-/** A lane whose log lines are kept. */
 const logged = (env: Record<string, string>): { lane: HybridLane; lines: string[] } => {
   const lines: string[] = [];
   return { lane: new HybridLane(root, env, (l) => lines.push(l)), lines };
 };
 
-/** A session over the fixture, with the filters `argv` names. */
 const session = (...argv: string[]): Session => new Session(new Corpus(root), parseArgs(argv));
 
-/** A ranking that answered on the hybrid lane, or a failed expectation. */
 const hybrid = (r: Ranked): Extract<Ranked, { lane: 'hybrid' }> => {
   expect(r.lane, r.fallback ?? '').toBe('hybrid');
   return r as Extract<Ranked, { lane: 'hybrid' }>;
@@ -78,7 +56,6 @@ describe('passageOf', () => {
     expect(long).toMatch(/^(words )+words…$/);
     expect(long.length).toBeLessThanOrEqual(PASSAGE_MAX + 1);
     expect(long.length).toBeGreaterThan(PASSAGE_MAX - 10);
-    // A document that ends on the limit is whole.
     expect(of(`# T\n\n${'x'.repeat(PASSAGE_MAX)}`)).toBe('x'.repeat(PASSAGE_MAX));
   });
 });
@@ -104,7 +81,6 @@ describe('rank', () => {
     const all = hybrid(await lane.rank('zzyzx qwvx plugh', session(), 4));
     expect(all.pages).toHaveLength(4);
     expect(all.pages.every((p) => p.why === null && p.doc !== null)).toBe(true);
-    // Each document is quoted as the live corpus words it.
     const live = ragOf(new Corpus(root)).docs;
     for (const p of all.pages) expect(p.passage).toBe(passageOf(live.find((d) => d.meta.doc === p.doc?.id) as RagDoc));
     expect(all.settings).toMatch(/; fused with the vector ranking$/);
@@ -128,7 +104,6 @@ describe('rank', () => {
     const gone = r.pages.find((p) => p.doc?.id === `${first.row.page}/gone`);
     expect(gone?.doc).toEqual({ id: `${first.row.page}/gone`, path: first.row.path, cite: null });
     expect(gone?.passage).toBeNull();
-    // A page the store holds no document of is a keyword hit alone: no document to cite.
     const before = (await store.vectors()).length;
     const breaker = (await store.vectors()).filter((v) => v.row.page === 'breaker').map((v) => v.id);
     expect(breaker.length).toBeGreaterThan(0);
@@ -302,10 +277,8 @@ describe('rank', () => {
     try {
       fs.writeFileSync(page, before.replace('A dependency stops answering and your threads wait.', 'A dependency stops answering and every thread waits.'));
       const env = { ATLAS_RAG_STORE: `file:${AUTO}`, ATLAS_RAG_REINDEX: 'auto' };
-      // Over its cap, the lane answers the stale store as it is.
       const capped = new HybridLane(root, env, () => undefined, 0);
       expect(hybrid(await capped.rank('threads hang dependency', session(), 3)).store.fresh).toBe(false);
-      // The lock names this process, which is alive, so the reindex cannot take it over.
       sb.write(`${AUTO}.lock`, `${String(process.pid)}\n`);
       const held = logged(env);
       expect(hybrid(await held.lane.rank('threads hang dependency', session(), 3)).store.fresh).toBe(false);
@@ -358,7 +331,6 @@ describe('rank', () => {
       const first = hybrid(await lane.rank('retry', s, 3));
       expect(await asked('retry')).toEqual([]);
       expect(hybrid(await lane.rank('retry', s, 3))).toEqual(first);
-      // Cap 2: asking "retry" again keeps it, so "queue" is the one "storm" drops.
       expect(await asked('queue', 'retry', 'storm', 'retry', 'queue')).toEqual(['queue', 'storm', 'queue']);
       const file = path.join(root, KEPT);
       const t = fs.statSync(file).mtime;

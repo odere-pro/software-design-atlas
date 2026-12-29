@@ -1,11 +1,3 @@
-/**
- * The operation table (tools/src/kb/ops.ts): every operation's arguments as
- * the schema it publishes, the kb.mjs call an argument set stands for, every
- * refusal `argProblem` names, and each handler against a context that records
- * the kb.mjs calls it makes: JSON always, JSON on `json`, and the text a tool
- * shapes for a context window.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -43,7 +35,6 @@ import {
   type ToolResult,
 } from './ops.js';
 
-/** A context that answers each kb.mjs call from `answer` and keeps the calls and the log lines. */
 function context(answer: (argv: readonly string[]) => ToolResult): OpContext & { calls: KbCall[]; lines: string[] } {
   const calls: KbCall[] = [];
   const lines: string[] = [];
@@ -67,7 +58,6 @@ describe('the table', () => {
     expect(OPS.map((o) => o.name)).toEqual(['find', 'brief', 'get', 'record', 'related', 'resolve', 'doc', 'ls', 'reindex']);
     expect(OPS.filter((o) => o.writes).map((o) => o.name)).toEqual(['reindex']);
     expect(CLI_SUPERSET).toEqual(['backlinks', 'refs', 'validate', 'graph', 'spec']);
-    // Each operation's call answers under the name the table gives it.
     for (const o of OPS) expect(opOf(o.name), o.name).toBe(o);
     expect(opOf('nope')).toBeUndefined();
     for (const o of OPS) for (const r of o.required) expect(Object.keys(o.args), `${o.name}.${r}`).toContain(r);
@@ -107,7 +97,6 @@ describe('kbCallOf', () => {
     });
     expect(kbCallOf(op('reindex'), { ids: ['a', 'b'], dry: true }, true)).toEqual({ argv: ['reindex', 'a', 'b', '--dry', '--json'], values: ['a', 'b'] });
     expect(kbCallOf(op('reindex'), { dry: false }, false)).toEqual({ argv: ['reindex'], values: [] });
-    // `json` is the call's mode, never a flag of its own.
     expect(kbCallOf(op('ls'), { kind: 'hazard', json: true }, false)).toEqual({ argv: ['ls', '--kind', 'hazard'], values: ['hazard'] });
   });
 });
@@ -133,7 +122,6 @@ describe('argProblem', () => {
     expect(argProblem(custom, { s: 'y' })).toBe('"s" is of the form /^x+$/');
     expect(argProblem(custom, { s: 'xx', l: ['ab', 'abc'] })).toBe('"l" holds strings, not "abc"');
     expect(argProblem(custom, { l: [''] })).toBeNull();
-    // A pattern is compiled once and serves every later call the same.
     expect(argProblem(custom, { s: 'xxx' })).toBeNull();
     expect(argProblem(custom, { s: 'xy' })).toBe('"s" is of the form /^x+$/');
   });
@@ -167,7 +155,6 @@ describe('the handlers', () => {
 
   describe('get', () => {
     const head: Omit<PageJson, 'blocks'> = { id: 'p', name: 'P', kind: 'pattern', band: 'b', group: 'b', essence: 'e', path: 'p.html', source: 'docs/p.md' };
-    /** A context whose kb.mjs answers the page with `blocks`, or those of them a call names. */
     const over = (blocks: Readonly<Record<string, string>>): ReturnType<typeof context> =>
       context((argv) => {
         const at = argv.indexOf('--block');
@@ -203,7 +190,6 @@ describe('the handlers', () => {
         expect.stringMatching(/^The page is 8,\d{3} characters, so this is its outline\. Ask for the blocks you need by name, as block "usage,tradeoffs", or for the whole with full\. Each block and its size in characters:$/),
         '  usage      8,000', '  tradeoffs  1',
       ]);
-      // The page is read once, as JSON, for its text and its sizes alike, and `full` never reaches kb.mjs.
       const whole = textOf(await op('get').call(ctx, { id: 'p', full: true }));
       expect(whole).toContain('u'.repeat(GET_CEILING));
       expect(ctx.calls.map((c) => c.argv)).toEqual([['get', 'p', '--json'], ['get', 'p', '--json']]);
@@ -260,7 +246,6 @@ describe('the handlers', () => {
     ]);
     expect(textOf(await op('ls').call(ctx, { kind: 'pattern' }))).not.toContain('kind:');
     expect(textOf(await op('ls').call(ctx, { full: true }))).toContain('x'.repeat(LS_CEILING));
-    // The JSON rows run far longer than the text, and have a ceiling of their own.
     expect(textOf(await op('ls').call(ctx, { json: true }))).toBe(JSON.stringify(rows));
     const many = JSON.stringify([{ ...rows[0], essence: 'x'.repeat(LS_JSON_CEILING) }, ...rows.slice(1)]);
     expect(JSON.parse(textOf(await op('ls').call(context(() => ok(many)), { json: true, tag: 'latency' })))).toEqual({
@@ -277,7 +262,6 @@ describe('the handlers', () => {
 
   it('runs the plain operations as text unless json is set, and the JSON ones as JSON always', async () => {
     const ctx = context(() => ok('answer'));
-    // Three operations shape a long answer; a short one passes through them as kb.mjs printed it.
     for (const [name, args] of [
       ['related', { id: 'p' }],
       ['doc', { doc: 'p/card' }],
@@ -302,7 +286,6 @@ describe('the output schemas', () => {
   type Node = Readonly<Record<string, unknown>>;
   const DIR = path.join(REPO_ROOT, 'tools/src/contract/schema');
   const file = (name: string): Node => JSON.parse(fs.readFileSync(path.join(DIR, name), 'utf8')) as Node;
-  /** A schema's shape alone, its references followed: each key's type, the items of a list, the keys an object must hold. */
   const shapeOf = (schema: Node, root: Node): Node => {
     const ref = schema['$ref'] as string | undefined;
     if (ref !== undefined) return shapeOf((root['$defs'] as Record<string, Node>)[ref.replace('#/$defs/', '')] as Node, root);

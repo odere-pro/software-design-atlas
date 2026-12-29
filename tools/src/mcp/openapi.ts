@@ -1,35 +1,3 @@
-/**
- * The HTTP surface of the Software Design Atlas described as an OpenAPI 3.1
- * document, and the Swagger UI page that renders it, both built from the
- * operation table (tools/src/kb/ops.ts) when asked, so the description cannot
- * drift from the routes http.ts serves.
- *
- *   openapiOf   the document: one path per operation, `/tools/atlas_<op>`,
- *               with a GET (each argument a query parameter, a list written
- *               comma-separated) and a POST (the arguments as one JSON
- *               object), the server's own routes, every status the server
- *               answers, and the kb-http/1 schemas as components
- *   docsHtml    the page `GET /docs` serves: Swagger UI from a pinned CDN
- *               version, pointed at `/openapi.json`, under a strict
- *               Content-Security-Policy
- *
- * A parameter carries the JSON Schema the MCP tool publishes for the same
- * argument (`publishedOf`), so a bound in the table is a bound in all three.
- * The response components are copies of the definitions of
- * tools/src/contract/schema/kb-http-1.json, read once from beside this file
- * and never from the tree being served; `GET /tools` refers to kb-mcp/1's
- * `toolsList` by its published URL.
- *
- * Swagger UI's two files load with subresource-integrity digests, so a CDN
- * that serves other bytes is refused by the browser.
- *
- * The server stays free of dependencies: the browser loads Swagger UI from
- * the CDN, and `/openapi.json` answers without it. Nothing here reads the
- * environment or a clock.
- *
- * usage: openapiOf(versionOf(), { server: 'http://127.0.0.1:8787', tokenRequired: false })
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,46 +7,29 @@ import { CONTRACTS, SCHEMA_BASES, schemaUrl } from '../contract/contract.js';
 import { describeLimit } from './limits.js';
 import { OPS, publishedArg, publishedOf, type Op } from '../kb/ops.js';
 
-/** The server a document names when it is not served by one: `make http`'s default address. */
 export const DEFAULT_SERVER = 'http://127.0.0.1:8787';
 
-/** The OpenAPI version the document is written in. */
 export const OPENAPI_VERSION = '3.1.0';
 
-/** The Swagger UI release `/docs` loads, pinned so the page a reader sees does not change under them. */
 export const SWAGGER_UI_VERSION = '5.34.0';
 
-/** The CDN origin `/docs` loads Swagger UI from, and the only origin its policy names beside the server's own. */
 export const CDN_ORIGIN = 'https://cdn.jsdelivr.net';
 
-/** The folder Swagger UI's files are served from. */
 export const SWAGGER_UI_BASE = `${CDN_ORIGIN}/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/`;
 
-/**
- * The sha384 subresource-integrity digest of each Swagger UI file `/docs`
- * loads at SWAGGER_UI_VERSION; reproduce one with
- * `curl -sL <SWAGGER_UI_BASE><file> | openssl dgst -sha384 -binary | openssl base64 -A`.
- * Raise the version and these together.
- */
 export const SWAGGER_UI_SRI = {
   'swagger-ui.css': 'sha384-4c3vsE5f+trhFyHrFrLM1fFGUn531NIaC7dcqEWIJdoRQJ5CkJbSuSCwXLpaS1KF',
   'swagger-ui-bundle.js': 'sha384-9Td7MKiIr2S83E1kZyyVi8KdJw/S8CpAvu0llLyMeg0xq/hDGiZJfVn0fV4llCmK',
 } as const;
 
-/** What a document is built for: the server it names and whether that server needs a token. */
 export interface OpenapiOptions {
-  /** The server's base URL, as `http://<host>:<port>`; DEFAULT_SERVER when left out. */
   readonly server?: string;
-  /** What `servers` says of it; `this server` when left out. */
   readonly serverDescription?: string;
-  /** Whether every request carries `Authorization: Bearer <token>`: the server was started with ATLAS_HTTP_TOKEN. */
   readonly tokenRequired: boolean;
 }
 
-/** A JSON object of the document. */
 type Json = Record<string, unknown>;
 
-/** Each status the server answers, the response component that documents it and what it means. */
 export const STATUSES: Readonly<Record<number, { readonly name: string; readonly description: string; readonly body: 'toolResult' | 'error' | null }>> = {
   202: { name: 'Accepted', description: 'The MCP message was a notification or a response, which gets no answer: no body.', body: null },
   400: {
@@ -108,25 +59,19 @@ export const STATUSES: Readonly<Record<number, { readonly name: string; readonly
   },
 };
 
-/** The statuses every route answers before it reads a tool: the Host, the token, the Origin and the length of the target. */
 const GUARDS = [400, 401, 403, 414];
 
-/** The statuses a call of a tool answers past the guards, by method and by whether the tool writes. */
 const callStatuses = (method: 'get' | 'post', writes: boolean): number[] =>
   [...GUARDS, 404, ...(method === 'post' ? [413, 415] : []), 422, 429, 500, ...(writes ? [409, 503] : [])].sort((a, b) => a - b);
 
-/** A `$ref` to a component. */
 const ref = (kind: 'schemas' | 'responses', name: string): Json => ({ $ref: `#/components/${kind}/${name}` });
 
-/** A JSON body of a schema. */
 const jsonBody = (schema: Json): Json => ({ 'application/json': { schema } });
 
-/** The responses an operation documents: 200 with `ok`, then a reference for each other status. */
 function responses(ok: Json, statuses: readonly number[]): Json {
   return { 200: ok, ...Object.fromEntries(statuses.map((s) => [String(s), ref('responses', (STATUSES[s] as { name: string }).name)])) };
 }
 
-/** The response component of each status in STATUSES, with the headers a client acts on. */
 function responseComponents(): Json {
   const headers: Record<number, Json> = {
     401: { 'WWW-Authenticate': { description: '`Bearer`.', schema: { type: 'string' } } },
@@ -141,10 +86,8 @@ function responseComponents(): Json {
   );
 }
 
-/** The $defs of kb-http-1.json, read once per process: the schema is a published file that changes only with a release. */
 let httpSchemaDefs: Record<string, Json> | null = null;
 
-/** The definitions of kb-http-1.json the components copy: `info`, `health`, `error` and `toolResult`, each a fresh copy. */
 function httpDefs(): Readonly<Record<string, Json>> {
   if (httpSchemaDefs === null) {
     const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '../contract/schema', `${SCHEMA_BASES.http}.json`);
@@ -154,7 +97,6 @@ function httpDefs(): Readonly<Record<string, Json>> {
   return Object.fromEntries(['info', 'health', 'error', 'toolResult'].map((name) => [name, structuredClone(defs[name] as Json)]));
 }
 
-/** The query parameters of a GET call: one per argument, a list comma-separated (`style: form`, `explode: false`), as http.ts reads them. */
 function parametersOf(op: Op): Json[] {
   return Object.entries(op.args).map(([name, arg]) => ({
     name,
@@ -167,7 +109,6 @@ function parametersOf(op: Op): Json[] {
   }));
 }
 
-/** The path item of one operation: its GET, or the 405 a tool that writes answers on GET, and its POST. */
 function pathOf(op: Op): Json {
   const p = publishedOf(op);
   const tag = op.writes ? 'write' : 'read';
@@ -207,22 +148,18 @@ function pathOf(op: Op): Json {
   };
 }
 
-/** One GET route of the server's own, answering `body` as JSON or, for `/docs`, as HTML. */
 function serverRoute(operationId: string, summary: string, ok: Json, exempt = false): Json {
   return {
     get: {
       operationId,
       tags: ['server'],
       summary,
-      // A page a browser opens by address sends no Authorization header, so
-      // the document and its viewer answer without the token.
       ...(exempt ? { security: [], description: 'Answers without the token when the request carries no Origin, as a browser\'s own navigation does not.' } : {}),
       responses: responses(ok, GUARDS),
     },
   };
 }
 
-/** The path item of `/mcp`: one JSON-RPC message in, its response out. What the messages say is MCP's own specification's. */
 function mcpPath(): Json {
   const id = { type: ['string', 'integer', 'null'], description: 'The id of the request it answers; null when none could be read.' };
   const message = {
@@ -247,12 +184,6 @@ function mcpPath(): Json {
   };
 }
 
-/**
- * The OpenAPI 3.1 document of the HTTP server, version `version`, as served
- * at `opts.server`. With `opts.tokenRequired` every operation asks for the
- * bearer token but the document and its viewer; `atlas_reindex` asks for it
- * always, since a server without one refuses it.
- */
 export function openapiOf(version: string, opts: OpenapiOptions): Json {
   const defs = httpDefs();
   const toolsList = `${schemaUrl(SCHEMA_BASES.mcp)}#/$defs/toolsList`;
@@ -294,16 +225,10 @@ export function openapiOf(version: string, opts: OpenapiOptions): Json {
   };
 }
 
-/** The script that starts Swagger UI on `/docs`, inline so the page is one response; the policy names its hash. */
 const START = `window.addEventListener('load', function () {
   window.ui = SwaggerUIBundle({ url: '/openapi.json', dom_id: '#swagger-ui', tryItOutEnabled: true, deepLinking: true, validatorUrl: null });
 });`;
 
-/**
- * The Content-Security-Policy of `/docs`: scripts and styles from the CDN
- * alone, the start script by its hash, images from the page's own origin,
- * the CDN or `data:` (Swagger UI's icons), and requests to the server alone.
- */
 export const DOCS_CSP = [
   "default-src 'none'",
   `script-src ${CDN_ORIGIN} 'sha256-${createHash('sha256').update(START).digest('base64')}'`,
@@ -315,13 +240,6 @@ export const DOCS_CSP = [
   "form-action 'none'",
 ].join('; ');
 
-/**
- * The page `GET /docs` serves: Swagger UI over `/openapi.json`, with "Try it
- * out" on. The page's requests carry an Origin that names the server
- * itself, which the server accepts as same-origin for a GET or a POST, so
- * the page says so; with a token, it says Authorize takes it. Each CDN tag
- * carries its SWAGGER_UI_SRI digest.
- */
 export function docsHtml(tokenRequired: boolean): string {
   const notes = [
     'Try it out calls this server from this page: its Origin names the server itself, so a GET or a POST is accepted without ATLAS_HTTP_CORS.',

@@ -1,10 +1,3 @@
-/**
- * The corpus: pages placed by the structure file and kind by folder, the
- * frontmatter read in one spawn, the tour memberships, the parse of a page and
- * the questions that need every page (where a link goes, what a page mentions),
- * the digest of a page's file, and the root.
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,11 +33,9 @@ describe('the pages', () => {
       'brokers:comparison:comparison:comparison:comparisons',
     ]);
     expect(pages[0]).toMatchObject({ route: '/patterns/distributed/resilience/breaker.html', path: 'patterns/distributed/resilience/breaker.html' });
-    // The areas it sits in, outermost first, each with its label: what `categories` is made of.
     expect(pages[0]?.areaChain.map((a) => a.id)).toEqual(['patterns', 'distributed', 'distributed-resilience']);
     expect(pages[0]?.categories).toEqual(['patterns', 'distributed', 'distributed-resilience', 'pattern']);
     expect(pages.find((p) => p.slug === 'loop')?.areaChain.map((a) => a.id)).toEqual(['designs', 'designs-mid']);
-    // The listing: kind by KIND_SEQ first, reading order within a kind.
     expect(new Corpus(sb.dir).listing.map((p) => p.slug)).toEqual(['breaker', 'retry', 'queue', 'storm', 'loop', 'steady', 'quick', 'shortener', 'queues', 'brokers']);
     expect(KIND_SEQ).toEqual(['pattern', 'hazard', 'theme', 'principle', 'design', 'capability', 'comparison']);
     expect(new Corpus(sb.dir).otherRows).toEqual([{ source: 'docs/reference/notes.md', route: '/reference/notes.html', area: 'reference' }]);
@@ -65,7 +56,6 @@ describe('the pages', () => {
         }),
       );
       expect(readPages(odd.dir, readModel(odd.dir)).map((p) => `${p.slug}:${p.band}`)).toEqual(['top:patterns']);
-      // What readPages leaves out, each row with the area that lists it.
       expect(readOtherRows(odd.dir, readModel(odd.dir))).toEqual([
         { source: 'other/patterns/x.md', route: '/x.html', area: 'elsewhere' },
         { source: 'y.md', route: '/y.html', area: 'elsewhere' },
@@ -129,7 +119,6 @@ describe('lookups and facts', () => {
     expect(kind(() => c.need('zzz'))).toEqual(['lookup']);
     expect(kind(() => c.need(undefined))).toEqual(['usage']);
     expect(kind(() => c.need('queue'))).toEqual([]);
-    // A usage error is a KbError, so a caller that catches one catches both.
     expect(new KbUsageError('x')).toBeInstanceOf(KbError);
   });
 
@@ -153,7 +142,6 @@ describe('lookups and facts', () => {
     expect(metaOf({ aliases: 'CB', tags: '', title: ['not', 'a', 'string'] })).toMatchObject({ title: '', aliases: ['CB'], tags: [] });
     expect(metaOf({ asks: ['how do I stop it?', 'what is it called?'] }).asks).toEqual(['how do I stop it?', 'what is it called?']);
     expect(metaOf({ area: 'caching', owner: 'A. Owner', status: 'draft' })).toMatchObject({ area: 'caching', owner: 'A. Owner', status: 'draft' });
-    // A key the page lacks reads as an empty string, a list as an empty list and the flag as false.
     expect(metaOf({})).toEqual({ title: '', essence: '', area: '', status: '', owner: '', aliases: [], tags: [], solves: [], asks: [], favourite: false });
   });
 
@@ -222,7 +210,6 @@ describe('a page read whole', () => {
     expect(c.linkTarget(BREAKER, '../../../hazards/storm.md#cost')?.slug).toBe('storm');
     expect(c.linkTarget(BREAKER, '../../messaging/queue.md?x=1#y')?.slug).toBe('queue');
     expect(c.linkTarget('docs/themes/steady.md', '../patterns/distributed/resilience/retry.md')?.slug).toBe('retry');
-    // A route is a page address from the site root, whichever page it is written on.
     expect(c.linkTarget(BREAKER, '/hazards/storm.html')?.slug).toBe('storm');
     expect(c.linkTarget('docs/themes/steady.md', '/hazards/storm.html#cost')?.slug).toBe('storm');
     expect(c.linkTarget(BREAKER, '/hazards/nope.html')).toBeUndefined();
@@ -241,7 +228,6 @@ describe('a page read whole', () => {
       writeKbFixture(own.dir);
       const c = new Corpus(own.dir);
       expect(c.digest('breaker')).toBe(createHash('sha256').update(fs.readFileSync(path.join(own.dir, BREAKER))).digest('hex'));
-      // A byte that is no UTF-8 reads back as U+FFFD, so the text hashes differently from the file.
       fs.writeFileSync(path.join(own.dir, 'docs/hazards/storm.md'), Buffer.concat([fs.readFileSync(path.join(own.dir, 'docs/hazards/storm.md')), Buffer.from([0xc3, 0x0a])]));
       const odd = new Corpus(own.dir);
       const bytes = fs.readFileSync(path.join(own.dir, 'docs/hazards/storm.md'));
@@ -259,7 +245,6 @@ describe('a page read whole', () => {
 describe('mentions', () => {
   it('are the pages a page links to in its prose, first mention only, less itself and what a relation already names', () => {
     const c = new Corpus(sb.dir);
-    // Retry twice, the storm and itself are named by edges or are the page; the queue is a mention.
     expect(c.mentions('breaker')).toEqual(['queue']);
     expect(c.mentions('breaker')).toBe(c.mentions('breaker'));
     expect(c.mentions('retry')).toEqual([]);
@@ -285,7 +270,6 @@ describe('mentions', () => {
 
   it('are taken from the markdown outside the generated blocks and the typed rows', () => {
     const c = new Corpus(sb.dir);
-    // The theme's tour and its sibling rows link to pages, and none is a mention.
     expect(c.mentions('loop')).toEqual([]);
     expect(c.mentions('steady')).toEqual([]);
   });

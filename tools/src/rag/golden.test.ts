@@ -1,24 +1,3 @@
-/**
- * The golden eval over a fixture store: the record fixture's corpus with
- * hand-made vectors and the query embedding stubbed, so every lane's ranking
- * is known and every figure is worked out by hand. It proves the summary line
- * of each lane and group, the halves `--split` picks, the oracle's groups
- * under `--oracle`, `--top`, `--lane` with no store, the run record `--out`
- * writes and the comparison `--against` prints. It proves that no holdout
- * query reaches stdout, stderr or the run record, while a miss of the tune
- * half is noted, and that a retired case is measured nowhere. Then the refusals: a golden file or an oracle that is
- * missing or malformed (exit 1), and a store, a run record or an argument
- * that is wrong (exit 2). Last, the pure functions alone: the two case
- * readers, one ranking measured, a group summed up and two runs compared.
- *
- * The figures rest on these rankings. Every query embeds as [1, 0], so the
- * vector lane always ranks storm, breaker, retry, boundary, brokers, loop,
- * queue, queues, quick, shortener, steady, validators. The keyword lane ranks
- * a page's title first, and matches nothing for a nonsense query. The hybrid
- * lane keeps the keyword order for a title and takes the vector order where
- * the keyword lane matched nothing.
- */
-
 import path from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,10 +35,6 @@ const ORACLE = [
 ];
 const file = (cases: unknown): string => `${JSON.stringify({ version: 1, updated: 'x', note: 'fixture', cases })}\n`;
 
-/**
- * The nDCG of the vector lane's rankings: breaker at 2 and retry at 3 over 1
- * and 2; shortener at 10; storm at 1 and retry at 3 over 1 and 2.
- */
 const LOG3 = Math.log2(3);
 const NDCG = {
   g001: (7 / LOG3 + 1 / 2) / (7 + 1 / LOG3),
@@ -76,7 +51,6 @@ const HYBRID_HOLDOUT = `[rag-golden] ${HYBRID} holdout: 2 cases, hit@1 50.0%, hi
 const MISS_G003 = '[rag-golden] MISS keyword g003 "zzyzx qwvx" → no answer in the first 10 (nothing)';
 const MISS_G002 = '[rag-golden] MISS vector g002 "Shortener" → the first answer at 10 (storm, breaker, retry)';
 
-/** The cosine of a document's vector with the query; a page's best document is the block it cites. */
 function cosineOf(page: string, doc: string): number {
   if (page === 'storm') return doc === 'storm/causes' ? 1 : 0.9;
   if (page === 'breaker') return doc === 'breaker/usage' ? 0.8 : 0.7;
@@ -107,7 +81,6 @@ beforeEach(() => {
 });
 afterAll(() => sb.cleanup());
 
-/** One run with every query embedded as [1, 0], and the calls the embedder took. */
 async function run(argv: readonly string[]): Promise<Captured & { readonly embeds: readonly unknown[][] }> {
   const spy = vi.spyOn(hashEmbedder, 'embed').mockImplementation((texts) => Promise.resolve(texts.map(() => [1, 0])));
   try {
@@ -142,7 +115,6 @@ describe('rag-golden', () => {
   });
 
   it('reranks the hybrid lane alone with --rerank, and names the model on its line and in the run record', async () => {
-    // The model always picks the second page: it answers one case of the three as well as the first page did.
     const restore = setTransport({ fetch: () => Promise.resolve(new Response(JSON.stringify({ logprobs: [{ top_logprobs: [{ token: 'B', logprob: -0.01 }] }] }))) });
     try {
       const r = await run([...ARGS, '--rerank', 'ollama:r', '--out', 'tmp/reranked.json']);
@@ -170,7 +142,6 @@ describe('rag-golden', () => {
   it('adds each oracle set as a group with --oracle, leaving out a case that names only a kind', async () => {
     const r = await run([...ARGS, '--lane', 'vector', '--oracle']);
     expectPass(r);
-    // Queue at 7 and queues at 8, each graded 2: 3 (1/3 + 1/log2 9) over 3 (1 + 1/log2 3) is 0.398.
     expect(lines(r.out)).toEqual([
       VECTOR_TUNE,
       '[rag-golden] vector core: 1 cases, hit@1 100.0%, hit@3 100.0%, hit@10 100.0%, MRR 1.000, nDCG@10 1.000',
@@ -209,7 +180,6 @@ describe('rag-golden', () => {
     const record = (cases: RunRecord['cases']): string => JSON.stringify({ contract: RUN_CONTRACT, embedder: 'hash', hybrid: SETTINGS, top: 10, cases } satisfies RunRecord);
 
     it('prints the paired comparison under the lane and group it compares, a none case left out', async () => {
-      // One case of three moves, from rank 2 to 1 and from nDCG 0.5 to 1: a mean of 1/6, resampled from 0 to 1/2.
       sb.write(
         BEFORE,
         record([
@@ -288,7 +258,6 @@ describe('rag-golden', () => {
   });
 
   it('measures no retired case: none in a count, a MISS note, the embedded queries or the run record', async () => {
-    // Without g002 the vector lane has ranks 2 and 1: an MRR of 0.75 and an nDCG of (0.644 + 0.956) / 2.
     sb.write(GOLDEN_SRC, file(TUNE.map((c) => (c.id === 'g002' || c.id === 'g004' ? { ...c, retired: 'Its page is gone.' } : c))));
     const r = await run([...ARGS, '--lane', 'vector', '--split', 'all', '--out', 'tmp/retired.json']);
     expectPass(r);
@@ -415,14 +384,12 @@ describe('compare', () => {
   const at = (rank: number, ndcg = 0): Measure => ({ rank, ndcg });
 
   it('counts the hits gained and lost, and signs a loss', () => {
-    // MRR falls by 1/2 on one case of two, so a resampled mean is -1/2, -1/4 or 0; nDCG rises likewise.
     expect(compare([at(1, 0), at(1, 1)], [at(2, 0.5), at(1, 1)], 10)).toBe(
       '2 cases paired, hit@1 +0 -1 (p 1.000), hit@3 +0 -0 (p 1.000), MRR -0.250 [-0.500, +0.000] (p 1.000), nDCG@10 +0.250 [+0.000, +0.500] (p 1.000)',
     );
   });
 
   it('prints a p-value under 0.001 as such', () => {
-    // Twenty cases that all move from rank 2 to 1: the sign test's p is 2 in 2^20.
     expect(compare(Array.from({ length: 20 }, () => at(2)), Array.from({ length: 20 }, () => at(1)), 10)).toBe(
       '20 cases paired, hit@1 +20 -0 (p <0.001), hit@3 +0 -0 (p 1.000), MRR +0.500 [+0.500, +0.500] (p <0.001), nDCG@10 +0.000 [+0.000, +0.000] (p 1.000)',
     );

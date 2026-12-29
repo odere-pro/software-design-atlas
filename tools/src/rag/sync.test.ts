@@ -1,19 +1,3 @@
-/**
- * The sync end to end in a sandbox: a rag tree written from `ragOf` over the
- * record fixture, synced into a file store. A first run adds every document, a
- * second changes nothing, an edited document is the one changed, a deleted
- * page is gone, another embedder changes everything and so does another
- * build of the same model (its digest), a sync scoped to pages leaves every
- * other page alone, a dry run writes
- * nothing, a failed batch keeps what was stored and a rerun finishes. The
- * store's fingerprint is rag.json's after a finished run and null after a
- * failed one; a run that writes ends its summary with the time it took and
- * the documents it embedded a second. Then the refusals: a torn tree, a docs.jsonl line that is not
- * JSON, a rag.json with no fingerprint, a store that is not one and a store
- * whose lock another holds (exit 1), and the misuse of every argument
- * (exit 2), a missing docs.jsonl named relative to the root.
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,13 +43,11 @@ const rows = (): RagRow[] =>
 const writeRows = (rs: readonly RagRow[]): void => {
   sb.write(`${RAG}/${DOCS_FILE}`, rs.map((r) => `${JSON.stringify(r)}\n`).join(''));
 };
-/** The whole summary line of a run that wrote: `counts` and then the timing clause, whatever the time. */
 const timed = (counts: string): RegExp => new RegExp(`^${counts.replace(/[[\]+~=]/g, (c) => `\\${c}`)} in \\d+\\.\\d+s \\(\\d+\\.\\d docs/s\\)$`);
 
 const stored = (): { embedder: string; fingerprint: string | null; docs: Record<string, { sha256: string; vector: number[] }> } => JSON.parse(sb.read(STORE));
 const sha256 = (t: string): string => createHash('sha256').update(t, 'utf8').digest('hex');
 
-/** Rewrite one document's body, and its row's hash with it, as a rebuild would. */
 function editDoc(doc: string, body: string): void {
   const all = rows();
   const r = all.find((x) => x.doc === doc) as RagRow;
@@ -155,7 +137,6 @@ describe('rag-sync', () => {
     expect((await run('d1')).counts.unchanged).toBe(total);
     expect((await run('d2')).counts).toEqual({ added: 0, changed: total, removed: 0, unchanged: 0 });
     expect(await store.digest()).toBe('d2');
-    // A server that reports no digest proves nothing: the store keeps its own.
     expect((await run(null)).counts.unchanged).toBe(total);
     expect((await run()).counts.unchanged).toBe(total);
     expect(await store.digest()).toBe('d2');
@@ -197,7 +178,6 @@ describe('rag-sync', () => {
       name: 'hash',
       embed: async (texts) => {
         calls += 1;
-        // A thrown value need not be an Error; its text is the failure all the same.
         if (calls === 3) throw 'rate limited';
         if (calls === 4) return [];
         return hashEmbedder.embed(texts);

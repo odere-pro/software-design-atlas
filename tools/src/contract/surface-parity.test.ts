@@ -1,29 +1,3 @@
-/**
- * One interface on three surfaces: every operation of tools/src/kb/ops.ts
- * answers the same on the command line (kb.mjs), over MCP (tools/src/mcp/
- * server.ts) and over HTTP (tools/src/mcp/http.ts), and fails the same way.
- *
- * Over the record fixture (`writeRecordFixture`) and a `file:` store synced
- * with the `hash` embedder, each operation runs a fixed set of arguments on
- * all three: `kb.mjs <op> … --json` in-process, `tools/call` on an Atlas, and
- * `POST /tools/atlas_<op>` on a server over another Atlas. The CLI's stdout,
- * the MCP result's text and the HTTP body's text parse to deep-equal JSON; a
- * reindex's `seconds`, the one value a clock writes, is left out. A server
- * answers an outline where kb.mjs prints a long answer whole, and `full`, which
- * only the servers take, asks for the same bytes.
- *
- * The error table of docs/concepts/retrieval-contract.md, each row on each
- * surface: a refused call (CLI exit 2, MCP isError, HTTP 400), a content
- * refusal (CLI exit 1, MCP isError, HTTP 422) and a crash (CLI exit 2 with
- * the message on stderr, MCP -32603 `internal error`, HTTP 500). The crash is
- * a reindex into a store that is a folder, which no surface can read; the CLI
- * row runs scripts/kb.mjs as a process, since its exit code is the process's.
- *
- * And the table's reach: every operation has a CLI command, a tool and a
- * route, and every CLI read command that is not in the documented superset
- * is an operation.
- */
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -48,14 +22,12 @@ import { sync } from '../rag/sync.js';
 const ENV = { ATLAS_RAG_STORE: 'file:tmp/rag.json', ATLAS_RAG_EMBED: 'hash' };
 const TOKEN = 'parity';
 
-/** One call on all three surfaces: the operation, the tool's arguments, and the same call as kb.mjs words. */
 interface Case {
   readonly op: OpName;
   readonly args: OpArgs;
   readonly argv: readonly string[];
 }
 
-/** The fixed argument set: every operation at least once, every argument of the table in at least one call. */
 const CASES: readonly Case[] = [
   { op: 'find', args: { q: 'threads hang dependency', limit: 3, fields: ['name', 'tags'] }, argv: ['find', 'threads hang dependency', '--limit', '3', '--fields', 'name,tags'] },
   { op: 'find', args: { q: 'threads hang dependency', lane: 'keyword', kind: 'pattern', band: 'distributed', tag: 'resilience' }, argv: ['find', 'threads', 'hang', 'dependency', '--lane', 'keyword', '--kind', 'pattern', '--band', 'distributed', '--tag', 'resilience'] },
@@ -77,7 +49,6 @@ const CASES: readonly Case[] = [
   { op: 'reindex', args: { ids: ['breaker', 'retry'], dry: true }, argv: ['reindex', 'breaker', 'retry', '--dry'] },
 ];
 
-/** What a surface answered: the CLI's exit code, or the MCP or HTTP outcome, and the text. */
 interface Outcome {
   readonly kind: string;
   readonly text: string;
@@ -88,7 +59,6 @@ let atlas: Atlas;
 let server: http.Server;
 let port: number;
 
-/** kb.mjs in-process over the fixture, with the store in its env. */
 async function cli(argv: readonly string[], env: NodeJS.ProcessEnv = ENV): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -96,7 +66,6 @@ async function cli(argv: readonly string[], env: NodeJS.ProcessEnv = ENV): Promi
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-/** One tools/call on `on`: the result's text, or the JSON-RPC error's code and message. */
 async function mcp(name: string, args: unknown, on: Atlas = atlas): Promise<Outcome> {
   try {
     const r = (await on.handle('tools/call', { name, arguments: args })) as ToolResult;
@@ -106,7 +75,6 @@ async function mcp(name: string, args: unknown, on: Atlas = atlas): Promise<Outc
   }
 }
 
-/** One POST to the server on `at`: the status, and the result's text or the error's message. */
 function post(name: string, args: unknown, at: number = port): Promise<Outcome> {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify(args);
@@ -126,14 +94,12 @@ function post(name: string, args: unknown, at: number = port): Promise<Outcome> 
   });
 }
 
-/** A server over `on` on a free loopback port, with the token the writing tool needs. */
 async function listen(on: Atlas): Promise<{ server: http.Server; port: number }> {
   const s = createHttpServer(on, { host: '127.0.0.1', token: TOKEN, cors: [], logBodies: false, log: () => undefined });
   await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve));
   return { server: s, port: (s.address() as { port: number }).port };
 }
 
-/** A parsed answer with the clock's one value taken out. */
 const parsed = (text: string): unknown => {
   const v = JSON.parse(text) as unknown;
   if (v !== null && typeof v === 'object' && 'seconds' in v) {
@@ -190,7 +156,6 @@ describe('the same errors', () => {
       ['atlas_find', { q: 'x', limit: 0 }, ['find', 'x', '--limit', '0']],
       ['atlas_find', { q: 'x', fields: ['colour'] }, ['find', 'x', '--fields', 'colour']],
       ['atlas_reindex', { ids: ['Breaker'] }, ['reindex', 'Breaker']],
-      // A citation the schema takes and kb.mjs reads as malformed: exit 2 is a misfit on MCP too.
       ['atlas_resolve', { cite: 'breaker#usage-when-1@abc' }, ['resolve', 'breaker#usage-when-1@abc']],
     ];
     for (const [name, args, argv] of rows) {

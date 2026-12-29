@@ -1,19 +1,9 @@
-/**
- * The embedder probe over a stubbed transport: an embedder that answers is
- * one summary line naming the width, the time and where the requests went
- * (exit 0); an embedder that fails, or answers no width or two widths, is a
- * finding whose remedy fits its scheme (exit 1); an unknown scheme, an empty
- * model or an unknown flag is misuse (exit 2); and `--help` prints the usage.
- * The transport's sleep does not wait, so a retried failure costs no backoff.
- */
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { capture, expectFail, expectMisuse, expectPass, REPO_ROOT } from '../lib/sandbox.js';
 import { DEFAULT_EMBED, setTransport } from './embed.js';
 import { PROBE_DOCUMENT, PROBE_QUERY, remedyOf, spec } from './probe.js';
 
-/** Install a fetch that answers every request with `answer`, and record the bodies it was sent. */
 function serve(answer: (body: { model: string; input: string[] }) => Response): { model: string; input: string[] }[] {
   const asked: { model: string; input: string[] }[] = [];
   restore = setTransport({

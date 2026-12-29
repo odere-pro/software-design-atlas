@@ -1,10 +1,3 @@
-/**
- * The reranker (tools/src/rag/rerank.ts) against a fake Ollama server: what it
- * asks, how it reads the letter and its probability, when it moves a page and
- * when it leaves the order, that a call is tried once, and the setting that
- * switches it on. The lane that runs it is lane.test.ts's.
- */
-
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Corpus } from '../kb/corpus.js';
@@ -22,7 +15,6 @@ interface Asked {
   readonly body: Record<string, unknown>;
 }
 
-/** A server that answers every call with these likeliest tokens, as token → probability. */
 function server(tokens: Record<string, number>, status = 200): Asked[] {
   const asked: Asked[] = [];
   const top = Object.entries(tokens).map(([token, p]) => ({ token, logprob: Math.log(p) }));

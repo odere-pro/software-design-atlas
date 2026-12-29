@@ -1,10 +1,3 @@
-/**
- * The on-disk cache behind `find` and `backlinks`. What it must never do is
- * hand back a value for text it was not worked out from, so the cases pin the
- * key to the bytes, the facet to the key, and every way the file can be
- * missing, foreign or unwritable to "work it out again".
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -141,7 +134,6 @@ describe('DiskCache', () => {
   });
 
   it('swallows a write that fails and leaves no temp file behind', () => {
-    // A directory where the file should be: the rename fails.
     fs.mkdirSync(file(), { recursive: true });
     const c = counter();
     const d = new DiskCache(root);

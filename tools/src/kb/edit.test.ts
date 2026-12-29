@@ -1,8 +1,3 @@
-/**
- * Text surgery on a page: frontmatter key by key through the one parser and
- * the one printer, the whole-file stamp, and a block put in, replaced or cut.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -92,7 +87,6 @@ describe('FM_ORDER', () => {
     const at = lines.findIndex((l) => l.startsWith('**D-10 · Frontmatter.**'));
     const header = lines.findIndex((l, i) => i > at && l.startsWith('| Key |'));
     const keys: string[] = [];
-    // The table is the run of `|` lines after its header and its rule line.
     for (const l of lines.slice(header + 2)) {
       if (!l.startsWith('|')) break;
       keys.push(/^\| `([a-z]+)` \|/.exec(l)?.[1] as string);

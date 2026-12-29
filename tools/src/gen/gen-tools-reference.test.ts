@@ -1,9 +1,3 @@
-/**
- * The tools reference page: rendered whole from the operation table, stamped,
- * its examples made on all three surfaces over the Atlas itself (reindex over
- * the record fixture), and never written when the surfaces disagree.
- */
-
 import fs from 'node:fs';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,11 +11,6 @@ import { agreed, answersIn, EXAMPLES, FIX, GENERATOR, normalized, OUT, REINDEX_N
 
 describe('gen-tools-reference', () => {
   let sb: Sandbox;
-  // The Atlas's pages and data, borrowed read-only; docs/reference stays the
-  // sandbox's own, so the page the generator writes never lands in the tree.
-  // An empty node_modules gives the sandbox its own disk cache
-  // (tools/src/kb/disk-cache.ts): without one, find parses every page on
-  // each surface of each run.
   beforeAll(() => {
     sb = makeSandbox();
     sb.linkRepo(...fs.readdirSync(`${REPO_ROOT}/docs`).filter((n) => n !== 'reference').map((n) => `docs/${n}`));

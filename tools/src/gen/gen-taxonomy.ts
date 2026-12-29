@@ -1,17 +1,3 @@
-/**
- * Render docs/reference/tags.md from docs/data/tags.json (spec: kb.data.tags,
- * reference-generator).
- *
- * The tag list is the single source; the markdown is a generated, committed
- * page so the closed list is readable on GitHub and on the site without a
- * build step, and so review sees a term being added. It is what an author
- * reads before picking a tag, and a list nobody can find is a list everybody
- * works around.
- *
- * Usage: gen-taxonomy            (rewrites docs/reference/tags.md)
- *        gen-taxonomy --check    (exit 1 if the page is stale — the CI gate)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -24,10 +10,8 @@ export const GENERATOR = 'tools/src/gen/gen-taxonomy.ts';
 export const OUT = 'docs/reference/tags.md';
 export const FIX = 'make taxonomy';
 
-/** A table cell: the only character that can break one is the column divider. */
 const cell = (s: string): string => s.replace(/\|/g, '\\|');
 
-/** What a term's `applies` reads as in a sentence, rather than as a JSON array. */
 export function classes(applies: readonly string[]): string {
   const page = applies.includes('page');
   const exercise = applies.includes('exercise');
@@ -156,7 +140,6 @@ export const spec: GateSpec = {
     const terms = termsOf(data).length;
     if (ctx.flags.has('--check')) return `[${NAME}] ${OUT} is in sync with ${TAG_LIST} (${String(terms)} terms)`;
     if (result === 'skipped') return `[${NAME}] left ${OUT} alone: it does not carry this generator's stamp`;
-    // The shape every generator's summary shares: `wrote <n> of <m> …`.
     return `[${NAME}] wrote ${result === 'wrote' ? '1' : '0'} of 1 file: ${OUT} (${String(terms)} terms)`;
   },
 };

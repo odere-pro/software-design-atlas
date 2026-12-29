@@ -1,21 +1,3 @@
-/**
- * Render docs/reference/glossary.md whole from docs/data/glossary.json (spec:
- * kb.data.glossary, reference-page). The data file is the single source; the
- * page is a stamped, committed output, so it reads on GitHub with no build and
- * review sees a wording change as a diff.
- *
- * One block per term, anchored on its id, under the heading of its scope:
- * a Say line (the term and its also-fine words), a Don't say line carrying the
- * opt-out marker so the page passes the ban gate it documents (glossary-C8),
- * a Why line (the definition) and the owner with the related terms, linked by
- * id. Terms keep the data file's order within their scope. A glossary with a
- * fault the ban gate names renders nothing: the page is never built from data
- * that gate would refuse.
- *
- * Usage: gen-vocabulary            (rewrites docs/reference/glossary.md)
- *        gen-vocabulary --check    (exit 1 if the page is stale)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,7 +9,6 @@ import { escapeMdText } from '../lib/md-text.js';
 export const SRC = 'docs/data/glossary.json';
 export const OUT = 'docs/reference/glossary.md';
 export const GENERATOR = 'tools/src/gen/gen-vocabulary.ts';
-/** The repair a stale page names. */
 export const FIX = 'make glossary';
 
 interface Term {
@@ -46,10 +27,8 @@ interface Glossary {
   terms: Term[];
 }
 
-/** A table cell: the one character that can break one is the column divider. */
 const cell = (s: string): string => s.replace(/\|/g, '\\|');
 
-/** A scope's heading: its key, first letter raised. */
 export const scopeTitle = (scope: string): string => scope.charAt(0).toUpperCase() + scope.slice(1);
 
 const words = (xs: readonly string[]): string => xs.map((x) => escapeMdText(x)).join(' · ');
@@ -145,7 +124,6 @@ export const spec: GateSpec = {
       stamp: fileStamp(GENERATOR, SRC),
     });
     if (ctx.flags.has('--check')) return `[glossary-fresh] ${OUT} is in sync with ${SRC} (${String(glossary.terms.length)} terms)`;
-    // The shape every generator's summary shares: `wrote <n> of <m> …`.
     if (result === 'wrote') return `[glossary-fresh] wrote 1 of 1 file: ${OUT} (${String(glossary.terms.length)} terms)`;
     if (result === 'skipped') return `[glossary-fresh] left ${OUT} alone: it does not carry this generator's stamp`;
     return `[glossary-fresh] wrote 0 of 1 file: ${OUT} already matches ${SRC}`;

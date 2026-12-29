@@ -1,27 +1,3 @@
-/**
- * The read commands of kb.mjs answer the same bytes every time, on a copy of the
- * real docs/. What it defends: an agent that cites a record, a golden file that
- * pins one and a build that writes one all rely on a command's answer being a
- * function of the pages and nothing else, so the same call twice in one corpus,
- * on a cold start and on a warm one, beside a cache file that is stale, broken
- * or another tree's, and on two different days, answers the same exit code,
- * stdout and stderr, byte for byte. A spawned run writes LF only and one
- * newline at the end, and every list the contract orders is in the order it
- * says.
- *
- * The calls are a fixed list worked out from the tree: `record` and `get` for
- * every page, `related` and `refs` for every page, `resolve` for the first
- * element of every page that has a fingerprint, `backlinks` for every eighth
- * page in listing order (every page with KB_DETERMINISM=full: it reads every
- * other page, so a call costs the most), `find` and `brief` for every query of
- * the search oracle, and `ls`, `validate` and `graph`.
- *
- * The copy has a `node_modules` of its own, empty, so that the disk cache
- * (tools/src/kb/disk-cache.ts) is on and writes inside the copy. Never link the
- * real one: the cache sits under it, and a test that wrote it would change what
- * the next `kb.mjs` run of the checkout reads.
- */
-
 import { spawnSync } from 'node:child_process';
 import crypto, { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -41,14 +17,12 @@ import { Corpus } from './corpus.js';
 import { CACHE_FILE, CACHE_VERSION } from './disk-cache.js';
 import { recordOf } from './record.js';
 
-/** What one call printed. */
 interface Ran {
   readonly code: number;
   readonly out: string;
   readonly err: string;
 }
 
-/** The answers of a list of calls, keyed by the call as typed. */
 type Answers = ReadonlyMap<string, Ran>;
 
 let sb: Sandbox;
@@ -60,7 +34,6 @@ let cold: Answers;
 let cache: string;
 let afterCold: string;
 
-/** Run one call in-process over `over` and take down what it wrote, as the program's own `main` would print it. */
 async function ask(over: Corpus, argv: readonly string[]): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -68,14 +41,12 @@ async function ask(over: Corpus, argv: readonly string[]): Promise<Ran> {
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-/** Every call of `calls` over `over`, in order. */
 async function answers(over: Corpus, calls: readonly (readonly string[])[]): Promise<Map<string, Ran>> {
   const all = new Map<string, Ran>();
   for (const argv of calls) all.set(argv.join(' '), await ask(over, argv));
   return all;
 }
 
-/** The calls whose answer is not the same in both, or is in only one: what a test expects to be none. */
 function differences(a: Answers, b: Answers): string[] {
   return [...new Set([...a.keys(), ...b.keys()])].filter((key) => {
     const x = a.get(key);
@@ -84,15 +55,8 @@ function differences(a: Answers, b: Answers): string[] {
   });
 }
 
-/** Which pages `backlinks` is asked for: every page when KB_DETERMINISM=full, else every eighth in listing order. */
 const EVERY = process.env['KB_DETERMINISM'] === 'full' ? 1 : 8;
 
-/**
- * The calls, worked out from the tree: page by page, then the queries of the
- * oracle, each once, then the three that answer for the whole tree. The citation
- * `resolve` is asked for is the one the gate asks for: the first element of the
- * page's record that has a fingerprint, when it has one.
- */
 function callsOf(over: Corpus, oracle: readonly string[]): string[][] {
   const slugs = over.listing.map((p) => p.slug);
   return [
@@ -109,18 +73,11 @@ function callsOf(over: Corpus, oracle: readonly string[]): string[][] {
   ];
 }
 
-/**
- * The calls of `calls` that read the disk cache: what a cache file can change.
- * `find` and `brief` read a page's prose from it, `backlinks`, `record` and
- * `graph` the links it makes (`mentions`); `get`, `related`, `refs`, `ls` and
- * `validate` never ask it for anything.
- */
 function cached(calls: readonly (readonly string[])[]): string[][] {
   const slugs = new Set(corpus.listing.filter((_, i) => i % EVERY === 0).map((p) => p.slug));
   return calls.filter(([command, id]) => ['find', 'brief', 'backlinks', 'graph'].includes(command as string) || (command === 'record' && slugs.has(id as string))).map((argv) => [...argv]);
 }
 
-/** The text a call printed, parsed. */
 const printed = (key: string): unknown => JSON.parse((cold.get(key) as Ran).out) as unknown;
 
 beforeAll(async () => {
@@ -132,7 +89,6 @@ beforeAll(async () => {
   ids = corpus.listing.map((p) => p.slug);
   queries = [...new Set((JSON.parse(sb.read('docs/data/search-oracle.json')) as { cases: { q: string }[] }).cases.map((c) => c.q))];
   list = callsOf(corpus, queries);
-  // The first run of a tree that has never been read: no cache file, then the file the run saved.
   expect(fs.existsSync(cache)).toBe(false);
   cold = await answers(corpus, list);
   afterCold = fs.readFileSync(cache, 'utf8');
@@ -172,7 +128,6 @@ describe('the list of calls', () => {
 
 describe('the answers', () => {
   it('answers every read command byte for byte the same twice in one corpus', async () => {
-    // The corpus the first run read has every page parsed already: the second call of each is served from memory.
     const again = await answers(corpus, list);
     expect(differences(cold, again)).toEqual([]);
   }, REAL_TREE_TIMEOUT);
@@ -184,17 +139,11 @@ describe('the answers', () => {
     const before = fs.statSync(cache).mtimeMs;
     const warm = await answers(new Corpus(sb.dir), list);
     expect(differences(cold, warm)).toEqual([]);
-    // A run that finds every value in the file adds none and writes nothing.
     expect(fs.readFileSync(cache, 'utf8')).toBe(afterCold);
     expect(fs.statSync(cache).mtimeMs).toBe(before);
   }, REAL_TREE_TIMEOUT);
 
   describe('beside a cache file', () => {
-    /**
-     * Answer the calls that read the cache over a corpus that finds `file` as
-     * it, and say which answers are not the ones of the cold run and what the
-     * cache holds when the run is done.
-     */
     async function beside(file: string): Promise<{ same: string[]; saved: { version: number; entries: Record<string, unknown> } }> {
       fs.writeFileSync(cache, file);
       const calls = cached(list);
@@ -203,23 +152,26 @@ describe('the answers', () => {
       return { same, saved: JSON.parse(fs.readFileSync(cache, 'utf8')) as { version: number; entries: Record<string, unknown> } };
     }
 
-    it('answers the same beside a cache file of another version, one that does not parse, and one filled from another tree', async () => {
-      const real = JSON.parse(afterCold) as { version: number; entries: Record<string, unknown> };
-      const entries = Object.keys(real.entries);
+    const realOf = (): { version: number; entries: Record<string, unknown> } => JSON.parse(afterCold) as { version: number; entries: Record<string, unknown> };
 
-      // Another version: every value in it is wrong, and none may be read.
+    it('answers the same beside a cache file of another version', async () => {
+      const entries = Object.keys(realOf().entries);
       const poisoned = JSON.stringify({ version: CACHE_VERSION + 1, entries: Object.fromEntries(entries.map((k) => [k, 'poison'])) });
       const other = await beside(poisoned);
       expect(other.same).toEqual([]);
       expect(other.saved.version).toBe(CACHE_VERSION);
       expect(Object.values(other.saved.entries)).not.toContain('poison');
+    }, REAL_TREE_TIMEOUT);
 
-      // One that does not parse: read as empty, then replaced by a file that does.
+    it('answers the same beside a cache file that does not parse', async () => {
       const broken = await beside(afterCold.slice(0, afterCold.length >> 1));
       expect(broken.same).toEqual([]);
-      expect(broken.saved.entries).toEqual(real.entries);
+      expect(broken.saved.entries).toEqual(realOf().entries);
+    }, REAL_TREE_TIMEOUT);
 
-      // One filled from another tree: the same pages but for a few edited, so some of its values are the right ones and the others are of text this tree does not have.
+    it('answers the same beside a cache file filled from another tree', async () => {
+      const real = realOf();
+      const entries = Object.keys(real.entries);
       const second = makeSandbox();
       try {
         second.copyRepo('docs');
@@ -237,7 +189,6 @@ describe('the answers', () => {
         expect(theirEntries.filter((k) => entries.includes(k)).length).toBeGreaterThan(0);
         const filled = await beside(theirs);
         expect(filled.same).toEqual([]);
-        // What it holds now is this tree's values and the other tree's, and the values of this tree are the ones it had.
         for (const key of entries) expect(filled.saved.entries[key], key).toEqual(real.entries[key]);
       } finally {
         second.cleanup();
@@ -245,24 +196,19 @@ describe('the answers', () => {
     }, REAL_TREE_TIMEOUT);
   });
 
-  it('answers the same on two different days and never asks the clock or the dice', async () => {
+  it.each(['2020-02-02T02:02:02Z', '2031-03-03T13:03:03Z'])('answers the same on another day, %s, and never asks the clock or the dice', async (day) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const random = vi.spyOn(Math, 'random');
     const now = vi.spyOn(Date, 'now');
     const uuid = vi.spyOn(crypto, 'randomUUID');
-    // The named export of node:crypto follows the spy once the builtin's exports are synced.
     syncBuiltinESMExports();
 
-    vi.setSystemTime(new Date('2020-02-02T02:02:02Z'));
-    const earlier = await answers(new Corpus(sb.dir), list);
-    vi.setSystemTime(new Date('2031-03-03T13:03:03Z'));
-    const later = await answers(new Corpus(sb.dir), list);
+    vi.setSystemTime(new Date(day));
+    const then = await answers(new Corpus(sb.dir), list);
 
-    expect(differences(earlier, later)).toEqual([]);
-    expect(differences(cold, earlier)).toEqual([]);
+    expect(differences(cold, then)).toEqual([]);
     expect([random.mock.calls.length, now.mock.calls.length, uuid.mock.calls.length]).toEqual([0, 0, 0]);
 
-    // The spies see a call each, however it is made: a zero above is not a spy that was never wired.
     Math.random();
     Date.now();
     randomUUID();
@@ -271,7 +217,6 @@ describe('the answers', () => {
 
   it('writes LF only and one trailing newline', () => {
     const env: NodeJS.ProcessEnv = { ...process.env, KB_ROOT: sb.dir };
-    // Both set is a warning on stderr from node, and neither belongs to what the program prints.
     delete env['FORCE_COLOR'];
     delete env['NO_COLOR'];
     const id = ids[0] as string;
@@ -283,24 +228,16 @@ describe('the answers', () => {
     expect(bytes.at(-1)).toBe(0x0a);
     expect(bytes.at(-2)).not.toBe(0x0a);
     const text = bytes.toString('utf8');
-    // The bytes are the two-space JSON of the record and that newline, and the ones the in-process run printed.
     expect(text).toBe(serialize(JSON.parse(text)));
     expect(text).toBe(`${(cold.get(`record ${id}`) as Ran).out}\n`);
   }, REAL_TREE_TIMEOUT);
 });
 
 describe('document order', () => {
-  /** A record's pointer as its steps: an index is a number. */
   const stepsOf = (pointer: string): (string | number)[] => pointer.split('/').slice(1).map((s) => (/^\d+$/.test(s) ? Number(s) : s));
 
-  /** The two halves of a record, in the order a page has them. */
   const HALVES: readonly (string | number)[] = ['intro', 'blocks'];
 
-  /**
-   * Whether the element at pointer `a` comes before the one at `b` in the page:
-   * the intro before the blocks, an index before a later index, and an element
-   * before the elements it holds, whose pointers it is a prefix of.
-   */
   function comesBefore(a: string, b: string): boolean {
     const [x, y] = [stepsOf(a), stepsOf(b)];
     for (let i = 0; i < Math.min(x.length, y.length); i += 1) {
@@ -343,14 +280,12 @@ describe('document order', () => {
     const records = new Map(ids.map((id) => [id, printed(`record ${id}`) as RecordJson]));
     const problems: string[] = [];
 
-    // The anchors, in page order: each pointer comes after the one before it.
     for (const [id, r] of records) {
       const pointers = Object.values(r.anchors);
       const out = pointers.findIndex((p, i) => i > 0 && !comesBefore(pointers[i - 1] as string, p));
       if (out > 0) problems.push(`${id}: anchors ${pointers[out - 1] as string} then ${pointers[out] as string}`);
     }
 
-    // The links, in page order: the intro's, then each block's in the order of the blocks, each one after the one before in the markdown.
     let links = 0;
     for (const [id, r] of records) {
       const source = sb.read(r.source.path);
@@ -369,7 +304,6 @@ describe('document order', () => {
       }
     }
 
-    // The relations, in the order the page's own relationships block shows them: its group headings and the page each bullet links to.
     let rows = 0;
     for (const [id, r] of records) {
       const region = /<!-- relationships:start -->([\s\S]*?)<!-- relationships:end -->/.exec(sb.read(r.source.path));
@@ -385,7 +319,6 @@ describe('document order', () => {
       if (got.join('\n') !== shown.join('\n')) problems.push(`${id}: relations ${got.join(', ')} where the page shows ${shown.join(', ')}`);
     }
 
-    // Tags, aliases and solves, in the order the frontmatter lists them.
     const front = frontmatterMany(sb.dir, [...records.values()].map((r) => r.source.path), { lists: true });
     let unsorted = 0;
     for (const [id, r] of records) {
@@ -398,7 +331,6 @@ describe('document order', () => {
       }
     }
 
-    // Themes, in the order of the profiles of learning-paths.json; a theme's own tour in the order of its stages.
     const { profiles } = JSON.parse(sb.read('docs/data/learning-paths.json')) as { profiles: { id: string; stages: string[] }[] };
     const byRoute = new Map([...records.values()].map((r) => [r.route, r.id]));
     let memberships = 0;
@@ -414,13 +346,11 @@ describe('document order', () => {
     }
 
     expect(problems).toEqual([]);
-    // The checks above have something to hold: pages that carry lists, links, relations and a tour.
     expect(links).toBeGreaterThan(1000);
     expect(rows).toBeGreaterThan(1000);
     expect(unsorted).toBeGreaterThan(100);
     expect(memberships).toBeGreaterThan(100);
 
-    // The graph: its nodes in the order of `ls`, its edges in the order of docs/data/relations.json, its tours in profile order, its mentions page by page.
     const graph = printed('graph') as {
       nodes: { id: string }[];
       edges: { a: string; verb: string; b: string }[];

@@ -1,8 +1,3 @@
-/**
- * The per-page lint: every check on a page built to fail it, and the clean
- * pages of the fixture tree passing.
- */
-
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { explainBlock, writeKbFixture } from '../lib/fixtures.js';
@@ -99,7 +94,6 @@ describe('pageProblems', () => {
       'quick: no topic tag — what the page is about is the one tag it must carry, written first',
     ]);
     expect(at(['resilience', 'latency', 'latency'])).toEqual(['quick: tag "latency" is written twice']);
-    // Before the retag no term is a topic: no page is held to one.
     expect(pageProblems(corpus, quick(), { ...good, tags: ['latency', 'resilience'] }, body(PRINCIPLE.join('\n')), TERMS)).toEqual([]);
   });
 
@@ -137,7 +131,6 @@ describe('pageProblems', () => {
     expect(problems(`${explainBlock('Good.', 'B')}\n\nA third paragraph.`)).toEqual([
       'quick: KB-014 the explain block holds a paragraph after its example — it holds one paragraph, a costs list and one example, nothing else',
     ]);
-    // A principle may leave the costs list out; a pattern may not.
     expect(problems(explainBlock('Good.', 'B').replace(/- \*\*Latency[^]*?thresholds\.\n\n/, ''))).toEqual([]);
     const breaker = corpus.text('breaker').replace(/- \*\*Latency[^]*?thresholds\.\n\n/, '');
     expect(pageProblems(corpus, corpus.need('breaker'), { ...good, area: 'distributed-resilience' }, breaker, TERMS)).toContainEqual(expect.stringMatching(/^breaker: KB-014 no costs list/));
@@ -166,15 +159,12 @@ describe('pageProblems', () => {
       };
       const head = '## B\n<!--meta block=explain-->\n\n';
       const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${String(i)}`).join(' ');
-      // An entry with no `covers` is the explain ratchet.
       expect(run([{ ...entry('explain'), covers: undefined }], `${head}Short.`, 'Text.')).toEqual([]);
       expect(run([entry('explain')], `${head}**Bold.** Short.`, 'Text.')).toEqual([
         'quick: KB-014 the explanation opens with the bold label "Bold." — write plain prose, the heading says what it is',
       ]);
-      // Without an entry for its rule a page is not excused.
       expect(run([entry('costs')], `${head}Short.`, 'Text.')).toHaveLength(2);
       expect(run([entry('explain')], explainBlock('Good.', 'B'), words(90))).toEqual(['quick: KB-015 the description is 90 words — say what the page is for in 80 or fewer']);
-      // The description ratchet excuses a page to its maxWords, and no further.
       expect(run([entry('description', { maxWords: 90 })], explainBlock('Good.', 'B'), words(90))).toEqual([]);
       expect(run([entry('description', { maxWords: 90 })], explainBlock('Good.', 'B'), words(91))).toEqual(['quick: KB-015 the description is 91 words — say what the page is for in 80 or fewer']);
       expect(run([entry('description')], explainBlock('Good.', 'B'), 'One.\n\nTwo.')).toEqual([]);
@@ -191,7 +181,6 @@ describe('pageProblems', () => {
     const withGo = corpus.text('breaker').replace('## What it is', '```go\nx := 1\n```\n\n## What it is');
     expect(swap(withGo)).toEqual(['breaker: sketch language "go" is for pattern pages of area concurrency only — write this sketch in typescript']);
     expect(swap(body('```go\nx := 1\n```\n'), 'principle')).toEqual(['quick: sketch language "go" is for pattern pages of area concurrency only — write this sketch in typescript']);
-    // Any other page is held to its area: a pattern page whose structure row is in the concurrency area passes.
     const area = { ...corpus.need('breaker'), area: 'concurrency' };
     expect(pageProblems(corpus, area, { ...good, area: 'concurrency' }, withGo, TERMS).filter((m) => m.includes('sketch language'))).toEqual([]);
   });
@@ -209,7 +198,6 @@ describe('pageProblems', () => {
       writeKbFixture(odd.dir);
       odd.write('docs/data/relations.json', JSON.stringify({ relations: [{ a: 'storm', verb: 'befriends', b: 'quick', note_a: '', note_b: '' }] }));
       const c = new Corpus(odd.dir);
-      // The side that reads the inverse cannot: render-relations refuses the verb outright.
       expect(pageProblems(c, c.need('quick'), good, body(PRINCIPLE.join('\n')), TERMS)).toEqual(['quick: relations: unknown verb "befriends"']);
       expect(pageProblems(c, c.need('storm'), { ...good, area: 'hazards' }, c.text('storm'), TERMS)).toEqual(['storm: unknown relation verb "befriends"']);
       odd.write('docs/data/relations.json', JSON.stringify({ relations: [{ a: 'quick', verb: 'combines-with', b: 'gone', note_a: '', note_b: '' }] }));
@@ -356,7 +344,6 @@ describe('the pieces', () => {
       expect(list.excuses('explain', 'docs/a.md')).toBe(true);
       expect(list.excuses('explain', 'docs/c.md')).toBe(false);
       expect(list.excuses('costs', 'docs/c.md')).toBe(true);
-      // The same file read again is the same compiled list; a changed file is read afresh.
       expect(shapeRatchets(box.dir)).toBe(list);
       box.write('docs/data/allow/kb-shape.json', JSON.stringify({ entries: [] }));
       expect(shapeRatchets(box.dir).excuses('explain', 'docs/a.md')).toBe(false);

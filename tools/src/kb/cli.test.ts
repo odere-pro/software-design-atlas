@@ -1,11 +1,3 @@
-/**
- * kb.mjs v2 end to end over the fixture tree (`writeKbFixture` in
- * tools/src/lib/fixtures.ts): every read command, text and --json, the
- * argument rules and the failures, driven in-process through `run`. The real
- * tree is write-tree.test.ts's, for the writers, and relevance.test.ts's, for
- * `find`.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -50,7 +42,6 @@ async function kb(at: string | Corpus, ...argv: string[]): Promise<Ran> {
   const code = await run(argv, { out: (l) => out.push(l), err: (l) => err.push(l) }, at);
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
-/** The hits of a `find --json` envelope. */
 const hits = (out: string): { id: string; why: string | null }[] => (JSON.parse(out) as { hits: { id: string; why: string | null }[] }).hits;
 
 const json = async (...argv: string[]): Promise<Record<string, unknown>> => {
@@ -173,7 +164,6 @@ describe('the surface', () => {
   it('exits 2, as misuse, on a command that needs an id and is given none', async () => {
     for (const cmd of ['get', 'related', 'backlinks', 'refs', 'set', 'wild', 'production', 'explain']) {
       for (const extra of [[], ['--json']]) {
-        // An operation is refused in the table's words, as the servers refuse the tool call; the rest by the corpus.
         const err = cmd === 'get' || cmd === 'related' ? 'missing argument "id"' : 'unknown id: (none given)';
         expect(await kb(root, cmd, ...extra), cmd).toEqual({ code: 2, out: '', err });
       }
@@ -188,7 +178,6 @@ describe('the surface', () => {
     expect(await kb(root, 'find', 'x'.repeat(2001))).toEqual({ code: 2, out: '', err: '"q" is at most 2000 characters long' });
     expect(await kb(root, 'find', '')).toEqual({ code: 2, out: '', err: '"q" is not empty' });
     expect(await kb(root, 'ls', '--tag', '-x')).toEqual({ code: 2, out: '', err: '"tag" is lower-case letters, digits and hyphens, not starting with a hyphen' });
-    // A repeated flag keeps its last value, and --fields is read as the HTTP server reads it: split at commas, each item trimmed, empty items dropped.
     expect(await kb(root, 'find', 'x', '--kind', 'Pattern', '--kind', 'pattern')).toMatchObject({ code: 0 });
     expect(Object.keys(hits((await kb(root, 'find', 'kafka', '--fields', 'name, tags', '--json')).out)[0] as object)).toEqual(['id', 'kind', 'essence', 'why', 'doc', 'name', 'tags']);
     expect(Object.keys(hits((await kb(root, 'find', 'kafka', '--fields', ',name,', '--json')).out)[0] as object)).toEqual(['id', 'kind', 'essence', 'why', 'doc', 'name']);
@@ -210,7 +199,6 @@ describe('the surface', () => {
       expect(r.err, argv.join(' ')).toMatch(/^usage: kb\.mjs new <id> --kind /);
     }
     expect(await kb(root, 'set', 'quick')).toEqual({ code: 2, out: '', err: 'nothing to set — pass --aliases / --tags / --solves / --asks / --favourite / --essence' });
-    // Text that is no JSON, JSON of the wrong shape, a word that is not true or false and a place that is not a number are the wrong form.
     expect(await kb(root, 'set', 'quick', '--aliases', '[x')).toMatchObject({ code: 2, out: '', err: expect.stringMatching(/^--aliases is not valid JSON: /) });
     expect(await kb(root, 'set', 'quick', '--aliases', '"x"')).toEqual({ code: 2, out: '', err: '--aliases: must be a JSON array' });
     expect(await kb(root, 'set', 'quick', '--favourite', 'yes')).toEqual({ code: 2, out: '', err: '--favourite: must be true or false' });
@@ -223,7 +211,6 @@ describe('the surface', () => {
 
   it('keeps exit 1 for a well-formed writer call the knowledge base refuses', async () => {
     const before = sb.snapshot();
-    // A verb that is no verb, a page related to itself, a tag outside the vocabulary and a kind there is none of.
     const verb = await kb(root, 'link', 'breaker', 'loves', 'queue');
     expect(verb).toMatchObject({ code: 1, out: '' });
     expect(verb.err).toMatch(/^usage: kb\.mjs link <from> <verb> <to> /);
@@ -307,7 +294,6 @@ describe('get', () => {
     for (const json of [[], ['--json']]) {
       const r = await kb(root, 'get', 'quick', '--block', 'constructor', ...json);
       expect(r).toEqual({ code: 1, out: '', err: 'no block "constructor" on quick. has: description, explain, rationale, applying, overreach, relationships' });
-      // A name the table's block pattern does not take is a malformed call before it is a missing block.
       for (const name of ['toString', '__proto__', 'hasOwnProperty']) {
         expect(await kb(root, 'get', 'quick', '--block', name, ...json), name).toEqual({ code: 2, out: '', err: '"block" is block names of lower-case letters, digits and hyphens, joined by commas' });
       }
@@ -421,7 +407,6 @@ describe('get', () => {
     });
     const u = await json('get', 'breaker', '--block', 'usecases');
     expect((u['items'] as { usecases: unknown[] }).usecases[0]).toEqual({ lead: 'Payment gateway', note: 'Checkout fails fast while the card processor is down.' });
-    // All five at once on the whole page; none on a block that is none of them.
     expect(Object.keys((await json('get', 'breaker'))['items'] as object)).toEqual(['wild', 'production', 'explain', 'examples', 'usecases']);
     expect(await json('get', 'breaker', '--block', 'usage')).not.toHaveProperty('items');
   });
@@ -451,7 +436,6 @@ describe('get', () => {
     expect(r.out).toContain('## tour\n\nBREAKER\n\nTrip open after enough failures.\n\nRETRY\n\nTry again, briefly.');
     expect(r.out).toContain('| Ride out a blip | Retry |');
     expect(r.out).toContain('## siblings\n\n- Loop — The other theme.\n- A sibling with no link.');
-    // Kind is the folder: a theme filed in a designs tier is still a theme.
     expect((await json('get', 'loop'))['kind']).toBe('theme');
   });
 });
@@ -505,7 +489,6 @@ describe('ls and find listings', () => {
     }
     expect((await kb(root, 'ls', '--band', 'distribted')).err).toMatch(/^unknown band: distribted\nthe bands are: distributed, /);
     expect((await kb(root, 'ls', '--tag', 'resilient')).err).toMatch(/^unknown tag: resilient\nthe tags are: .*\bresilience\b/);
-    // A kind with no page here is a kind all the same: the answer is that there is none.
     expect((await kb(root, 'ls', '--kind', 'hazard', '--band', 'distributed')).out).toMatch(/0 entries\.$/);
   });
 
@@ -527,7 +510,6 @@ describe('ls and find listings', () => {
       hasExplain: true,
     });
     expect(rows[1]).not.toHaveProperty('hasExample');
-    // Reading order: the designs tier that files `loop` comes before the themes area.
     expect(JSON.parse((await kb(root, 'ls', '--kind', 'theme', '--json')).out).map((r: { id: string }) => r.id)).toEqual(['loop', 'steady']);
   });
 
@@ -549,7 +531,6 @@ describe('ls and find listings', () => {
     expect(JSON.parse((await kb(root, 'find', '--kind', 'hazard', '--json')).out)).toHaveLength(1);
     expect(JSON.parse((await kb(root, 'find', '--band', 'messaging', '--json')).out)).toHaveLength(1);
     expect(await kb(root, 'find')).toEqual({ code: 2, out: '', err: 'missing argument "q"' });
-    // A query of no words is no query: with a filter it lists.
     expect((await kb(root, 'find', '', '--tag', 'messaging')).out).toBe((await kb(root, 'find', '--tag', 'messaging')).out);
   });
 });
@@ -568,7 +549,6 @@ describe('find', () => {
     expect(j[0]?.id).toBe('brokers');
     expect(hits((await kb(root, 'find', 'the', 'page', '--limit', '2', '--json')).out)).toHaveLength(2);
     expect(hits((await kb(root, 'find', 'the', 'page', '--n', '2', '--json')).out)).toHaveLength(2);
-    // Given both, --limit wins.
     expect(hits((await kb(root, 'find', 'the', 'page', '--limit', '1', '--n', '3', '--json')).out)).toHaveLength(1);
   });
 
@@ -592,7 +572,6 @@ describe('find', () => {
   });
 
   it('refuses an --n that is not a whole number of 1 or more, as misuse, rather than reading it as no cap', async () => {
-    // The table's words: --n is --limit, a whole number is written in digits, and the bounds are the operation's.
     const said: Readonly<Record<string, string>> = { '0': '"limit" is 1 or more', '-1': '"limit" is 1 or more', '99': '' };
     for (const n of ['0', 'abc', '-1', '2.5', '1e3', '', '+3', ' 3', '99']) {
       for (const cmd of ['find', 'brief']) {
@@ -603,7 +582,6 @@ describe('find', () => {
         }
       }
     }
-    // A filter-only listing and a missing query read --n too: a typo there is still a typo.
     expect((await kb(root, 'find', '--tag', 'messaging', '--n', 'abc')).code).toBe(2);
     expect((await kb(root, 'brief', '--n', 'abc')).code).toBe(2);
   });
@@ -658,7 +636,6 @@ describe('find', () => {
 describe('find on the hybrid lane', () => {
   let box: Sandbox;
   const STORE = 'file:tmp/rag.json';
-  /** One call over the record fixture with `env` as the process environment. */
   const at = async (env: NodeJS.ProcessEnv, ...argv: string[]): Promise<Ran> => {
     const out: string[] = [];
     const err: string[] = [];
@@ -683,7 +660,6 @@ describe('find on the hybrid lane', () => {
     expect(lines.filter((l) => /^\S+ {2}\(/.test(l))).toHaveLength(3);
     expect(lines.at(-2)).toBe('3 match(es). Next: kb.mjs get <id> [--block usage]');
     expect(lines.at(-1)).toBe(`lane: hybrid — store ${STORE} (hash), fresh; confidence-gated, k=10, weight=0.95, threshold=1.025, slot=2; fused with the vector ranking`);
-    // With no store and no --lane, the same call is the keyword lane, with no lane line.
     const keyword = await at({}, 'find', 'zzyzx', 'qwvx', 'plugh');
     expect(keyword.out).toBe('no match for "zzyzx qwvx plugh"');
   });
@@ -693,7 +669,6 @@ describe('find on the hybrid lane', () => {
     const e = JSON.parse(r.out) as { lane: string; store: { fresh: boolean }; fallback: null; settings: string; hits: Record<string, unknown>[] };
     expect(Object.keys(e)).toEqual(['lane', 'store', 'fallback', 'settings', 'hits']);
     expect(e).toMatchObject({ lane: 'hybrid', store: { path: STORE, embedder: 'hash', fresh: true, staleDocs: 0 }, fallback: null });
-    // The keyword lane is sure of its one page here, so the gate keeps its ranking.
     expect(e.hits.map((h) => h['id'])).toEqual(['breaker']);
     expect(Object.keys(e.hits[0] as object)).toEqual(['id', 'kind', 'essence', 'why', 'doc']);
     expect(e.hits[0]).toMatchObject({ id: 'breaker', why: 'A dependency stops answering and your threads wait.', doc: { id: expect.stringMatching(/^breaker\//) as string } });
@@ -773,7 +748,6 @@ describe('brief', () => {
       expect(Object.keys(b.related), q.join(' ')).toEqual(want);
       sizes.push(want.length);
     }
-    // Fewer than three when a theme is among the top three or the list is short; none when all are themes.
     expect(sizes).toEqual([1, 0, 2, 3, 2]);
   });
 
@@ -811,7 +785,6 @@ describe('brief', () => {
   it('refuses a missing query as misuse and a theme id that is not a theme as a failed lookup; says so when nothing matches', async () => {
     const missing = { code: 2, out: '', err: 'missing argument "q"' };
     expect(await kb(root, 'brief')).toEqual(missing);
-    // Unlike find, a filter does not stand in for the query.
     expect(await kb(root, 'brief', '--kind', 'pattern', '--json')).toEqual(missing);
     expect(await kb(root, 'brief', 'queue', '--theme', 'breaker')).toEqual({ code: 1, out: '', err: 'not a theme id: breaker' });
     expect(await kb(root, 'brief', 'zebra', 'unicorn')).toEqual({ code: 0, out: 'no match for "zebra unicorn"', err: '' });
@@ -823,9 +796,7 @@ describe('brief', () => {
       out: JSON.stringify({ query: 'zebra unicorn', matches: [], theme: null, related: {} }, null, 2),
       err: '',
     });
-    // The query is lower-cased, as it is for a hit.
     expect((JSON.parse((await kb(root, 'brief', 'ZEBRA', '--json')).out) as { query: string }).query).toBe('zebra');
-    // A filter that leaves nothing to match is the same answer.
     expect(JSON.parse((await kb(root, 'brief', 'queue', '--kind', 'hazard', '--band', 'distributed', '--json')).out)).toMatchObject({ matches: [], theme: null, related: {} });
   });
 
@@ -868,7 +839,6 @@ describe('backlinks and refs', () => {
     try {
       writeKbFixture(quiet.dir);
       quiet.write('docs/data/relations.json', JSON.stringify({ relations: [{ a: 'quick', verb: 'combines-with', b: 'retry', note_a: '', note_b: '' }] }));
-      // With no edge between them, breaker and retry now mention each other in prose.
       expect((await kb(quiet.dir, 'backlinks', 'retry')).out).toBe(
         '# Retry — 1 inbound relation(s)\n\n  quick  [combines-with]\n\nMentioned in prose by: breaker\nMentions in its own prose: breaker',
       );
@@ -913,7 +883,6 @@ describe('backlinks and refs', () => {
         '\nuntyped — linked in prose, no typed relation (1)\n  queue',
       ].join('\n'),
     );
-    // A sibling row is a typed carrier, not a prose link.
     expect((await kb(root, 'refs', 'loop')).out).toContain('\ntheme members (2)\n  queue [Holds the work], /patterns/gone.html\n\nprose links (0)\n\nmermaid clicks (0)\n');
   });
 
@@ -940,7 +909,6 @@ describe('backlinks and refs', () => {
     for (const cmd of ['validate', 'refs']) {
       expect(await kb(root, cmd, '--file', path.join(root, 'docs/reference/notes.md')), cmd).toEqual({ code: 1, out: '', err: why('docs/reference/notes.md') });
     }
-    // The kind pages still answer, and the listing leaves the reference row out.
     expect((await kb(root, 'ls')).out.endsWith('\n10 entries.')).toBe(true);
   });
 });
@@ -998,10 +966,8 @@ describe('record, graph and resolve', () => {
   });
   afterAll(() => rsb.cleanup());
 
-  /** What the process would write for a call: its lines, each ended by the newline `main` adds. */
   const bytes = (r: Ran): string => `${r.out}\n`;
 
-  /** A tree of its own with the breaker page edited, for a citation that has stopped being ok. */
   async function withBreaker(edit: (text: string) => string, ...argv: string[]): Promise<Ran> {
     const own = makeSandbox();
     try {
@@ -1043,7 +1009,6 @@ describe('record, graph and resolve', () => {
     expect(lines).toHaveLength(listed.length);
     expect(lines.map((line) => (JSON.parse(line) as { id: string }).id)).toEqual(listed);
     lines.forEach((line, i) => expect(line).toBe(JSON.stringify(recordOf(direct, listed[i] as string))));
-    // Compact: no indentation, and a record is one line however many blocks it has.
     expect(r.out).not.toMatch(/\n {2}|^ {2}/);
     expect(await kb(rsb.dir, 'record', '--all', '--json')).toEqual(r);
   });
@@ -1066,7 +1031,6 @@ describe('record, graph and resolve', () => {
     const r = await kb(rsb.dir, 'record', 'retry', '--block', 'usage,zzz');
     expect(r).toMatchObject({ code: 1, out: '' });
     expect(r.err).toBe('no block "zzz" on retry. has: description, explain, structure, variations, tradeoffs, usage, sketch, relationships');
-    // A malformed list is the call's fault and is said first, before the id is looked up.
     expect(await kb(rsb.dir, 'record', 'nope', '--block', 'a,')).toMatchObject({ code: 2, out: '' });
   });
 
@@ -1346,13 +1310,11 @@ describe('doc, reindex and a writer\'s --reindex', () => {
     expect(link.code, link.err).toBe(0);
     const linked = new Set(Object.keys((JSON.parse(box.read('tmp/writers.json')) as { docs: object }).docs).map((id) => id.split('/')[0]));
     expect([...linked].sort()).toEqual(['breaker', 'queue', 'retry']);
-    // A write that lands and a reindex the store refuses: the write stays, and the call says both.
     box.write('tmp/writers.json.lock', `${String(process.pid)}\n`);
     const busy = await at(env, 'unlink', 'queue', 'retry', '--reindex');
     expect(busy.code).toBe(1);
     expect(busy.err).toBe(`the write landed, and the reindex was refused: another reindex holds tmp/writers.json.lock (pid ${String(process.pid)}); try again when it finishes`);
     box.rm('tmp/writers.json.lock');
-    // A store that cannot be read at all is a crash, after the write, and is thrown as one.
     fs.mkdirSync(path.join(box.dir, 'tmp/a-folder'), { recursive: true });
     await expect(at({ ATLAS_RAG_STORE: 'file:tmp/a-folder', ATLAS_RAG_EMBED: 'hash' }, 'set', 'breaker', '--favourite', 'false', '--reindex')).rejects.toThrow(/EISDIR/);
   });

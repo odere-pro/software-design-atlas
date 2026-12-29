@@ -1,9 +1,3 @@
-/**
- * The page `kb.mjs new` writes, from its parts: every required block in
- * order, each with the placeholder its shape takes, and a page the dialect
- * reads back without a problem.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { printFrontmatter } from '../lib/frontmatter.js';

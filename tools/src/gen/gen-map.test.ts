@@ -1,10 +1,3 @@
-/**
- * The docs map's page table, rendered from the structure file into its marked
- * block in docs/README.md (spec: kb.content.docs-map, map-page;
- * kb.generation.marked-blocks): one row per area that lists pages, written or
- * checked byte for byte, and nothing outside the markers touched.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { structureJson } from '../lib/fixtures.js';
@@ -17,7 +10,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A hand-written map with an empty block. */
 const MAP_PAGE = ['# Docs map', '', 'Every page, one link away.', '', '<!-- docs-map:start -->', '', '<!-- docs-map:end -->', '', 'After the block.', ''].join('\n');
 
 function tree(): void {

@@ -1,15 +1,3 @@
-/**
- * The `RagStore` contract over both adapters, file and sqlite: an empty store
- * that creates nothing, upsert, state, replacing a changed doc, remove, vectors
- * in id order, reset, the fingerprint, the model digest, what a second instance reads back, and a parent folder
- * created on the first write. Then what each adapter adds: the file store's
- * JSON shape, its temporary file and its refusals; the sqlite store's schema
- * and journal, Float32 vectors, atomic writes, close and reopen, and its
- * refusals of a directory and a file that is not a database. Then
- * `openStore` and `storeFileOf`: both schemes from the root, and misuse on an
- * empty path or another scheme.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -52,7 +40,6 @@ const ADAPTERS: readonly [string, string, (file: string) => RagStore][] = [
 ];
 
 describe.each(ADAPTERS)('the %s store keeps the RagStore contract', (_name, base, make) => {
-  /** Every instance a test opens, closed after it, so a temporary folder is never held open. */
   const opened: RagStore[] = [];
   const open = (file: string): RagStore => {
     const store = make(file);
@@ -214,7 +201,6 @@ describe('sqliteStore', () => {
   });
 
   it('sets synchronous = NORMAL on the connection it opens', async () => {
-    // The setting lives on the connection alone, so it is read off the store's own exec calls.
     const exec = vi.spyOn(DatabaseSync.prototype, 'exec');
     const store = sqliteStore(file());
     await store.reset('hash');

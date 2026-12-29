@@ -1,34 +1,3 @@
-/**
- * The evolution guard (tools/src/contract/evolution.ts). What it defends: a
- * published schema only grows inside its major version, so a reader written
- * against `kb-record/1` keeps reading `kb-record/1`. A key, a type, a value or
- * a promise a schema made is never taken back, and what would take one back is
- * a new major version, a new file beside the old one.
- *
- * The baseline is tools/src/contract/golden/<schema>.json, a byte copy of each
- * published schema as it was last frozen: a file of the tree, so that it is
- * there in the pre-commit hook's extract, which has no git history. The real
- * tree is held to it at the end of this file: each schema must be its copy byte
- * for byte, so any edit of a schema fails until the copy is refreshed. The
- * failure says which edit it is: a break is named with its JSON Pointer, and an
- * edit that lost nothing reads `gained only` with the command that refreshes
- * the copy. Before that, each rule is proven on a small pair of schemas, the
- * frozen one and the current one: what may be gained is passed by the
- * comparison, and each thing that may not be lost or changed is named. A meta
- * test then holds the rules to the keywords the contract allows, so that a
- * keyword added to the vocabulary cannot be added without a rule here.
- *
- *   KB_GOLDEN=update   freeze every schema that has no copy and every one that
- *                      only gained since its copy, in place of only comparing:
- *                      `KB_GOLDEN=update make tools-test T=evolution`. A schema
- *                      that lost or changed something is refused, so an update
- *                      never freezes a break; a break is a new major version.
- *
- * A frozen copy with no schema file fails the test, and update leaves it where
- * it is: deleting a frozen copy is a decision for a person, and so is freezing
- * a change this guard cannot prove additive (delete the copy, then update).
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -44,14 +13,12 @@ const UPDATE = (process.env['KB_GOLDEN'] ?? '') === 'update';
 
 type Schema = Record<string, unknown>;
 
-/** What the guard says of a pair of schemas, one `<pointer>: <message>` line each; the document itself is `/`. */
 const said = (frozen: unknown, current: unknown): string[] => evolutionViolations(frozen, current).map((v) => `${v.pointer === '' ? '/' : v.pointer}: ${v.message}`);
 
 const S: Schema = { type: 'string' };
 const I: Schema = { type: 'integer' };
 const N: Schema = { type: 'null' };
 
-/** An object schema listing `properties` in that order. */
 const object = (properties: Schema, extra: Schema = {}): Schema => ({ type: 'object', properties, ...extra });
 
 describe('a schema may gain', () => {
@@ -107,7 +74,6 @@ describe('a schema may gain', () => {
   });
 });
 
-/** One thing a schema may not do: the keyword its rule is about, and a pair of schemas that does it, with what the guard says. */
 const breaks: [keyword: string, name: string, frozen: unknown, current: unknown, lines: string[]][] = [
   ['properties', 'drop a property', object({ a: S, b: S }), object({ a: S }), ['/properties/b: property "b" was removed']],
   ['properties', 'drop a property of a definition', { $defs: { row: object({ id: S, fp: S }) } }, { $defs: { row: object({ id: S }) } }, ['/$defs/row/properties/fp: property "fp" was removed']],
@@ -258,7 +224,6 @@ describe('formatViolation', () => {
 
 describe('the real kb-record-1 schema', () => {
   const read = (): Schema => JSON.parse(fs.readFileSync(path.join(schemaDir(REPO_ROOT), 'kb-record-1.json'), 'utf8')) as Schema;
-  /** A deep copy of the real schema, handed to `edit` to change. */
   const edited = (edit: (schema: Schema) => void): Schema => {
     const copy = structuredClone(read());
     edit(copy);
@@ -307,7 +272,6 @@ describe('the real kb-mcp-1 schema', () => {
     return copy;
   };
   const at = (schema: Schema, ...keys: string[]): Schema => keys.reduce((node, key) => node[key] as Schema, schema);
-  /** The `properties` of the arguments a tool's inputSchema lists. */
   const args = (s: Schema, tool: string): Schema => at(s, '$defs', tool, 'properties', 'inputSchema', 'properties', 'properties');
 
   it('may gain a tool after the last, an optional argument, an envelope key, a hit field and a lane, all at once', () => {

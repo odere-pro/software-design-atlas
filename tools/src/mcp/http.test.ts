@@ -1,14 +1,3 @@
-/**
- * The HTTP server (tools/src/mcp/http.ts) in-process, over the kb record
- * fixture (`writeRecordFixture` in tools/src/lib/fixtures.ts), each server on
- * a free port of 127.0.0.1. The routes and their statuses, every item of the
- * security list in the module's header, the rules of the tool that writes
- * (POST only, a token even on loopback, 409 while the lock is held, its own
- * timeout, its slot held until it ends), the slots a call holds, and the
- * program's flags, environment, shutdown and misuse. What the bodies mean
- * against kb-http-1.json is tools/src/contract/http-surface.test.ts's.
- */
-
 import http from 'node:http';
 import path from 'node:path';
 import { Writable } from 'node:stream';
@@ -53,7 +42,6 @@ beforeAll(() => {
 });
 afterAll(() => sb.cleanup());
 
-/** One answer, read whole. */
 interface Answer {
   readonly status: number;
   readonly headers: http.IncomingHttpHeaders;
@@ -61,14 +49,12 @@ interface Answer {
   readonly json: unknown;
 }
 
-/** A listening server and the stderr lines it logged. */
 interface Running {
   readonly port: number;
   readonly lines: string[];
   close(): Promise<void>;
 }
 
-/** Start a server over `a` on a free port, with `opts` over the defaults. */
 async function start(opts: Partial<HttpOptions> = {}, a: Atlas = atlas): Promise<Running> {
   const lines: string[] = [];
   const server = createHttpServer(a, { host: '127.0.0.1', token: null, cors: [], logBodies: false, log: (l) => lines.push(l), ...opts });
@@ -85,7 +71,6 @@ async function start(opts: Partial<HttpOptions> = {}, a: Atlas = atlas): Promise
   };
 }
 
-/** Read a response whole. */
 function readAll(res: http.IncomingMessage): Promise<Answer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -98,7 +83,6 @@ function readAll(res: http.IncomingMessage): Promise<Answer> {
   });
 }
 
-/** One request to the server on `port`, its body written whole when given. */
 function ask(port: number, method: string, target: string, headers: http.OutgoingHttpHeaders = {}, body?: string | Buffer): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port, method, path: target, headers, agent: false }, (res) => void readAll(res).then(resolve));
@@ -109,14 +93,11 @@ function ask(port: number, method: string, target: string, headers: http.Outgoin
 
 const JSON_TYPE = { 'content-type': 'application/json' };
 
-/** POST `args` as JSON to one tool. */
 const post = (port: number, tool: string, args: unknown, headers: http.OutgoingHttpHeaders = {}): Promise<Answer> =>
   ask(port, 'POST', `/tools/${tool}`, { ...JSON_TYPE, ...headers }, JSON.stringify(args));
 
-/** The text of a tool result's one item. */
 const textOf = (a: Answer): string => ((a.json as ToolResult).content[0] as { text: string }).text;
 
-/** A writable that keeps what is written to it. */
 function sink(): { stream: Writable; text: () => string } {
   const chunks: string[] = [];
   const stream = new Writable({
@@ -672,7 +653,6 @@ describe('the security checks', () => {
 });
 
 describe('the tool that writes', () => {
-  /** An Atlas over the fixture whose store is a file store filled by the hash embedder. */
   const writer = (): Atlas => new Atlas(sb.dir, { ATLAS_RAG_STORE: 'file:tmp/http-store.json', ATLAS_RAG_EMBED: 'hash' }, () => undefined);
   const BEARER = { authorization: 'Bearer tok' };
 
@@ -696,7 +676,6 @@ describe('the tool that writes', () => {
       const done = await post(s.port, 'atlas_reindex', { ids: ['breaker'] }, BEARER);
       expect(done.status, done.text).toBe(200);
       expect(JSON.parse(textOf(done))).toMatchObject({ store: 'file:tmp/http-store.json', embedder: 'hash', removed: 0 });
-      // The parent's pid: a live process other than this one, so the lock is held and not stale.
       sb.write('tmp/http-store.json.lock', `${String(process.ppid)}\n`);
       const busy = await post(s.port, 'atlas_reindex', { dry: true }, BEARER);
       expect(busy.status).toBe(409);
@@ -766,7 +745,6 @@ describe('the helpers', () => {
 });
 
 describe('serveHttp and main', () => {
-  /** Run serveHttp until it logs where it serves; the port it bound and the run's promise. */
   async function serving(argv: readonly string[], env: NodeJS.ProcessEnv = {}): Promise<{ port: number; done: Promise<number>; err: () => string }> {
     const err = sink();
     const done = serveHttp(argv, { stdout: sink().stream, stderr: err.stream }, env);

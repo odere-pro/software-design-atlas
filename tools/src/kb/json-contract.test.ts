@@ -1,30 +1,3 @@
-/**
- * The `--json` contract of every kb.mjs read command, pinned to the key.
- *
- * Skills and agents parse this output, so a renamed, dropped or retyped key
- * must fail here rather than in a consumer. Each command runs against the
- * fixture tree the other cli tests use, and its result is compared as an exact
- * sorted key set with the type of every value. The fields a row only carries
- * when the page has them (a favourite flag, aliases, a sketch marker) are
- * pinned on the one fixture page that has them all, and every other row must
- * stay inside that set and keep the always-present core.
- *
- * An error is not JSON: a failed command writes one line to stderr and nothing
- * to stdout, with or without `--json`, and exits 1 when the call was well made
- * and failed (an unknown id or block) or 2 when it was made badly (an unknown
- * command or flag, a flag with no value, a missing argument, a crash). That
- * shape is pinned too.
- *
- * What the commands print is also published: tools/src/contract/schema/
- * kb-cli-1.json holds one definition per command, and `record` and `graph`,
- * which each print one whole document, have the schema of their own
- * (kb-record-1.json, kb-graph-1.json). Each describe below ends in a test that
- * holds the command's output to its schema in the form the repo checks (every
- * object closed, every key in the order the schema lists it), and the last
- * describes hold the schema files themselves to the facts a fixture tree cannot
- * show.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -67,7 +40,6 @@ async function kb(...argv: string[]): Promise<Ran> {
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-/** The parsed `--json` output of a command that exits as expected. */
 async function asJson(code: number, ...argv: string[]): Promise<unknown> {
   const r = await kb(...argv, '--json');
   expect(r.code, r.err).toBe(code);
@@ -75,16 +47,13 @@ async function asJson(code: number, ...argv: string[]): Promise<unknown> {
   return JSON.parse(r.out) as unknown;
 }
 
-/** One value's type, with arrays and null told apart from objects. */
 const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
 
-/** An object as `{ key: type }` with its keys sorted, so a diff names the key that moved. */
 function shape(v: unknown): Record<string, string> {
   const o = v as Record<string, unknown>;
   return Object.fromEntries(Object.keys(o).sort().map((k) => [k, typeOf(o[k])]));
 }
 
-/** Every key of the richest catalog row, with its type. */
 const NODE: Record<string, string> = {
   aliases: 'array',
   band: 'string',
@@ -99,10 +68,8 @@ const NODE: Record<string, string> = {
   solves: 'array',
   tags: 'array',
 };
-/** The keys every catalog row has, whatever the page. */
 const CORE = ['band', 'essence', 'id', 'kind', 'name', 'path'];
 
-/** A catalog row: inside the full set, types as pinned, core present. */
 function expectNode(row: unknown, extra: Record<string, string> = {}): void {
   const s = shape(row);
   for (const k of CORE) expect(s, `row lacks ${k}`).toHaveProperty(k);
@@ -110,11 +77,9 @@ function expectNode(row: unknown, extra: Record<string, string> = {}): void {
   for (const [k, t] of Object.entries(s)) expect(allowed[k], `unexpected key ${k}`).toBe(t);
 }
 
-/** A relation row: `verb` is the name to read, `type` its deprecated alias, and the two come right after each other, equal. */
 const RELATION = { label: 'string', note: 'string', to: 'string', type: 'string', verb: 'string' };
 const THEME_REF = { href: 'string', id: 'string', name: 'string', role: 'string' };
 
-/** A relation row has its keys in this order, `verb` right after its alias (`type`, `rel` in refs), and equal to it. */
 function expectRelationRow(row: unknown, keys: string[], alias = 'type'): void {
   const r = row as Record<string, unknown>;
   expect(Object.keys(r)).toEqual(keys);
@@ -123,7 +88,6 @@ function expectRelationRow(row: unknown, keys: string[], alias = 'type'): void {
   expect(r['verb']).toBe(r[alias]);
 }
 
-/** The part of a schema node the checks below read. */
 interface SchemaNode {
   readonly $ref?: string;
   readonly $id?: string;
@@ -140,7 +104,6 @@ interface SchemaNode {
   readonly $defs?: Readonly<Record<string, SchemaNode>>;
 }
 
-/** One schema file as written, for the checks that read what the file says rather than what it accepts. */
 const files = new Map<string, SchemaNode>();
 function schemaFile(base: string): SchemaNode {
   let file = files.get(base);
@@ -151,40 +114,28 @@ function schemaFile(base: string): SchemaNode {
   return file;
 }
 
-/** The kb-cli schema file as written. */
 const cliSchema = (): SchemaNode => schemaFile(SCHEMA_BASES.cli);
 
-/** The definitions of a schema file, by name. */
 const defsOf = (file: SchemaNode): Readonly<Record<string, SchemaNode>> => file.$defs as Readonly<Record<string, SchemaNode>>;
 
-/** A definition of the kb-cli schema, by name. */
 function definitionOf(name: string): SchemaNode {
   return defsOf(cliSchema())[name] as SchemaNode;
 }
 
-/**
- * The published schemas in the form the repo checks them, every object closed
- * to a key the schema does not list, so a key the code starts printing without
- * the schema saying so is a finding. Made on first use: a schema that does not
- * compile fails the tests that need it and not the file.
- */
 let published: SchemaSet | undefined;
 function schemas(): SchemaSet {
   published ??= contractSchemas(REPO_ROOT, { closed: true });
   return published;
 }
 
-/** Every way `value` breaks the schema `id`, in the form the repo checks, as the lines a gate would print. */
 function findingsOfId(id: string, value: unknown): string[] {
   return schemas().validate(id, value).map(formatFinding);
 }
 
-/** Every way `value` breaks the schema `command`'s output is held to, as the lines a gate would print. */
 function findingsOf(command: string, value: unknown): string[] {
   return findingsOfId(CLI_OUTPUT_SCHEMAS[command] as string, value);
 }
 
-/** A call run over a tree of its own, or over a corpus already read, as `kb` runs one over the shared fixture. */
 async function runAt(dir: string | Corpus, ...argv: string[]): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -192,35 +143,18 @@ async function runAt(dir: string | Corpus, ...argv: string[]): Promise<Ran> {
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-/**
- * The schema files as written, for the key-order check (tools/src/lib/schema-order.ts):
- * the schema is written in the order each command prints, so a reader of the file
- * sees the output's order, and a key the code moves without the schema moving is a
- * finding. Read on first use.
- */
 let written: JsonSchema[] | undefined;
 
-/**
- * The key-order problems of `output`, what `command` printed, against the
- * schema it is published in: a definition of kb-cli-1.json, or the whole of the
- * record's or the graph's own file.
- */
 function orderProblemsOf(command: string, output: unknown): string[] {
   written ??= readSchemaDir(schemaDir(REPO_ROOT));
   return keyOrderProblemsOf(written, CLI_OUTPUT_SCHEMAS[command] as string, output);
 }
 
-/**
- * Hold `output`, what `call` printed, to the published schema for `command`:
- * no finding against the closed schema, and every key in the order the schema
- * lists it. The lines of whatever is wrong are the failure message.
- */
 function expectConforms(command: string, output: unknown, call: string): void {
   expect(findingsOf(command, output), `${call} against ${CLI_OUTPUT_SCHEMAS[command] as string}`).toEqual([]);
   expect(orderProblemsOf(command, output), `${call}: key order`).toEqual([]);
 }
 
-/** The ids of every page of the fixture tree. */
 async function pageIds(): Promise<string[]> {
   return ((await asJson(0, 'ls')) as { id: string }[]).map((r) => r.id);
 }
@@ -236,7 +170,6 @@ describe('find --json', () => {
   });
 
   it('validates against its published legacy schema', async () => {
-    // A search, one that finds nothing, a limit, filters that leave nothing, and a filter with no query words: the listing form, rows with no why.
     const calls = [
       ['find', 'breaker'],
       ['find', 'queue'],
@@ -300,7 +233,6 @@ describe('ls --json', () => {
   });
 });
 
-/** The page metadata `get` carries after `source`, in the order it is written, with the type of each value. */
 const PAGE_META = {
   area: 'string',
   status: 'string',
@@ -313,7 +245,6 @@ const PAGE_META = {
   markdown: 'string',
 };
 
-/** The header keys of every `get`, in the order they are written. */
 const GET_HEADER = ['id', 'name', 'kind', 'band', 'group', 'essence', 'path', 'source', ...Object.keys(PAGE_META)];
 
 describe('get --json', () => {
@@ -384,7 +315,6 @@ describe('get --json', () => {
   });
 
   it('validates against its published legacy schema', async () => {
-    // Every page whole, then every block of it alone, and the diagrams kept.
     for (const id of await pageIds()) {
       const page = (await asJson(0, 'get', id)) as { blocks: Record<string, string> };
       expectConforms('get', page, `get ${id}`);
@@ -414,7 +344,6 @@ describe('brief --json', () => {
     const none = (await asJson(0, 'brief', 'zzzzqqq')) as Record<string, unknown>;
     expect(Object.keys(none)).toEqual(['query', 'matches', 'theme', 'related']);
     expect(none).toEqual({ query: 'zzzzqqq', matches: [], theme: null, related: {} });
-    // The same shape from filters that leave no candidate, since no hazard has the tag, and with --theme naming a theme: its table, still.
     expect(await asJson(0, 'brief', 'breaker', '--kind', 'hazard', '--tag', 'messaging')).toMatchObject({ matches: [], theme: null, related: {} });
     const named = (await asJson(0, 'brief', 'zzzzqqq', '--theme', 'steady')) as { matches: unknown[]; theme: Record<string, unknown>; related: object };
     expect(named.matches).toEqual([]);
@@ -423,7 +352,6 @@ describe('brief --json', () => {
   });
 
   it('validates against its published legacy schema', async () => {
-    // A hit, a hit with a limit, filters that leave nothing, no hit at all, and no hit under a named theme.
     const calls = [
       ['brief', 'breaker'],
       ['brief', 'queue'],
@@ -531,7 +459,6 @@ describe('validate --json', () => {
   });
 
   it('validates against its published legacy schema', async () => {
-    // No problem, a page and a file named, and the whole tree, which has problems and so exits 1.
     expectConforms('validate', await asJson(0, 'validate', 'breaker'), 'validate breaker');
     const file = path.join(sb.dir, 'docs/patterns/distributed/resilience/breaker.md');
     expectConforms('validate', await asJson(0, 'validate', '--file', file), `validate --file ${file}`);
@@ -541,7 +468,6 @@ describe('validate --json', () => {
   });
 });
 
-/** The keys of a kb-record/1 record, in the order they are printed. */
 const RECORD_KEYS = [
   '$schema',
   'contract',
@@ -574,7 +500,6 @@ const RECORD_KEYS = [
   'anchors',
 ];
 
-/** The type of each header key of a record. */
 const RECORD_HEADER = {
   $schema: 'string',
   contract: 'string',
@@ -646,7 +571,6 @@ describe('record --json', () => {
   });
 
   it('validates against its published schema', async () => {
-    // Every page whole, then every block of it alone, and every line of --all.
     for (const id of await pageIds()) {
       const record = (await asJson(0, 'record', id)) as { blocks: { name: string }[] };
       expectConforms('record', record, `record ${id}`);
@@ -690,7 +614,6 @@ describe('doc --json', () => {
       const d = JSON.parse(out.join('\n')) as { path: string; frontmatter: { doc: string }; body: string };
       expect(Object.keys(d)).toEqual(['path', 'frontmatter', 'body']);
       expect(d.frontmatter.doc).toBe('breaker/card');
-      // The frontmatter is kb-rag/1's definition, in another file, which the key-order reader does not follow; kb-rag/1's own tests hold its order.
       expect(findingsOf('doc', d), 'doc breaker/card').toEqual([]);
     } finally {
       own.cleanup();
@@ -738,7 +661,6 @@ describe('resolve --json', () => {
   });
   afterAll(() => rsb.cleanup());
 
-  /** The rows `resolve` prints for `refs` over a tree, and its exit code. */
   async function resolved(dir: string, ...refs: string[]): Promise<{ code: number; rows: Record<string, unknown>[] }> {
     const out: string[] = [];
     const err: string[] = [];
@@ -771,7 +693,6 @@ describe('resolve --json', () => {
   });
 
   it('validates against its published legacy schema', async () => {
-    // Every status: ok with a pin and without, changed, ambiguous, gone for an unknown page and an unknown element, and a block, which has no pin.
     const own = makeSandbox();
     try {
       writeRecordFixture(own.dir);
@@ -791,7 +712,6 @@ describe('resolve --json', () => {
       ];
       const { code, rows } = await resolved(own.dir, ...refs);
       expect(code).toBe(1);
-      // The pin on the block is ignored: ok, and no fingerprint cited or found.
       expect(rows.map((row) => row['status'])).toEqual(['ok', 'ok', 'moved', 'changed', 'ambiguous', 'gone', 'gone', 'ok', 'ok', 'ok']);
       expect(rows[8]).toMatchObject({ ref: 'breaker#tradeoffs@00000000', id: 'tradeoffs', fp: null, status: 'ok', now: { id: 'tradeoffs', fp: null } });
       expectConforms('resolve', rows, 'resolve');
@@ -802,7 +722,6 @@ describe('resolve --json', () => {
 });
 
 describe('the error shape', () => {
-  /** One line on stderr, nothing on stdout, and not JSON: what every failure looks like, with or without --json. */
   async function expectFailure(argv: string[], code: number): Promise<void> {
     for (const extra of [[], ['--json']]) {
       const r = await kb(...argv, ...extra);
@@ -902,7 +821,6 @@ describe('the error shape', () => {
     const env = process.env['KB_ROOT'];
     try {
       writeKbFixture(broken.dir);
-      // A content model with no verbs: the first read of it is a TypeError, which is no KbError.
       broken.write('docs/data/content-model.json', '{"kinds":[]}');
       process.env['KB_ROOT'] = broken.dir;
       for (const extra of [[], ['--json']]) {
@@ -927,11 +845,9 @@ describe('the error shape', () => {
 });
 
 describe('the published kb-cli/1 schema', () => {
-  /** A catalog row with only the keys every page has. */
   const ROW = { id: 'a', name: 'A', kind: 'pattern', band: 'gof', essence: 'e', path: 'patterns/a.html' };
   const RELATION_ROW = { type: 'combines-with', verb: 'combines-with', to: 'b', label: 'Combines with', note: '' };
   const BRIEF = { query: 'q', matches: [], theme: null, related: {} };
-  /** A page with every key it always has and none it sometimes has. */
   const PAGE = {
     ...ROW,
     group: 'gof-creational',
@@ -951,7 +867,6 @@ describe('the published kb-cli/1 schema', () => {
   };
   const withItems = (items: unknown): unknown => ({ ...PAGE, items });
   const FINDING = { page: 'a', rule: 'KB-014', line: 12, message: 'm' };
-  /** A citation that holds, one that moved and one that is gone: a row of `resolve` in each state. */
   const RESOLVED = {
     ref: 'a#x-1',
     page: 'a',
@@ -1076,7 +991,6 @@ describe('the published kb-cli/1 schema', () => {
       for (const [name, child] of Object.entries(node.properties ?? {})) document(child, `${at}/properties/${name}`);
     };
     const defs = defsOf(cliSchema());
-    // The commands whose output is a definition of this file; `record` and `graph` have a file of their own.
     const here = Object.entries(CLI_OUTPUT_SCHEMAS).filter(([, id]) => id.startsWith(`${schemaUrl(SCHEMA_BASES.cli)}#/$defs/`));
     expect(here.map(([name]) => name)).toEqual(['find', 'ls', 'get', 'brief', 'related', 'backlinks', 'refs', 'validate', 'resolve', 'doc', 'reindex', 'spec']);
     expect(Object.keys(defs)).toEqual(expect.arrayContaining(here.map(([name]) => name)));
@@ -1115,11 +1029,6 @@ describe('the published kb-cli/1 schema', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The record's and the graph's own schemas
-// ---------------------------------------------------------------------------
-
-/** Every schema node that is a definition or a property of a file, with where it is, so each can be held to a rule. */
 function describedNodes(file: SchemaNode): { at: string; node: SchemaNode }[] {
   const out: { at: string; node: SchemaNode }[] = [];
   const visit = (node: SchemaNode, at: string): void => {
@@ -1131,7 +1040,6 @@ function describedNodes(file: SchemaNode): { at: string; node: SchemaNode }[] {
   return out;
 }
 
-/** The pointers a key is put at in a value, and the place that adds it: every object of the value is reached from them. */
 function withKeyAt(value: unknown, pointers: readonly string[]): unknown {
   const copy = structuredClone(value);
   for (const pointer of pointers) {
@@ -1144,12 +1052,10 @@ function withKeyAt(value: unknown, pointers: readonly string[]): unknown {
   return copy;
 }
 
-/** The line a closed schema reports for a key it does not list, at `where`. */
 const extra = (where: string): string => `${where}: must NOT have additional property "addedLater" (additionalProperties)`;
 
 describe('the published kb-record/1 schema', () => {
   const file = (): SchemaNode => schemaFile(SCHEMA_BASES.record);
-  /** A whole record of a page that has most of what a record holds, as `kb.mjs record` prints it. */
   const breaker = async (): Promise<Record<string, unknown>> => (await asJson(0, 'record', 'breaker')) as Record<string, unknown>;
   const steady = async (): Promise<Record<string, unknown>> => (await asJson(0, 'record', 'steady')) as Record<string, unknown>;
 
@@ -1262,7 +1168,6 @@ describe('the published kb-record/1 schema', () => {
     expect(contractSchemas(REPO_ROOT, { closed: false }).validate(schemaUrl(SCHEMA_BASES.record), bad)).toEqual([]);
     const lines = findingsOfId(schemaUrl(SCHEMA_BASES.record), bad);
     for (const place of places) expect(lines, place).toContain(extra(place === '' ? '/' : place));
-    // A table, its row and its cells, on a page that has one.
     const t = await steady();
     const table = (t['anchors'] as Record<string, string>)['decide-row-1'] as string;
     const tablePlaces = [table.replace(/\/rows\/0$/, ''), table, `${table}/cells/0`, `${table.replace(/\/rows\/0$/, '')}/header/0`];
@@ -1304,7 +1209,6 @@ describe('the published kb-record/1 schema', () => {
 });
 
 describe('the fingerprint the kb-record/1 schema describes', () => {
-  /** Every non-empty `text` held anywhere in a value, in order: the words of everything inside a node. */
   function textsIn(value: unknown, out: string[] = []): string[] {
     if (Array.isArray(value)) value.forEach((v) => textsIn(v, out));
     else if (typeof value === 'object' && value !== null) {
@@ -1316,7 +1220,6 @@ describe('the fingerprint the kb-record/1 schema describes', () => {
   }
   const lines = (value: unknown): string => textsIn(value).join('\n');
 
-  /** Every node that carries an `fp`, with the basis the schema's description gives it, in the order of the page. */
   function bases(nodes: readonly Record<string, any>[], out: { node: Record<string, any>; basis: string; where: string }[], where: string): void {
     const add = (node: Record<string, any>, basis: string, at: string): void => void out.push({ node, basis, where: at });
     const flow = (list: readonly Record<string, any>[], at: string): void => bases(list, out, at);

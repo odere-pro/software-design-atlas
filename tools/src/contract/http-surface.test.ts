@@ -1,18 +1,3 @@
-/**
- * The HTTP surface, contract kb-http/1 (schema/kb-http-1.json), held to a run
- * of the server. The server (tools/src/mcp/http.ts) runs in-process on a free
- * port of 127.0.0.1 over the record fixture tree (`writeRecordFixture`), and
- * what it answers to `GET /`, `GET /healthz`, `GET /tools`, a tool call the
- * knowledge base refuses (422) and arguments that do not fit (400) is checked
- * against the schema in the form the repo checks: every object closed, every
- * key in the order the schema lists it. `GET /tools` resolves through the
- * schema's `$ref` into kb-mcp-1.json, so the two contracts are held to one
- * tool list.
- *
- * What each tool answers is kb-mcp/1's, held by mcp-surface.test.ts; this
- * suite holds only the HTTP envelope around it.
- */
-
 import http from 'node:http';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,10 +11,8 @@ import { Atlas } from '../mcp/server.js';
 
 import { CONTRACTS, contractSchemas, SCHEMA_BASES, schemaDir, schemaUrl } from './contract.js';
 
-/** The id of one definition of kb-http-1.json, as `SchemaSet.validate` takes it. */
 const def = (name: string): string => `${schemaUrl(SCHEMA_BASES.http)}#/$defs/${name}`;
 
-/** One answer: its status and its body, parsed. */
 interface Answer {
   readonly status: number;
   readonly body: unknown;
@@ -40,7 +23,6 @@ let server: http.Server;
 let port: number;
 let schemas: SchemaSet;
 
-/** One request to the server, its body written whole when given. */
 function ask(method: string, target: string, body?: string): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const headers = body === undefined ? {} : { 'content-type': 'application/json' };
@@ -54,7 +36,6 @@ function ask(method: string, target: string, body?: string): Promise<Answer> {
   });
 }
 
-/** What is wrong with `value` against the definition `name`: the closed form's findings, then the key-order problems. */
 const problems = (name: string, value: unknown): string[] => [
   ...schemas.validate(def(name), value).map(formatFinding),
   ...keyOrderProblemsOf(readSchemaDir(schemaDir(REPO_ROOT)), def(name), value),

@@ -14,12 +14,15 @@ One program reads the pages for the command line, for MCP and for HTTP, so the t
 
 ## How
 
+- **Read [DESIGN.md](DESIGN.md) before you change a rule here.** It gives the reason for each one.
 - **A command is one entry in `spec.ts`**, or in `ops.ts` when the servers also serve it.
 - The exit codes are in [the scripts layer](../../../scripts/AGENTS.md).
-- **A writer checks the whole page before it writes.** It refuses a page that the gates would fail.
+- **A writer checks the whole page before it writes.** It refuses a page that fails a gate.
 
 | File | What it holds |
 |---|---|
+| `DESIGN.md` | The reasons behind the code, and the traps |
+| `WRITERS.md` | The reasons behind the writers, the text edits and the lint of one page |
 | `args.ts` | The argument rules and the refusals of a malformed call |
 | `blocks.ts`, `inline.ts` | The blocks and the inline markdown that the writers print |
 | `cli.ts` | The program |

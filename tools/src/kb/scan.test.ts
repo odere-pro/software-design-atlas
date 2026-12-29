@@ -1,8 +1,3 @@
-/**
- * The listing's quick scan answers what a full parse answers: on crafted
- * pages, and on every page of the real tree.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -112,7 +107,6 @@ describe('quickFacts', () => {
         const q = quickFacts(text);
         expect(q.blocks, p.slug).toEqual(doc.blocks.map((b) => b.name));
         expect(q.headings.map((h) => h.block), p.slug).toEqual(q.blocks);
-        // A group heading's text is the markdown of the `###` the full parse reads under that fact.
         for (const [i, b] of doc.blocks.entries()) {
           const groups = b.nodes.filter((n) => n.type === 'heading' && n.depth === 3 && (readKb(n)?.facts?.['polarity'] ?? readKb(n)?.facts?.['requirement']) !== undefined);
           expect(q.headings[i]?.groups.map((g) => g.value), `${p.slug} ${b.name}`).toEqual(groups.map((n) => readKb(n)?.facts?.['polarity'] ?? readKb(n)?.facts?.['requirement']));

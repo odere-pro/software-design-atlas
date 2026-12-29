@@ -1,9 +1,3 @@
-/**
- * The live retrieval documents (tools/src/rag/docs.ts) over the record
- * fixture: a page's documents built once per corpus object, a document by its
- * id, and the refusals for an unknown page and a document the page lacks.
- */
-
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { Corpus, KbError } from '../kb/corpus.js';

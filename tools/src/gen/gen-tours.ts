@@ -1,32 +1,3 @@
-/**
- * Every theme's tour block and every member page's fluency block, spliced from
- * `docs/data/learning-paths.json` (dialect D-81, D-82; spec:
- * kb.generation.marked-blocks), registered as tours-fresh and run by `make gen`.
- *
- * It wraps the pure renderers in tools/src/lib/render-tours.ts, over two data
- * files and each page's title.
- *
- *   tour      on the page whose slug is a profile's id — the theme the tour
- *             belongs to — and on any page holding a tour marker
- *   fluency   on every page a profile stages, and on any page holding a
- *             fluency marker; a page no profile stages gets an empty block
- *
- * Each tour stage also gets a "Runs as" line, the member's own data rather
- * than the learning-path file's: its wild names and the registered products of
- * every capability mapping row that implements it (tools/src/lib/runs-as.ts). So an edit to a member's wild
- * block, to `docs/data/relations.json`, to `docs/data/products.json` or to a
- * capability's mapping table leaves a tour stale until `make gen` runs.
- *
- * A profile the renderer cannot draw — no id or stages list, an id that names
- * no published page, a stage that is no published route — or a tour marker on
- * a page no profile is named after, is
- * a finding against the learning-path file naming its gate; nothing is
- * written from a file holding one.
- *
- * Usage: gen-tours            (splices every page's tour and fluency blocks)
- *        gen-tours --check    (exit 1 if any of them is stale)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -39,16 +10,12 @@ import { FLUENCY_BLOCK, LEARNING_PATHS_SRC, renderFluency, renderTour, TOUR_BLOC
 import { rowProducts, runsAsNames, wildNames } from '../lib/runs-as.js';
 import { holdsMarker, writePages } from './blocks.js';
 
-/** The repair a STALE line names, shared with the other block generator. */
 export { FIX } from './blocks.js';
 
 export const LEARNING_PATHS = LEARNING_PATHS_SRC;
-/** The edges whose `implements` side names what a stage runs as. */
 export const RELATIONS = RELATIONS_SRC;
-/** The product registry: a mapping cell's name counts only when it is registered here. */
 export const PRODUCTS = 'docs/data/products.json';
 export const NAME = 'tours-fresh';
-/** The gate that says what is wrong with a profile this generator cannot draw. */
 export const PATHS_GATE = 'make gate G=check-learning-paths';
 
 type Obj = Record<string, unknown>;
@@ -71,7 +38,6 @@ export const spec: GateSpec = {
     if (lp['notes'] !== undefined && !isObj(lp['notes'])) ctx.fail(LEARNING_PATHS, 'notes is not an object keyed by route');
     if (sr === null || !Array.isArray(profiles) || ctx.findings > 0) return '';
 
-    // Every profile drawable before any page is rendered: the renderers throw on the rest.
     const routes = new Set(sr.rows.map((r) => r.route));
     const slugs = new Set(sr.rows.map((r) => r.slug));
     const ids = new Set<string>();
@@ -118,22 +84,14 @@ export const spec: GateSpec = {
   },
 };
 
-/** A page's kind folder: `docs/<folder>/…`. */
 const folderOf = (ref: PageRef): string => ref.source.split('/')[1] ?? '';
 
-/**
- * What every staged member runs as, by slug, or null with a finding when the
- * relations or the product registry cannot be read. A page is read once,
- * however many stages or edges name it.
- */
 function runsAsOf(
   ctx: GateContext,
   staged: ReadonlySet<string>,
   byRoute: ReadonlyMap<string, PageRef>,
   bySlug: ReadonlyMap<string, PageRef>,
 ): Map<string, RunsAs> | null {
-  // A tree with no relations or no product registry names nothing a stage
-  // runs as; one that holds either file holds it to be readable.
   const why = 'every tour stage names what it runs as from it';
   const read = (rel: string): Record<string, unknown> | null =>
     fs.existsSync(path.join(ctx.root, rel)) ? needDataObject(ctx, rel, why) : {};

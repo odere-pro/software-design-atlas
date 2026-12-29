@@ -1,41 +1,11 @@
-/**
- * The embedder probe: embeds one query and one document through the embedder
- * `--embed` names, so a stopped server or a model never pulled is one finding
- * in a second, not a sync that fails minutes in. Unregistered: a tool make
- * runs (`make rag-probe`, and first in `make rag-ready`), not a check gate,
- * though it keeps the gate contract (tools/src/lib/gate.ts).
- *
- *     node_modules/.bin/tsx tools/src/rag/probe.ts [--embed ollama:nomic-embed-text]
- *
- * `--embed` defaults to DEFAULT_EMBED in embed.ts and takes every form
- * embedderOf does. Summary, on exit 0:
- *
- *     [rag-probe] <spec>: <dims> dims in <ms> ms at <url or in-process>
- *
- * the vector width, the time both calls took together, and where the requests
- * went. An embedder that fails, or answers two vectors of no width or of two
- * widths, is a finding, exit 1, whose remedy names what to start: `ollama pull
- * <model>` for `ollama:`, a server at ATLAS_EMBED_URL for `openai-compatible:`,
- * and for `hash`, which runs in-process, that no server is involved.
- * An unknown scheme, an empty model or an unknown flag is misuse, exit 2. It
- * writes nothing.
- */
-
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { compatibleBase, embedderOf, type Env } from './embed.js';
 import { DEFAULT_EMBED, embedArgOf, messageOf, OFFLINE_EMBED } from './setup.js';
 
-/** The text the probe embeds as a query. */
 export const PROBE_QUERY = 'one slow dependency blocks my threads';
 
-/** The text the probe embeds as a document. */
 export const PROBE_DOCUMENT = 'A circuit breaker stops calls to a failing dependency until it recovers.';
 
-/**
- * What to do when `spec`'s embedder does not answer, by its scheme, the spec
- * read as embedderOf reads it: `hash` alone, else the scheme before the first
- * colon and the model after it. `env` gives the compatible server's base URL.
- */
 export function remedyOf(spec: string, env: Env): string {
   if (spec === OFFLINE_EMBED) return `${OFFLINE_EMBED} runs in-process with no server to start; the error is in this program, not in your setup`;
   const colon = spec.indexOf(':');
@@ -45,7 +15,6 @@ export function remedyOf(spec: string, env: Env): string {
   return `start a server at ATLAS_EMBED_URL (${compatibleBase(env)}) that serves ${model}`;
 }
 
-/** The rag-probe program, run through the gate contract. */
 export const spec: GateSpec = {
   name: 'rag-probe',
   usage: 'usage: rag-probe [--embed hash|ollama:<model>|openai-compatible:<model>]',

@@ -1,17 +1,3 @@
-/**
- * One page read the way kb.mjs v2 reads it: the body parsed through
- * tools/src/lib/kb-attrs.ts (the one reading of the dialect — suffixes,
- * section facts, positional ids), split into its blocks by the `block` fact
- * on each `##`, with the generated marked regions (`relationships`, `tour`,
- * `fluency`) told apart from hand-written prose.
- *
- * Rendering the text a reader sees is tools/src/kb/render.ts; this module
- * owns the structure and the few facts other commands read off it: the prose
- * links a mention is taken from, the mermaid `click` targets, and the
- * writer-owned blocks dumped in the writers' shape (wild, production,
- * explain, examples, usecases).
- */
-
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
@@ -33,43 +19,27 @@ import { clicksIn } from '../lib/kb-record.js';
 
 export interface Block {
   readonly name: string;
-  /** The `##` heading's text. */
   readonly heading: string;
-  /** The nodes after the block's `##`, up to the next `#` or `##`. */
   readonly nodes: readonly RootContent[];
 }
 
 export interface PageDoc {
   readonly tree: Root;
-  /**
-   * The markdown the tree was parsed from: the page less its frontmatter. Every
-   * node's source position is an offset into this text, so a node's own words
-   * are `source.slice(start, end)`.
-   */
   readonly source: string;
   readonly problems: readonly KbProblem[];
-  /** The page's `#` title, or null. */
   readonly h1: string | null;
-  /** What sits between the title and the first block. */
   readonly intro: readonly RootContent[];
   readonly blocks: readonly Block[];
-  /** The marked region a root node sits in. */
   readonly regionOf: ReadonlyMap<RootContent, string>;
 }
 
-/**
- * A leading frontmatter block, fences included, as scripts/lib-frontmatter.sh
- * reads one: a `---` line (trailing blanks allowed) up to the next, LF or CRLF.
- */
 export const FRONTMATTER = /^---[ \t]*\r?\n(?:[^]*?\r?\n)?---[ \t]*(?:\r?\n|$)/;
 
-/** The markdown after a leading frontmatter block: the frontmatter door reads that part. */
 export function stripFrontmatter(text: string): string {
   const m = FRONTMATTER.exec(text);
   return m === null ? text : text.slice(m[0].length);
 }
 
-/** Parse a page (frontmatter and all) into its blocks. */
 export function parsePage(text: string): PageDoc {
   const source = stripFrontmatter(text);
   const { tree, problems } = parseKb(source);
@@ -105,40 +75,26 @@ export function parsePage(text: string): PageDoc {
   return { tree, source, problems, h1, intro, blocks, regionOf };
 }
 
-/** A node's plain text as scripts/kb.mjs printed it: every whitespace run one space, trimmed. */
 export function inline(node: Nodes): string {
   return plainText(node).replace(/\s+/g, ' ').trim();
 }
 
-/** The text of phrasing nodes, as `inline` reads a whole node. */
 export function inlineOf(children: readonly PhrasingContent[]): string {
   return inline({ type: 'paragraph', children: [...children] } as Paragraph);
 }
 
-/**
- * Markdown inline text (a relation note, a tour role as a data file holds it)
- * as the plain words a reader sees. Parsed as the tail of a paragraph, so a
- * note that starts with `1.` or `#` is not read as a list or a heading.
- */
 export function mdPlain(md: string): string {
   if (md === '') return '';
   const first = unified().use(remarkParse).use(remarkGfm).parse(`x ${md}`).children[0] as Nodes;
   return inline(first).slice(1).trim();
 }
 
-/** Every link url in a node, in document order. */
 export function linksIn(node: Nodes, out: string[] = []): string[] {
   if (node.type === 'link') out.push(node.url);
   if ('children' in node) for (const c of node.children as Nodes[]) linksIn(c, out);
   return out;
 }
 
-/**
- * The hand-written links a reader follows in prose, in document order: every
- * link outside the marked regions and the siblings rows (typed carriers, as
- * scripts/lib/model.mjs PROSE_LINK_EXCLUDE kept `[data-kb-rel]`,
- * `[data-kb-member]` and `.fluency-item` out).
- */
 export function proseLinks(doc: PageDoc): string[] {
   const out: string[] = [];
   const skip = new Set<RootContent>();
@@ -150,7 +106,6 @@ export function proseLinks(doc: PageDoc): string[] {
   return out;
 }
 
-/** Every mermaid `click` target on the page, in document order. */
 export function clickTargets(doc: PageDoc): string[] {
   const out: string[] = [];
   const walk = (n: Nodes): void => {
@@ -161,22 +116,14 @@ export function clickTargets(doc: PageDoc): string[] {
   return out;
 }
 
-/** The explain block in the writer's own shape, or null when the page has none. */
 export interface ExplainItems {
   readonly text: string;
-  /** The costs list, when the block has one: each bullet's bold lead and the rest, a link in it kept as `[label](target)`. */
   readonly costs?: readonly { readonly lead: string; readonly note: string }[];
   readonly example: string;
-  /** Set when the example is a fenced sketch: its language and caption. */
   readonly exampleLang?: string;
   readonly exampleCaption?: string;
 }
 
-/**
- * Phrasing as the explain writer takes it back, whitespace collapsed, a link
- * kept as `[label](target)`: the form `--text` and a costs note are written
- * from, so a dump handed to the writer reads back as it was.
- */
 function linkedOf(children: readonly PhrasingContent[]): string {
   const walk = (n: Nodes): string => {
     if (n.type === 'link') return `[${n.children.map(walk).join('')}](${n.url})`;
@@ -187,7 +134,6 @@ function linkedOf(children: readonly PhrasingContent[]): string {
   return children.map(walk).join('').replace(/\s+/g, ' ').trim();
 }
 
-/** The explain block's paragraph, costs and example, as `kb.mjs explain --text … --costs … --example …` takes them. */
 export function explainItems(doc: PageDoc): ExplainItems | null {
   const block = blockNamed(doc, 'explain');
   if (block === undefined) return null;
@@ -214,23 +160,12 @@ export function explainItems(doc: PageDoc): ExplainItems | null {
   return { text: body, ...costs, example: example?.type === 'paragraph' ? inline(example).replace(/^Example\.\s*/, '') : '' };
 }
 
-/** The block by name (the last of that name, as scripts/kb.mjs kept it). */
 export function blockNamed(doc: PageDoc, name: string): Block | undefined {
   return [...doc.blocks].reverse().find((b) => b.name === name);
 }
 
-// ---------------------------------------------------------------------------
-// Writer-owned blocks, dumped in the writers' own --items shape
-// ---------------------------------------------------------------------------
-
 const escapeHtml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/**
- * Inline markdown as the rich text the writers take: text escaped, a code
- * span as `<code>`, whitespace collapsed. The one inline tag the writers let
- * through is `<code>`; anything else (a link, bold, raw html) keeps its
- * markup so a round trip shows it rather than losing it.
- */
 export function rich(children: readonly PhrasingContent[]): string {
   const walk = (n: Nodes): string => {
     switch (n.type) {
@@ -253,7 +188,6 @@ export function rich(children: readonly PhrasingContent[]): string {
   return children.map(walk).join('').replace(/\s+/g, ' ').trim();
 }
 
-/** The phrasing after a leading bold label, its ` — ` lead dropped. */
 function afterLead(children: readonly PhrasingContent[]): PhrasingContent[] {
   const rest = children.slice(1).map((c) => ({ ...c }));
   const first = rest[0];
@@ -273,7 +207,6 @@ export interface WildItem {
   readonly href?: string;
 }
 
-/** The wild block's examples, or null when the page has none. */
 export function wildItems(doc: PageDoc): WildItem[] | null {
   const block = blockNamed(doc, 'wild');
   if (block === undefined) return null;
@@ -317,7 +250,6 @@ const PROD_GROUPS: Readonly<Record<string, keyof ProductionItems>> = {
   check: 'checklist',
 };
 
-/** The production block's four lists, or null when the page has none. */
 export function productionItems(doc: PageDoc): ProductionItems | null {
   const block = blockNamed(doc, 'production');
   if (block === undefined) return null;
@@ -345,13 +277,11 @@ export function productionItems(doc: PageDoc): ProductionItems | null {
   return out;
 }
 
-/** One item in the lead-and-note form, as `kb.mjs usecases --items` takes it: the lead plain, a link in the note kept as `[label](target)`. */
 export interface LeadItem {
   readonly lead: string;
   readonly note: string;
 }
 
-/** One example, as `kb.mjs examples --good` and `--bad` take it: a sketch fence under the line comes back as its language and code. */
 export interface ExampleItem extends LeadItem {
   readonly sketch?: { readonly lang: string; readonly code: string };
 }
@@ -361,14 +291,12 @@ export interface ExamplesItems {
   readonly bad: ExampleItem[];
 }
 
-/** An item's bold lead and the note after its dash, in the writers' input shape. */
 function leadItemOf(item: ListItem): LeadItem {
   const kids = firstParagraph(item)?.children ?? [];
   const bold = kids[0]?.type === 'strong';
   return { lead: bold ? inlineOf(kids.slice(0, 1)) : '', note: linkedOf(bold ? afterLead(kids) : kids) };
 }
 
-/** The examples block's two groups, or null when the page has none. */
 export function examplesItems(doc: PageDoc): ExamplesItems | null {
   const block = blockNamed(doc, 'examples');
   if (block === undefined) return null;
@@ -389,7 +317,6 @@ export function examplesItems(doc: PageDoc): ExamplesItems | null {
   return out;
 }
 
-/** The usecases block's items, or null when the page has none. */
 export function usecasesItems(doc: PageDoc): LeadItem[] | null {
   const block = blockNamed(doc, 'usecases');
   if (block === undefined) return null;

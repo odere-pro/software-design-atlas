@@ -1,25 +1,3 @@
-/**
- * The docs map's list of pages, rendered from the structure file (spec:
- * kb.content.docs-map, map-page; kb.data.structure feeds it).
- *
- * `docs/README.md` is a hand-written page — its intro and the rows for the
- * pages no area lists, such as the trap inbox — around one marked block this
- * generator owns. The block is a table with one row per area that lists
- * pages, in the structure file's reading order: the area's place in its
- * parents, the clause its hub gives for when to read it, then a link to each
- * page it lists, by label, in its order. The table sits whole inside the
- * markers, header row included, because a marker line between two rows would
- * end the table.
- *
- * Only pages under the page tree are rows' links: a row naming a source
- * elsewhere (a page a generator writes at build time) is not the map's to list.
- *
- * `make gen` runs it with every other generator; `make map` runs it alone.
- *
- * Usage: gen-map            (rewrites the block in docs/README.md)
- *        gen-map --check    (exit 1 if the block is stale)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -32,9 +10,7 @@ export const NAME = 'map-fresh';
 export const SRC = 'docs/data/site-structure.json';
 export const GENERATOR = 'tools/src/gen/gen-map.ts';
 export const MAP = 'docs/README.md';
-/** The marked block this generator owns in the map. */
 export const BLOCK = 'docs-map';
-/** The repair command every STALE line names, and the row's `fix`. */
 export const FIX = 'make map';
 
 const PAGE_TREE = 'docs/';
@@ -54,7 +30,6 @@ export interface Area {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** An area's place among its parents, outermost first: `Patterns › Network › Resilience`. */
 export function trail(area: Area, byId: ReadonlyMap<string, Area>): string {
   const names: string[] = [];
   const seen = new Set<string>();
@@ -65,7 +40,6 @@ export function trail(area: Area, byId: ReadonlyMap<string, Area>): string {
   return names.join(' › ');
 }
 
-/** The block's lines: its stamp, then the table of areas and their pages. */
 export function renderMap(areas: readonly Area[]): string[] {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const lines = [blockStamp(GENERATOR, SRC, 'table'), '| Area | Read it for | Pages |', '| --- | --- | --- |'];
@@ -82,7 +56,6 @@ export function renderMap(areas: readonly Area[]): string[] {
   return lines;
 }
 
-/** The structure file's areas, or null with a finding when it cannot be read. */
 export function readAreas(ctx: GateContext): Area[] | null {
   const abs = path.join(ctx.root, SRC);
   if (!fs.existsSync(abs)) {
@@ -116,7 +89,6 @@ export const spec: GateSpec = {
     if (wanted === null) return '';
     const what = emit(ctx, { out: MAP, wanted, fixCommand: FIX });
     if (ctx.flags.has('--check')) return `[${NAME}] ${MAP} is in sync with ${SRC}`;
-    // The shape every generator's summary shares: `wrote <n> of <m> …`.
     return `[${NAME}] wrote ${what === 'wrote' ? '1' : '0'} of 1 map block in ${MAP} (${String(block.lines.length - 3)} areas from ${SRC})`;
   },
 };

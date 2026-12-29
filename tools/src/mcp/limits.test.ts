@@ -1,8 +1,3 @@
-/**
- * The HTTP server's limits (tools/src/mcp/limits.ts): every limit said in
- * words, and the formatter's each unit and each rounding.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { describeLimit, formatLimit, LIMITS, MAX_BODY_BYTES, MAX_IN_FLIGHT, type LimitName } from './limits.js';

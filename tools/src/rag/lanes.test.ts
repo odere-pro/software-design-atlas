@@ -1,10 +1,3 @@
-/**
- * The shared ranking pipeline (tools/src/rag/lanes.ts) over hand-made pages
- * and vectors: the keyword ranking taken whole, the vector lane over every
- * stored page or only the candidates, no vector lane without a query, the
- * fusion left out on request, and each step heard in order as it finishes.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import type { CatalogNode, Scored } from '../kb/rank.js';
@@ -20,14 +13,12 @@ const row = (page: string): RagRow => ({ doc: `${page}/card`, path: `${page}.md`
 
 const NODES = [node('a'), node('b'), node('c')];
 
-/** Stored vectors: c nearest [1, 0], then b, then a. */
 const STORED: StoredVector[] = [
   { id: 'a/card', row: row('a'), vector: [0, 1] },
   { id: 'b/card', row: row('b'), vector: [1, 1] },
   { id: 'c/card', row: row('c'), vector: [1, 0] },
 ];
 
-/** A scorer that ranks every node it is handed, in order, at falling scores, and records the limit it was asked for. */
 const searcher = (limits: number[]): LaneInput['search'] => (_text, nodes, limit) => {
   limits.push(limit);
   return Promise.resolve(nodes.map((n, i): Scored => ({ n, score: 10 - i, why: `line ${n.id}` })));

@@ -1,8 +1,3 @@
-/**
- * The writer-owned blocks as markdown: the dialect's shape, and what a reader
- * of the dialect gets back from it — ids, groups, text.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { deriveElements, parseKb } from '../lib/kb-attrs.js';
@@ -13,7 +8,6 @@ import { usecasesProblems } from '../lib/usecases-shape.js';
 import { DEFAULT_HEADINGS, examplesLines, explainLines, productionLines, usecasesLines, wildLines } from './blocks.js';
 import { examplesItems, linksIn, parsePage, usecasesItems } from './page.js';
 
-/** id, polarity and text of every element with an id. */
 const read = (lines: readonly string[]): string[][] =>
   deriveElements(parseKb(lines.join('\n')).tree)
     .filter((e) => e.id !== undefined)
@@ -64,7 +58,6 @@ describe('explainLines', () => {
     expect(lines.slice(5, 8)).toEqual([
       '- **Upkeep.** Someone owns the [fuse](./fuse.md), and [Retry](../r.md#why) too.',
       '- **Notation.** Write \\[n\\], \\[a\\](b c) and \\[\\](x.md) as text, with \\`ticks\\` and \\*stars\\* literal.',
-      // A lead is plain text: only a note carries a link.
       '- **\\[Lead\\](./l.md).** [Starts](./s.md) with a link.',
     ]);
     const tree = parseKb(lines.join('\n')).tree;

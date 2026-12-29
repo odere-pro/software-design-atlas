@@ -1,17 +1,3 @@
-/**
- * Ranking for `kb.mjs find` and `brief`, behind ONE function: `rank`. It is a
- * wrapper over the scorer, `rankItems` in tools/src/lib/search-score.ts (the
- * site's search box does not run it). `rank` says where a catalog row's facts are and
- * maps each hit back to `{ n, score, why }`; it passes no headings. The stopwords, the
- * query split, the weights, the stemmer and the prose index are the shared
- * scorer's, re-exported under this module's v1 names. What stays here is the
- * CLI's own: the catalog row, the prose lines read from the markdown, and the
- * synonym loader.
- *
- * The synonym bridge is `loadSynonyms`: docs/data/search-synonyms.json, its
- * curated map over its authored expansions, curated winning.
- */
-
 import { readKb, type Nodes, type Paragraph, type RootContent } from '../lib/kb-attrs.js';
 import { indexProse, rankItems, type Prose, type Synonyms, type TagLabels } from '../lib/search-score.js';
 import { readSynonymTable, SYNONYMS_FILE } from '../lib/search-tree.js';
@@ -22,7 +8,6 @@ export { own, queryTerms, STOP, stemVariant, termVariants, type Synonyms } from 
 
 export { SYNONYMS_FILE };
 
-/** A catalog row, as scripts/kb.mjs listed it and `find --json` prints it. */
 export interface CatalogNode {
   readonly id: string;
   readonly name: string;
@@ -38,23 +23,15 @@ export interface CatalogNode {
   readonly hasExplain?: true;
 }
 
-/** A page's prose, indexed: per word the lines holding it and the first of them, plus its length. */
 export type Body = Prose;
 
-/**
- * The blocks whose lines find a page and do not count toward its length for
- * the long-page deflation: illustrations of what the page already says. A
- * page that gains them keeps the rank it had without them (`indexProse`).
- */
 export const UNMEASURED_BLOCKS: ReadonlySet<string> = new Set(['examples', 'usecases']);
 
-/** A page's prose lines, split by whether they count toward its length. */
 export interface ProseParts {
   readonly measured: string[];
   readonly unmeasured: string[];
 }
 
-/** Index a page's prose the way search.mjs `proseIndexer` indexed its text: plain lines all count; parts keep the unmeasured blocks out of the length. */
 export const indexBody = (prose: readonly string[] | ProseParts): Body =>
   Array.isArray(prose) ? indexProse(prose) : indexProse((prose as ProseParts).measured, (prose as ProseParts).unmeasured);
 
@@ -68,21 +45,14 @@ export interface RankInput {
   readonly nodes: readonly CatalogNode[];
   readonly q: string;
   readonly syn: Synonyms;
-  /** A page's prose; omit it and only the catalog fields score (the hub's algorithm). */
   readonly bodyOf?: (n: CatalogNode) => Body;
-  /** A row's categories (its area chain's labels, then its kind's word); none when omitted. */
   readonly categoriesOf?: (n: CatalogNode) => readonly string[];
-  /** The questions a row's page lists as asked of it; none when omitted. */
   readonly asksOf?: (n: CatalogNode) => readonly string[];
-  /** Tag id → label: a row's tags are read as ids and as labels. */
   readonly tagLabels?: TagLabels;
   readonly limit?: number;
 }
 
-/** Score `q` against `nodes`, best first: the shared scorer over the catalog's facts. */
 export function rank({ nodes, q, syn, bodyOf, categoriesOf, asksOf, tagLabels = {}, limit }: RankInput): Scored[] {
-  // No limit, 0 or NaN keeps every hit. kb.mjs never passes 0 or NaN: its `--n` must be a whole number of 1 or more
-  // (`limitOf` in tools/src/kb/cli.ts), so only another caller of `rank` reaches this branch.
   const keepAll = limit === undefined || limit === 0 || Number.isNaN(limit);
   return rankItems(nodes, {
     q,
@@ -102,44 +72,19 @@ export function rank({ nodes, q, syn, bodyOf, categoriesOf, asksOf, tagLabels = 
   }).map((s) => ({ n: s.item, score: s.score, why: s.why }));
 }
 
-// ---------------------------------------------------------------------------
-// The prose index
-// ---------------------------------------------------------------------------
-
-/**
- * Where a list's rows name another page, `[Title](…) — note`: the generated
- * relationships and fluency regions, and a theme's siblings list — the typed
- * carriers `proseLinks` keeps out of a page's prose links.
- */
 const ROW_REGIONS: ReadonlySet<string> = new Set(['relationships', 'fluency']);
 const rowsOf = (doc: PageDoc, block: string, node: RootContent): boolean =>
   ROW_REGIONS.has(doc.regionOf.get(node) ?? '') || (block === 'siblings' && node.type === 'list');
 
-/**
- * A generated row's words without the page it names: the link text dropped
- * and the ` — ` that led the note. The title is the neighbour's, not words
- * this page wrote, and indexing it would score the page for every query that
- * names a neighbour (the reason search.mjs kept `.mentions` out of its index).
- */
 export function rowNote(node: Paragraph): string {
   return inlineOf(node.children.filter((c) => c.type !== 'link')).replace(/^—\s*/, '');
 }
 
-/**
- * A page's prose as lines: the title, the intro, and per block its
- * heading and every element — text, list items, table rows, code — as
- * the HTML reader indexed the page's `main` (mermaid figures left out, as it
- * removed `figure.diagram`). Header chrome the dialect drops (kickers, badges)
- * is not here to index. A row that names another page (`rowsOf`) gives its
- * note only (`rowNote`); a tour step's heading is its own line, as the HTML's
- * `<h3>` was.
- */
 export function proseLines(doc: PageDoc): string[] {
   const parts = proseParts(doc);
   return [...parts.measured, ...parts.unmeasured];
 }
 
-/** The same lines as `proseLines`, the UNMEASURED_BLOCKS' lines apart, each part in page order. */
 export function proseParts(doc: PageDoc): ProseParts {
   const measured: string[] = [];
   const unmeasured: string[] = [];
@@ -174,11 +119,6 @@ export function proseParts(doc: PageDoc): ProseParts {
   return { measured, unmeasured };
 }
 
-// ---------------------------------------------------------------------------
-// Synonyms
-// ---------------------------------------------------------------------------
-
-/** The synonym bridge `find` scores with: the authored expansions under the curated map; throws when the file is absent. */
 export async function loadSynonyms(root: string): Promise<Synonyms> {
   return readSynonymTable(root);
 }

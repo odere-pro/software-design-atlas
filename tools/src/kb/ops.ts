@@ -1,68 +1,18 @@
-/**
- * The operations the Atlas answers on all three surfaces, as data: one table
- * the CLI, the MCP server and the HTTP server are each built from, so a flag,
- * a tool argument and a query parameter cannot drift apart.
- *
- *   op         kb.mjs <op>    MCP atlas_<op>    HTTP /tools/atlas_<op>
- *   find       a symptom or question → ranked pages, the envelope
- *   brief      a design question → a cited brief
- *   get        one page, or one block of it
- *   record     the page as data, kb-record/1
- *   related    the page's typed neighbours
- *   resolve    checks a citation
- *   doc        one retrieval document, kb-rag/1
- *   ls         the catalog, filtered
- *   reindex    brings the operator's vector store level with docs/ (writes)
- *
- * Each operation names its arguments with the JSON Schema `tools/list`
- * publishes (type, length, pattern, enum, bounds), the one it is held to on
- * every surface: `argProblem` refuses what does not fit, before the handler
- * runs, on the command line as on the servers. The CLI reads the same
- * arguments as flags, `--<arg> <value>`, except the one it reads as
- * positional words (`positional`) and `json`, which is the CLI's global
- * `--json`; `cli` lists the flags only the command line takes (the store and
- * embedder, the operator's on the servers, and an alias or two).
- *
- * An operation is named once, by its key in `TABLE`: `OpName` is those keys,
- * and `OPS` is the table in its order with each name filled in.
- *
- * A handler answers by running kb.mjs in-process (`OpContext.kb`) with the
- * arguments as flags, so the JSON a tool returns is the bytes `kb.mjs <op>
- * --json` prints. `find`, `record`, `resolve` and `reindex` answer JSON always;
- * the others answer text unless the call sets `json`, and their text may be
- * shaped for a context window (a block's citations, a brief under a ceiling),
- * which kb.mjs's own text does not do. The JSON is the shared payload; the
- * text is each surface's own.
- *
- * An answer that would fill a context window is an outline instead: a whole
- * page or record past its ceiling lists its blocks and their sizes, and a
- * listing past its own counts its pages by kind, band and tag. The outline is
- * a result, not a refusal, since it says what to ask for next; `full` asks
- * for the whole answer. kb.mjs always prints it whole and has no such flag.
- *
- * Nothing here imports kb.mjs or a server at run time: spec.ts reads this
- * table while cli.ts loads, and the servers supply the context.
- */
-
 import type { HitDoc, StoreInfo } from '../rag/lane.js';
 
 import type { CatalogNode } from './rank.js';
 import type { Relation } from './record.js';
 
-/** What a call answers: the text, the object it holds where MCP carries that too, and whether the knowledge base refused the call. */
 export interface ToolResult {
   readonly content: readonly { readonly type: 'text'; readonly text: string }[];
   readonly structuredContent?: unknown;
   readonly isError?: boolean;
 }
 
-/** A call's arguments, as checked against its schema. */
 export type OpArgs = Readonly<Record<string, string | number | boolean | readonly string[]>>;
 
-/** A JSON Schema, as an operation writes what it answers. */
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
-/** What one item of an array argument may be. */
 export interface OpItems {
   readonly type: 'string';
   readonly minLength?: number;
@@ -71,13 +21,11 @@ export interface OpItems {
   readonly enum?: readonly string[];
 }
 
-/** One argument: the JSON Schema it is published with, and what the CLI and a refusal say of it. */
 export interface OpArg {
   readonly type: 'string' | 'integer' | 'boolean' | 'array';
   readonly description: string;
   readonly minLength?: number;
   readonly maxLength?: number;
-  /** The form a string must match, as an ECMAScript regular expression. */
   readonly pattern?: string;
   readonly enum?: readonly string[];
   readonly items?: OpItems;
@@ -85,147 +33,97 @@ export interface OpArg {
   readonly maxItems?: number;
   readonly minimum?: number;
   readonly maximum?: number;
-  /** The value a call that leaves the argument out gets, on every surface. */
   readonly default?: number;
-  /** `pattern` in plain words, for the refusal; never published. */
   readonly shape?: string;
-  /** The placeholder a CLI flag's usage shows for the value, as `<kind>`; never published. */
   readonly value?: string;
-  /** An argument only the servers take, shaping their answer: kb.mjs has no flag for it; never published. */
   readonly servers?: true;
 }
 
-/** A flag only the command line takes: its usage string, what it does, and whether the usage hides it (an alias). */
 export interface CliOnlyFlag {
   readonly flag: string;
   readonly desc?: string;
   readonly hidden?: boolean;
-  /** The argument this flag is another name for: the command line reads it as that argument when the argument's own flag is not given. */
   readonly alias?: string;
 }
 
-/** One kb.mjs call, as a handler hands it to `OpContext.kb`: the argv, and every value a caller gave in it. */
 export interface KbCall {
   readonly argv: readonly string[];
-  /** The words and flag values from the call's arguments, none of which may start with `-`. */
   readonly values: readonly string[];
 }
 
-/** Who waits for a call: the signal that they gave up on it, and how to tell them how far it is, null when they did not ask to hear. */
 export interface Caller {
   readonly signal: AbortSignal;
   readonly progress: ((done: number, total: number) => void) | null;
 }
 
-/** What a handler runs against: kb.mjs in-process and the surface's log. */
 export interface OpContext {
-  /**
-   * One kb.mjs run over the call's corpus: exit 0 is its stdout; 1 an error
-   * result with its stderr, or its stdout when only that was printed
-   * (`resolve`); 2 a refused call, a MisfitCall (mcp/errors.ts).
-   */
   kb(call: KbCall): Promise<ToolResult>;
-  /** One stderr line; the surface adds its prefix. */
   log(line: string): void;
-  /** The `## cites` footer of the blocks of a page an answer holds. */
   citeFooter(id: string, blocks: readonly string[]): string;
 }
 
-/** What building a kb.mjs call reads of an operation: its name, its arguments and the one the CLI reads as words. */
 export interface CallShape {
   readonly name: string;
   readonly args: Readonly<Record<string, OpArg>>;
   readonly positional?: { readonly arg: string; readonly usage: string };
 }
 
-/** One operation as `TABLE` writes it: all of it but its name, which is its key in the table. */
 interface OpDef {
-  /** A few words a person reads in a tool picker: the MCP annotation's title and the OpenAPI summary. */
   readonly title: string;
-  /** What the tool does, for the model that picks it; the MCP and HTTP description. */
   readonly description: string;
   readonly args: Readonly<Record<string, OpArg>>;
   readonly required: readonly string[];
-  /** Whether it writes: true for reindex alone. */
   readonly writes: boolean;
-  /** One call over the live knowledge base, as tool arguments: the example `kb.mjs <op> --help` prints and the OpenAPI document carries. */
   readonly example: OpArgs;
-  /** The argument the CLI reads as positional words, and how its usage names them. */
   readonly positional?: { readonly arg: string; readonly usage: string };
-  /** The CLI's summary line, its caveat, and the flags only it takes. */
   readonly cli: { readonly desc: string; readonly note?: string; readonly flags: readonly CliOnlyFlag[] };
-  /**
-   * The JSON object it answers on every call, as a JSON Schema, for a client
-   * that reads the answer as data. An operation that answers text, a list or
-   * a document of a contract of its own has none.
-   */
   readonly output?: JsonSchema;
-  /** How a call is answered, `op` being this operation under its name. */
   readonly answer: (ctx: OpContext, op: CallShape, args: OpArgs) => Promise<ToolResult>;
 }
 
-/** One operation: what every surface publishes of it and how a call is answered. */
 export interface Op extends Omit<OpDef, 'answer'> {
   readonly name: OpName;
   call(ctx: OpContext, args: OpArgs): Promise<ToolResult>;
 }
 
-/** A page id, a kind, a band, a tag or a block name: lower-case words joined by hyphens. */
 export const NAME_PATTERN = '^[a-z0-9][a-z0-9-]*$';
 
 const NAME_SHAPE = 'lower-case letters, digits and hyphens, not starting with a hyphen';
 
-/** The lanes `find` ranks by. */
 export const FIND_LANES = ['keyword', 'hybrid'] as const;
 
-/** How many hits `find` returns when the call names no limit. */
 export const FIND_LIMIT = 5;
 
-/** The most hits one `find` call returns. */
 export const FIND_MAX = 50;
 
-/** What a hit carries only when the call names it in `fields`: facts of its page, and the words of its document. */
 export const FIND_FIELDS = ['name', 'band', 'path', 'tags', 'aliases', 'solves', 'passage'] as const;
 
-/** The longest passage a hit quotes from its document, in characters: a few list items or a paragraph. */
 export const PASSAGE_MAX = 600;
 
-/** The longest matched line a hit or a brief quotes, in characters, as kb.mjs prints it. */
 export const WHY_MAX = 150;
 
-/** The longest whole page, or set of several blocks, `atlas_get` returns as text without `full`, in characters. */
 export const GET_CEILING = 8000;
 
-/** The longest whole page `atlas_get` returns as JSON without `full`, in characters. */
 export const GET_JSON_CEILING = 20_000;
 
-/** The longest whole record `atlas_record` returns without `full`, in characters. */
 export const RECORD_CEILING = 40_000;
 
-/** The longest listing `atlas_ls` returns as text without `full`, in characters: over any one band or tag, under the whole catalog. */
 export const LS_CEILING = 10_000;
 
-/** The same for its JSON, whose rows carry every catalog fact: about what a client's cap on one tool answer lets through. */
 export const LS_JSON_CEILING = 100_000;
 
-/** How many pages `brief` covers when the call names no limit. */
 export const BRIEF_MATCHES = 3;
 
-/** The most pages one `brief` call covers. */
 export const BRIEF_MAX = 10;
 
-/** The longest `atlas_brief` text, in characters. */
 export const BRIEF_CEILING = 4000;
 
-/** The most page ids one `reindex` call names. */
 export const REINDEX_MAX_IDS = 64;
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
 
-/** The text of a result's one item. */
 export const textOf = (r: ToolResult): string => (r.content[0] as { text: string }).text;
 
-/** The longest name an argument takes: a page id, a band, a tag. */
 export const MAX_ID = 128;
 
 const nameArg = (value: string, description: string): OpArg => ({ type: 'string', minLength: 1, maxLength: MAX_ID, pattern: NAME_PATTERN, shape: NAME_SHAPE, value, description });
@@ -245,35 +143,24 @@ const BLOCKS: OpArg = {
   description: '',
 };
 
-/** A matched line cut to WHY_MAX characters, as kb.mjs prints it. */
 export const clip = (why: string | null): string | null => (why === null || why.length <= WHY_MAX ? why : `${why.slice(0, WHY_MAX)}…`);
 
-/** What `find` answers with `--json`, and `atlas_find` always: one JSON object. */
 export interface FindEnvelope {
   readonly lane: (typeof FIND_LANES)[number];
   readonly store: StoreInfo | null;
-  /** Why a hybrid call was answered on the keyword lane; null when it was not. */
   readonly fallback: string | null;
-  /** The hybrid strategy, its settings and what it did; null on the keyword lane. */
   readonly settings: string | null;
   readonly hits: readonly Record<string, unknown>[];
 }
 
-/**
- * One compact hit: id, kind, essence, the matched line and the document, then
- * each of `fields` the call named, in FIND_FIELDS order; a passage is null
- * where the hit has no document to quote.
- */
 export function hitOf(node: CatalogNode, why: string | null, doc: HitDoc | null, passage: string | null, fields: readonly string[]): Record<string, unknown> {
   const hit: Record<string, unknown> = { id: node.id, kind: node.kind, essence: node.essence, why: clip(why), doc };
   for (const f of FIND_FIELDS) if (fields.includes(f)) hit[f] = f === 'passage' ? passage : (node[f] ?? []);
   return hit;
 }
 
-/** A page as `brief --json` prints it. */
 type FoundRow = CatalogNode & { readonly why: string | null };
 
-/** What kb.mjs `brief --json` prints, as `briefText` reads it. */
 export interface BriefJson {
   readonly query: string;
   readonly matches: readonly FoundRow[];
@@ -281,10 +168,6 @@ export interface BriefJson {
   readonly related: Readonly<Record<string, readonly Relation[]>>;
 }
 
-/**
- * The rows of a theme's decide table that name one of `pages`, by id or by
- * name, after the table's header row; null when no row does.
- */
 export function decideRows(decide: string, pages: readonly { readonly id: string; readonly name: string }[]): string[] | null {
   const table = decide.split('\n').filter((l) => l.startsWith('|'));
   const names = pages.flatMap((p) => [p.id.toLowerCase(), p.id.replace(/-/g, ' ').toLowerCase(), p.name.toLowerCase()]);
@@ -292,13 +175,6 @@ export function decideRows(decide: string, pages: readonly { readonly id: string
   return rows.length === 0 ? null : [table[0] as string, ...rows];
 }
 
-/**
- * kb.mjs `brief --json` as `atlas_brief`'s text, under `ceiling` characters.
- * The matches and the footer always print; the decide rows and then the
- * first page's relations take what is left, one line at a time, and a line
- * that would cross the ceiling ends its section with a pointer to the tool
- * that has the rest. A section with no line that fits prints nothing.
- */
 export function briefText(b: BriefJson, ceiling: number = BRIEF_CEILING): string {
   if (b.matches.length === 0) return `no match for "${b.query}"`;
   const lines = [`# brief: ${b.query}`, '', '## matches', ''];
@@ -336,12 +212,6 @@ export function briefText(b: BriefJson, ceiling: number = BRIEF_CEILING): string
   return [...lines, ...foot].join('\n');
 }
 
-/**
- * The kb.mjs call an operation's arguments stand for: the positional words,
- * then each other argument the call gave as a flag in the table's order (a
- * boolean as a bare flag when true, a list joined by commas), then `--json`
- * when `json` is set. An argument only the servers take is left out.
- */
 export function kbCallOf(op: CallShape, args: OpArgs, json: boolean): KbCall {
   const words: string[] = [];
   const flags: string[] = [];
@@ -364,28 +234,22 @@ export function kbCallOf(op: CallShape, args: OpArgs, json: boolean): KbCall {
   return { argv: [op.name, ...words, ...flags, ...(json ? ['--json'] : [])], values };
 }
 
-/** Run `op` with `args` as kb.mjs, as JSON when `json` is set. */
 const run = (ctx: OpContext, op: CallShape, args: OpArgs, json: boolean): Promise<ToolResult> => ctx.kb(kbCallOf(op, args, json));
 
-/** The answer of an operation that answers kb.mjs's own, text or JSON as the call's `json` asks. */
 const plain: OpDef['answer'] = (ctx, op, args) => run(ctx, op, args, args['json'] === true);
 
-/** The answer of an operation that answers kb.mjs's JSON on every call. */
 const alwaysJson: OpDef['answer'] = (ctx, op, args) => run(ctx, op, args, true);
 
-/** The JSON Schema of a value that may be null. */
 const orNull = (type: string): JsonSchema => ({ type: [type, 'null'] });
 const STRING: JsonSchema = { type: 'string' };
 const STRINGS: JsonSchema = { type: 'array', items: STRING };
 
-/** An object's JSON Schema with every one of `properties` required but the `optional` ones; a key it does not list may come beside them. */
 const objectOf = (properties: Readonly<Record<string, JsonSchema>>, optional: Readonly<Record<string, JsonSchema>> = {}, type: unknown = 'object'): JsonSchema => ({
   type,
   properties: { ...properties, ...optional },
   required: Object.keys(properties),
 });
 
-/** What `find` answers, as `tools/list` publishes it: the shape of kb-mcp-1.json's `find`, which says what each key means. */
 const FIND_OUTPUT = objectOf({
   lane: STRING,
   store: objectOf({ path: STRING, embedder: STRING, fingerprint: orNull('string'), fresh: { type: 'boolean' }, staleDocs: { type: 'integer' } }, {}, ['object', 'null']),
@@ -400,7 +264,6 @@ const FIND_OUTPUT = objectOf({
   },
 });
 
-/** What `reindex` answers, the same way: the shape of kb-cli-1.json's `reindex`. */
 const REINDEX_OUTPUT = objectOf({
   fingerprint: STRING,
   store: STRING,
@@ -413,13 +276,10 @@ const REINDEX_OUTPUT = objectOf({
   fresh: { type: 'boolean' },
 });
 
-/** The vector store flag, the command line's own on `find` and `reindex`; the servers' store is the operator's. */
 const STORE_FLAG: CliOnlyFlag = { flag: '--store <spec>', desc: 'the vector store, sqlite:<path> or file:<path>; ATLAS_RAG_STORE when left out' };
 
-/** The embedder flag beside STORE_FLAG. */
 const EMBED_FLAG: CliOnlyFlag = { flag: '--embed <spec>', desc: 'the store\'s embedder, as in ollama:qwen3-embedding:8b; ATLAS_RAG_EMBED when left out, else what the store records' };
 
-/** `--n`, the short name of `--limit` on `find` and `brief`, taken and never printed. */
 const LIMIT_ALIAS: CliOnlyFlag = { flag: '--n <n>', desc: 'the same as --limit', hidden: true, alias: 'limit' };
 
 const FIND: OpDef = {
@@ -457,10 +317,6 @@ const FIND: OpDef = {
   answer: callFind,
 };
 
-/**
- * `atlas_find`: kb.mjs `find --json`, the envelope. A hybrid call that fell
- * back says why in one stderr line, beside the envelope's own `fallback`.
- */
 async function callFind(ctx: OpContext, op: CallShape, args: OpArgs): Promise<ToolResult> {
   const r = await run(ctx, op, args, true);
   if (r.isError === true) return r;
@@ -493,7 +349,6 @@ const BRIEF: OpDef = {
   answer: callBrief,
 };
 
-/** `atlas_brief`: kb.mjs `brief --json`, as briefText prints it unless the call asks for the JSON. */
 async function callBrief(ctx: OpContext, op: CallShape, args: OpArgs): Promise<ToolResult> {
   const r = await run(ctx, op, args, true);
   if (r.isError === true || args['json'] === true) return r;
@@ -521,7 +376,6 @@ const GET: OpDef = {
   answer: callGet,
 };
 
-/** What kb.mjs `get --json` prints, as far as its text reads it. */
 export interface PageJson {
   readonly id: string;
   readonly name: string;
@@ -534,11 +388,6 @@ export interface PageJson {
   readonly blocks: Readonly<Record<string, string>>;
 }
 
-/**
- * A page as kb.mjs `get` prints it as text: its header when the call asked
- * for the whole page, then each block under its heading. kb.mjs prints this,
- * and `atlas_get` measures it against GET_CEILING from the one JSON run.
- */
 export function pageText(p: PageJson, whole: boolean): string {
   const lines = whole
     ? [`# ${p.name}  [${p.id}]`, `${p.kind} · ${p.band}${p.group !== p.band ? ` · ${p.group}` : ''}`, `essence: ${p.essence}`, `path: ${p.path}`, `source: ${p.source}`]
@@ -547,22 +396,17 @@ export function pageText(p: PageJson, whole: boolean): string {
   return lines.join('\n');
 }
 
-/** A number as an answer prints it: 24,872. */
 const n = (v: number): string => v.toLocaleString('en-US');
 
-/** Blocks and their sizes, one a line, the names padded to one width. */
 function sizeLines(sizes: Readonly<Record<string, number>>): string[] {
   const width = Math.max(...Object.keys(sizes).map((b) => b.length));
   return Object.entries(sizes).map(([name, size]) => `  ${name.padEnd(width)}  ${n(size)}`);
 }
 
-/** The JSON that stands in for a document over its ceiling: what it is and the size of each part, and what to ask for next. */
 const outlineJson = (outline: Readonly<Record<string, unknown>>, next: string): ToolResult => text(JSON.stringify({ outline, next }, null, 2));
 
-/** What an outline of a page or a record says to ask for next. */
 const NEXT_BLOCKS = 'Ask for the blocks you need by name, as block "usage,tradeoffs", or for the whole with full.';
 
-/** The text that stands in for a whole page over GET_CEILING: its header, its description, and each other block's size. */
 function pageOutline(page: PageJson, length: number): string {
   const { description, ...rest } = page.blocks;
   const sizes = Object.fromEntries(Object.entries(rest).map(([name, t]) => [name, t.length]));
@@ -574,11 +418,6 @@ function pageOutline(page: PageJson, length: number): string {
   ].join('\n');
 }
 
-/**
- * The blocks a call named, as text, ended by their citations: in the order
- * the call named them, each whole, and those that would take the answer past
- * GET_CEILING left out by name and size, the first never.
- */
 function pickedText(ctx: OpContext, page: PageJson, full: boolean): string {
   const kept: Record<string, string> = {};
   const left: string[] = [];
@@ -593,12 +432,6 @@ function pickedText(ctx: OpContext, page: PageJson, full: boolean): string {
   return [pageText({ ...page, blocks: kept }, false), ...more, ctx.citeFooter(page.id, Object.keys(kept))].join('\n\n');
 }
 
-/**
- * `atlas_get`: kb.mjs `get`, read once, as JSON, which holds the text and
- * each block's size. The JSON answer is kb.mjs's own, or the outline of a
- * whole page past GET_JSON_CEILING. As text, the blocks named end with their
- * citations and a whole page past GET_CEILING is its outline.
- */
 async function callGet(ctx: OpContext, op: CallShape, args: OpArgs): Promise<ToolResult> {
   const r = await run(ctx, op, args, true);
   if (r.isError === true) return r;
@@ -632,7 +465,6 @@ const RECORD: OpDef = {
   answer: callRecord,
 };
 
-/** What an outline reads of a kb-record/1 document. */
 interface RecordJson {
   readonly contract: string;
   readonly id: string;
@@ -642,7 +474,6 @@ interface RecordJson {
   readonly blocks: readonly { readonly id: string }[];
 }
 
-/** `atlas_record`: kb.mjs `record`, or the outline of a whole record past RECORD_CEILING. */
 async function callRecord(ctx: OpContext, op: CallShape, args: OpArgs): Promise<ToolResult> {
   const r = await run(ctx, op, args, true);
   const { length } = textOf(r);
@@ -729,19 +560,12 @@ const LS: OpDef = {
   answer: callLs,
 };
 
-/** How many of `rows` carry each value of one fact, the commonest first. */
 function countsOf(rows: readonly CatalogNode[], of: (n: CatalogNode) => readonly string[]): Record<string, number> {
   const counts = new Map<string, number>();
   for (const v of rows.flatMap(of)) counts.set(v, (counts.get(v) ?? 0) + 1);
   return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1]));
 }
 
-/**
- * `atlas_ls`: kb.mjs `ls`, or, for a listing past its ceiling, how many of
- * its pages each kind, band and tag holds, for each the call did not filter
- * by. A band named as its kind, which every kind but the pattern has, is left
- * to the kind.
- */
 async function callLs(ctx: OpContext, op: CallShape, args: OpArgs): Promise<ToolResult> {
   const json = args['json'] === true;
   const r = await run(ctx, op, args, json);
@@ -788,39 +612,26 @@ const REINDEX: OpDef = {
   answer: alwaysJson,
 };
 
-/** Every operation under its name, in the order `tools/list` and the usage show them. */
 const TABLE = { find: FIND, brief: BRIEF, get: GET, record: RECORD, related: RELATED, resolve: RESOLVE, doc: DOC, ls: LS, reindex: REINDEX } satisfies Readonly<Record<string, OpDef>>;
 
-/** The names of the operations: the keys of the table. */
 export type OpName = keyof typeof TABLE;
 
-/** `def` as the operation `name`, whose `call` answers as it under that name. */
 function named(name: OpName, def: OpDef): Op {
   const { answer, ...rest } = def;
   const op: Op = { name, ...rest, call: (ctx, args) => answer(ctx, op, args) };
   return op;
 }
 
-/** Every operation, in the table's order. */
 export const OPS: readonly Op[] = (Object.keys(TABLE) as OpName[]).map((name) => named(name, TABLE[name]));
 
-/** The operation named `name`, or undefined. */
 export const opOf = (name: string): Op | undefined => OPS.find((o) => o.name === name);
 
-/**
- * The CLI's read commands that are no operation: kb.mjs's authoring and
- * maintenance surface, and `spec`, the table itself, which the servers do not
- * serve as a tool (the HTTP server publishes it as its OpenAPI document).
- */
 const SUPERSET_NAMES = ['backlinks', 'refs', 'validate', 'graph', 'spec'] as const;
 
-/** A read command of the CLI's superset. */
 export type SupersetName = (typeof SUPERSET_NAMES)[number];
 
-/** The superset's commands, as a list of names any word may be looked up in. */
 export const CLI_SUPERSET: readonly string[] = SUPERSET_NAMES;
 
-/** The placeholder a flag's usage shows for an argument's value. */
 export function argValueOf(arg: OpArg): string {
   if (arg.value !== undefined) return arg.value;
   if (arg.enum !== undefined) return `<${arg.enum.join('|')}>`;
@@ -829,7 +640,6 @@ export function argValueOf(arg: OpArg): string {
   return '<name>';
 }
 
-/** Each pattern compiled once, on its first use; a RegExp with no flags keeps no state between tests, so one serves every call. */
 const compiled = new Map<string, RegExp>();
 
 function regexOf(pattern: string): RegExp {
@@ -841,13 +651,6 @@ function regexOf(pattern: string): RegExp {
   return re;
 }
 
-/**
- * Why `args` does not fit `op`'s arguments, or null when they do: a missing
- * required argument, one the operation does not name, a value of the wrong
- * type, an empty string, a string over its length or outside its pattern, an
- * integer outside its bounds, a value outside its enum, a list of the wrong
- * length or an item that does not fit.
- */
 export function argProblem(op: Pick<Op, 'args' | 'required'>, args: Readonly<Record<string, unknown>>): string | null {
   for (const key of op.required) {
     if (Object.hasOwn(args, key)) continue;
@@ -886,7 +689,6 @@ export function argProblem(op: Pick<Op, 'args' | 'required'>, args: Readonly<Rec
   return null;
 }
 
-/** A tool's input schema, as `tools/list` publishes it. */
 export interface InputSchema {
   readonly type: 'object';
   readonly properties: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
@@ -894,23 +696,19 @@ export interface InputSchema {
   readonly additionalProperties: false;
 }
 
-/** The keys an argument publishes, in the order kb-mcp-1.json's argument definitions list them. */
 const PUBLISHED: readonly (keyof OpArg)[] = ['type', 'minLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'enum', 'items', 'description', 'maxLength', 'pattern'];
 
-/** The keys an array item publishes, in the order the item definitions list them. */
 const PUBLISHED_ITEM: readonly (keyof OpItems)[] = ['type', 'minLength', 'maxLength', 'pattern', 'enum'];
 
 const pick = <T extends object>(from: T, keys: readonly (keyof T)[]): Record<string, unknown> =>
   Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
 
-/** An argument as `tools/list` publishes it: its JSON Schema, without the default and the shape, which are this table's. */
 export function publishedArg(arg: OpArg): Record<string, unknown> {
   const out = pick(arg, PUBLISHED);
   if (arg.items !== undefined) out['items'] = pick(arg.items, PUBLISHED_ITEM);
   return out;
 }
 
-/** An operation's arguments as the input schema `tools/list` publishes. */
 export function inputSchemaOf(op: Pick<Op, 'args' | 'required'>): InputSchema {
   return {
     type: 'object',
@@ -920,7 +718,6 @@ export function inputSchemaOf(op: Pick<Op, 'args' | 'required'>): InputSchema {
   };
 }
 
-/** An argument's rule in plain words: its type, its bounds and the form its value takes. */
 export function ruleOf(arg: OpArg): string {
   if (arg.type === 'boolean') return 'true or false';
   if (arg.type === 'integer') return `a whole number from ${String(arg.minimum ?? 0)} to ${arg.maximum === undefined ? 'any' : String(arg.maximum)}`;
@@ -934,12 +731,6 @@ export function ruleOf(arg: OpArg): string {
   return arg.shape === undefined ? `text, ${length}` : `text, ${length}: ${arg.shape}`;
 }
 
-/**
- * The MCP tool annotations of an operation: its title, and the hints a client
- * reads before it calls. No tool deletes anything or reaches past the
- * operator's tree, and a second identical call changes nothing more: a read
- * changes nothing at all, and a reindex run again finds the store level.
- */
 export interface Annotations {
   readonly title: string;
   readonly readOnlyHint: boolean;
@@ -948,21 +739,12 @@ export interface Annotations {
   readonly openWorldHint: false;
 }
 
-/** The annotations `tools/list` publishes for `op`. */
 export function annotationsOf(op: Pick<Op, 'title' | 'writes'>): Annotations {
   return { title: op.title, readOnlyHint: !op.writes, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 }
 
-/**
- * One operation as every surface publishes it: what `kb.mjs spec --json`
- * prints, and what the MCP tool list and the OpenAPI document are built from.
- * The table's unpublished keys (an argument's default, its pattern in words,
- * its CLI placeholder, the positional argument, the CLI-only flags and the
- * handler) are left out.
- */
 export interface PublishedOp {
   readonly name: OpName;
-  /** The MCP tool and the HTTP route's last segment: `atlas_<name>`. */
   readonly tool: string;
   readonly title: string;
   readonly description: string;
@@ -972,7 +754,6 @@ export interface PublishedOp {
   readonly example: OpArgs;
 }
 
-/** An operation as every surface publishes it. */
 export function publishedOf(op: Op): PublishedOp {
   return {
     name: op.name,
@@ -986,16 +767,13 @@ export function publishedOf(op: Op): PublishedOp {
   };
 }
 
-/** Every operation as every surface publishes it, in the table's order. */
 export const publishedOps = (): PublishedOp[] => OPS.map(publishedOf);
 
-/** A word as one shell word: bare when it holds nothing the shell reads, else in double quotes, or single when it holds a character double quotes expand. */
 export function shellWord(word: string): string {
   if (/^[A-Za-z0-9_./:#@,=+-]+$/.test(word)) return word;
   return /["$`\\!]/.test(word) ? `'${word.replace(/'/g, `'\\''`)}'` : `"${word}"`;
 }
 
-/** The command line that makes `args`'s call of `op` as kb.mjs, answering JSON: `node scripts/kb.mjs find "…" --json`. */
 export function cliLineOf(op: CallShape, args: OpArgs): string {
   return ['node', 'scripts/kb.mjs', ...kbCallOf(op, args, true).argv].map(shellWord).join(' ');
 }

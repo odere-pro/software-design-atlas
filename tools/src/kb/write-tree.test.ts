@@ -1,21 +1,3 @@
-/**
- * kb.mjs's writers on a copy of the real tree. Nothing here writes the real
- * docs/: these tests write only the copy.
- *
- *   round trip   every wild, production, examples and usecases block,
- *                rewritten from its own `get --json` dump, is byte for byte
- *                the block that was there;
- *                every explain block rewritten from its own dump keeps its
- *                words (and its bytes, where it carries no inline markup the
- *                plain writer cannot; a link in a cost note is one it can),
- *                and one KB-014 rejects is refused and left as it was
- *   the           every `kb.mjs` command the instructions type — the skills,
- *   instructions  agents and rules under .claude/, every context file, the README
- *                 and the concept and reference pages — parses under the
- *                 argument rules v2 refuses a typo with, and one writer of each
- *                 kind runs on the tree and reads back
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,12 +42,19 @@ async function kb(argv: readonly string[], corpus: Corpus = new Corpus(root)): P
 }
 
 describe('the round trip through the block writers', () => {
-  it(
-    'rewrites every wild, production, examples and usecases block from its own dump, byte for byte',
-    async () => {
+  const PARTS = [0, 1, 2, 3, 4, 5] as const;
+  const partOf = (corpus: Corpus, part: number): Corpus['pages'] => corpus.pages.filter((_, i) => i % PARTS.length === part);
+  let blocks = 0;
+  let same = 0;
+  let marked = 0;
+  let refused = 0;
+  let linked = 0;
+
+  it.each(PARTS)(
+    'rewrites every wild, production, examples and usecases block from its own dump, byte for byte (part %i of the pages)',
+    async (part) => {
       const corpus = new Corpus(root);
-      let blocks = 0;
-      for (const p of corpus.pages) {
+      for (const p of partOf(corpus, part)) {
         const before = sb.read(p.source);
         const items = ((JSON.parse((await kb(['get', p.slug, '--json'], corpus)).out) as { items?: Record<string, unknown> }).items ?? {}) as {
           wild?: unknown[];
@@ -87,20 +76,15 @@ describe('the round trip through the block writers', () => {
           blocks += 1;
         }
       }
-      expect(blocks).toBeGreaterThan(300);
     },
     REAL_TREE_TIMEOUT,
   );
 
-  it(
-    'rewrites every explain block from its own dump with its words kept, and refuses one KB-014 rejects',
-    async () => {
+  it.each(PARTS)(
+    'rewrites every explain block from its own dump with its words kept, and refuses one KB-014 rejects (part %i of the pages)',
+    async (part) => {
       const corpus = new Corpus(root);
-      let same = 0;
-      let marked = 0;
-      let refused = 0;
-      let linked = 0;
-      for (const p of corpus.pages) {
+      for (const p of partOf(corpus, part)) {
         const before = sb.read(p.source);
         const block = blockNamed(parsePage(before), 'explain');
         if (block === undefined) continue;
@@ -109,7 +93,6 @@ describe('the round trip through the block writers', () => {
         if (dump.exampleLang !== undefined) argv.push('--example-lang', dump.exampleLang, '--example-caption', dump.exampleCaption ?? '');
         const r = await kb(argv);
         if (r.code !== 0) {
-          // Refused before anything is written: a block that awaits its rewrite.
           expect(r.err, p.slug).toContain('KB-014');
           expect(sb.read(p.source), p.slug).toBe(before);
           refused += 1;
@@ -118,13 +101,11 @@ describe('the round trip through the block writers', () => {
         const after = sb.read(p.source);
         const words = (t: string): unknown[] => deriveElements(parseKb(splitFrontmatter(t).body).tree).map((e) => [e.id, e.text]);
         expect(words(after), p.slug).toEqual(words(before));
-        // The writer takes plain text and `[label](path)` links: a code span in a paragraph comes back as its words.
         const markup = block.nodes.filter((n): n is Paragraph => n.type === 'paragraph').some((n) => n.children.some((c: Nodes) => c.type !== 'text' && c.type !== 'strong' && !(c.type === 'link' && c.children.every((k: Nodes) => k.type === 'text'))));
         if (markup) marked += 1;
         else {
           expect(after, p.slug).toBe(before);
           same += 1;
-          // A link in a cost note is a link on the page: the list kept from the page above, and handed back whole here, give the page again.
           if (dump.costs?.some((c) => c.note.includes(']('))) {
             const whole = await kb([...argv, '--costs', JSON.stringify(dump.costs)]);
             expect(whole.err, p.slug).toBe('');
@@ -134,31 +115,28 @@ describe('the round trip through the block writers', () => {
         }
         sb.write(p.source, before);
       }
-      expect(same + marked + refused).toBeGreaterThan(350);
-      expect(marked).toBeLessThan(20);
-      expect(linked).toBeGreaterThan(0);
     },
     REAL_TREE_TIMEOUT,
   );
+
+  it('covers the blocks of the whole tree with the parts together', () => {
+    expect(blocks).toBeGreaterThan(300);
+    expect(same + marked + refused).toBeGreaterThan(350);
+    expect(marked).toBeLessThan(20);
+    expect(linked).toBeGreaterThan(0);
+  });
 });
 
 describe('what the instructions type', () => {
   interface Call {
     readonly verb: string;
-    /** The arguments after the command, as a shell would split them. */
     readonly argv: string[];
-    /** Where it sits and what it says, for a failure to name. */
     readonly line: string;
   }
 
-  /** Every command kb.mjs has or had: the retired ones are looked for to be refused. */
   const COMMANDS = [...CLI_COMMANDS.map((c) => c.name), ...Object.keys(RETIRED)];
   const INVOCATION = new RegExp(`kb\\.mjs (${COMMANDS.join('|')})\\b([^\`\\n|)]*)`, 'g');
 
-  /**
-   * The lines of a file as a reader runs them: a line that ends in `\` runs on
-   * into the next, and the whole is placed at the line it starts on.
-   */
   function logicalLines(text: string): { no: number; text: string }[] {
     const out: { no: number; text: string }[] = [];
     let start = 0;
@@ -176,12 +154,6 @@ describe('what the instructions type', () => {
     return out;
   }
 
-  /**
-   * A command's arguments as a shell splits them, as far as these files need:
-   * a quote groups (one left open runs to the end), `#` at a word's start
-   * begins a comment, and the brackets that mark an optional flag in a usage
-   * line are dropped. A `<placeholder>` is a word like any other.
-   */
   function words(text: string): string[] {
     const out: string[] = [];
     let cur: string | null = null;
@@ -206,17 +178,11 @@ describe('what the instructions type', () => {
     return out;
   }
 
-  /**
-   * A line that ends on a flag that takes a value names the flag and leaves the
-   * value out (`kb.mjs set <id> --solves`): it is read with a placeholder
-   * value. A flag with no value anywhere else is still a flag with no value.
-   */
   function withValue(argv: string[]): string[] {
     const last = argv[argv.length - 1];
     return last !== undefined && /^--\S+$/.test(last) && last !== '--json' && last !== '--diagrams' ? [...argv, '<value>'] : argv;
   }
 
-  /** Every `kb.mjs <command> …` a file's text types. */
   function callsIn(file: string, text: string): Call[] {
     return logicalLines(text).flatMap(({ no, text: line }) =>
       [...line.matchAll(INVOCATION)].map((m) => ({
@@ -227,14 +193,12 @@ describe('what the instructions type', () => {
     );
   }
 
-  /** The files that tell a reader what to run: all of .claude/, every context file, the README and the concept and reference pages. */
   function instructionFiles(): string[] {
     return gitFiles(REPO, ['*.md']).filter(
       (f) => f.startsWith('.claude/') || isContextFile(f) || f === 'README.md' || /^docs\/(concepts|reference)\/[^/]+\.md$/.test(f),
     );
   }
 
-  /** The refusal the strict parser gives a call, or null when it takes it. */
   function refusal(c: Call): string | null {
     try {
       parseArgs(c.argv, flagsOf(c.verb));
@@ -262,7 +226,6 @@ describe('what the instructions type', () => {
       ['get', ['<id>', '--block', 'usage']],
       ['get', ['reads', 'directly,', 'and', 'not', 'for', 'editing.']],
     ]);
-    // A call that runs over lines is placed at the line it starts on.
     expect(callsIn('f.md', text)[1]?.line).toMatch(/^f\.md:2: kb\.mjs explain <id> --text "a b" /);
     expect(callsIn('f.md', text)[3]?.line).toMatch(/^f\.md:5: kb\.mjs get <id> --block$/);
   });
@@ -296,7 +259,6 @@ describe('what the instructions type', () => {
     () => {
       const calls = instructionFiles().flatMap((f) => callsIn(f, fs.readFileSync(path.join(REPO, f), 'utf8')));
       const flags = (c: Call): string[] => c.argv.filter((w) => w.startsWith('--') && w !== '--json').sort();
-      // A call typed to be run names a flag; a bare `kb.mjs examples` in prose names the writer.
       const typed = (verb: string): Call[] => calls.filter((c) => c.verb === verb && flags(c).length > 0);
       const examples = typed('examples');
       const usecases = typed('usecases');
@@ -371,7 +333,6 @@ describe('what the instructions type', () => {
 
       await ok('new', 'test-pattern', '--kind', 'pattern', '--band', 'distributed', '--group', 'distributed-resilience', '--name', 'Test Pattern', '--order', '3');
       expect(await get('test-pattern')).toMatchObject({ kind: 'pattern', band: 'distributed', group: 'distributed-resilience', source: 'docs/patterns/distributed/resilience/test-pattern.md' });
-      // A principle names its area: the kind is split into two.
       expect((await kb(['new', 'test-principle', '--kind', 'principle', '--name', 'Test', '--order', '1'])).err).toBe(
         '--group: principles is split into areas — name one of principles-craft, principles-systems',
       );

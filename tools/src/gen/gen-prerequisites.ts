@@ -1,56 +1,3 @@
-/**
- * The prerequisite graph, built from the relations file (spec:
- * kb.learning.prerequisites, graph-file and reference-page).
- *
- * The spec keeps the graph in one hand-written file of records. This KB
- * already states every edge once, in `docs/data/relations.json`, so the
- * prerequisite file is a SECOND FORM of it that a tool demands (root-C3,
- * source-file-C7): this generator writes it, and its `--check` holds the two
- * equal byte for byte, so nobody ever edits the second form. What is built,
- * under one repair command (`make prerequisites`):
- *
- *   docs/data/prerequisites.json    one record per published page that takes
- *                                   part in a `prerequisite` edge or a
- *                                   symmetric one, in reading order:
- *                                     id          the page's slug
- *                                     label       its frontmatter title
- *                                     definition  its frontmatter description
- *                                     route       its structure row's route
- *                                     requires    the pages its `prerequisite`
- *                                                 edges name (the verb reads
- *                                                 "Requires" from the page that
- *                                                 wrote it)
- *                                     related     the pages its symmetric
- *                                                 edges join it to, whichever
- *                                                 page wrote the record
- *                                   both lists in relations.json's record
- *                                   order, the order the relationships block
- *                                   shows them in, each page once: a pair
- *                                   joined by two symmetric verbs (both
- *                                   often-confused-with and combines-with,
- *                                   say) is one neighbour, listed where its
- *                                   first edge puts it
- *   docs/reference/prerequisites.md the whole list as a reference page, one
- *                                   table per top area
- *
- * A symmetric verb is one whose inverse is itself in `content-model.json`
- * (today combines-with, alternative-to, often-confused-with). The file's
- * `updated` is dated the way the converter dates its data files (dialect
- * D-05, X-20): it keeps its date while nothing else in it changes, and any
- * other change — an edge, or a page's title or description — takes the
- * committer date of HEAD at the run, never the clock.
- *
- * Nothing is written from a tree with findings: an edge naming a page that is
- * not published, or a record page that is missing or lacks its title or
- * description, is a finding and the outputs stay as they were. The graph's
- * own rules — acyclic, resolved, reciprocal, reached — are the prerequisites
- * gate's (tools/src/gates/check-prerequisites.ts), which reads what this
- * writes.
- *
- * Usage: gen-prerequisites            (rewrites both outputs)
- *        gen-prerequisites --check    (exit 1 if either is stale)
- */
-
 import path from 'node:path';
 
 import { dataDate, needDataObject, printData } from '../lib/data-json.js';
@@ -66,26 +13,14 @@ export const CONTENT_MODEL = 'docs/data/content-model.json';
 export const OUT = 'docs/data/prerequisites.json';
 export const REFERENCE = 'docs/reference/prerequisites.md';
 export const GENERATOR = 'tools/src/gen/gen-prerequisites.ts';
-/** The repair command every STALE line names, and the registry row's `fix`. */
 export const FIX = 'make prerequisites';
 export const NAME = 'prerequisites-fresh';
-/** The verb whose edges are a record's `requires`. */
 export const REQUIRES_VERB = 'prerequisite';
 export const VERSION = 1;
-/**
- * The reference page's frontmatter, kept with the other reference pages'
- * provisional shape (one tag, no skill facet) until the retag reaches them.
- */
 export const PAGE_TITLE = 'Prerequisites';
 export const PAGE_DESCRIPTION =
   'Every page that names what to read first or what to read beside it — its prerequisites and neighbours, built from the relations file.';
-/** What an empty table cell shows. */
 export const NONE = '—';
-/**
- * The text a JSON output carries in its note, where a comment would go: the
- * two words every stamp opens with, so one fixed-text search lists it among
- * the generated files (output-ownership-C2).
- */
 export const JSON_STAMP = `${STAMP_PREFIX} ${GENERATOR} from ${RELATIONS}`;
 
 export interface PrereqRecord {
@@ -104,7 +39,6 @@ export interface PrereqFile {
   readonly records: readonly PrereqRecord[];
 }
 
-/** One edge as the relations file writes it; the gate there owns everything else about it. */
 interface Edge {
   readonly a: string;
   readonly verb: string;
@@ -115,11 +49,6 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/**
- * The records, in `rows` order: every page that is an end of a requires edge
- * or a symmetric one. `facts` gives each page's title and description. A page
- * appears once in a list, where the first edge naming it puts it.
- */
 export function buildRecords(
   edges: readonly Edge[],
   symmetric: ReadonlySet<string>,
@@ -157,12 +86,10 @@ export function buildRecords(
   return out;
 }
 
-/** How many pairs of records list one another as related: each unordered pair once. */
 export function relatedPairs(records: readonly PrereqRecord[]): number {
   return new Set(records.flatMap((r) => r.related.map((b) => [r.id, b].sort().join(' ')))).size;
 }
 
-/** The note the file opens with: what it holds, who writes it, what to edit instead. */
 export function noteOf(symmetric: readonly string[]): string {
   const verbs = englishList(symmetric);
   return (
@@ -178,10 +105,6 @@ export function noteOf(symmetric: readonly string[]): string {
   );
 }
 
-/**
- * A cell of links to records, or the empty mark. `escapeMdText` already
- * escapes a `|`, so a label cannot end its cell early.
- */
 function links(ids: readonly string[], byId: ReadonlyMap<string, PrereqRecord & { source: string }>): string {
   if (ids.length === 0) return NONE;
   return ids
@@ -192,7 +115,6 @@ function links(ids: readonly string[], byId: ReadonlyMap<string, PrereqRecord & 
     .join(', ');
 }
 
-/** The reference page: every record, one table per top area, in reading order. */
 export function renderReference(
   file: PrereqFile,
   rows: readonly PageRow[],

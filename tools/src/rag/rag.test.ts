@@ -1,13 +1,3 @@
-/**
- * The retrieval corpus over the fixture tree (`writeRecordFixture` in
- * tools/src/lib/fixtures.ts, which holds every construct a record tells
- * apart): which documents a page is cut into, how each node is written back
- * as markdown, where each link points, what a document cites and that every
- * citation resolves, one document's file whole, the closed kb-rag-1 schema
- * and its key order, determinism and completeness, and the two refusals. The
- * last group cuts the real tree and holds the whole of it to the schema.
- */
-
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,24 +35,20 @@ const RETRY_URL = `${PUBLIC_ROOT}patterns/distributed/resilience/retry.html`;
 
 const sha = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 
-/** The document at `rel` under its page's folder. */
 function doc(rel: string): RagDoc {
   const found = rag.docs.find((d) => d.path === rel);
   if (found === undefined) throw new Error(`no document ${rel}`);
   return found;
 }
 
-/** A page of the fixture corpus. */
 const pageOf = (slug: string): Page => corpus.page(slug) as Page;
 
-/** The paths of one page's documents, each less the page's folder, sorted. */
 const pathsOf = (folder: string): string[] =>
   rag.docs
     .filter((d) => d.path.startsWith(`${folder}/`))
     .map((d) => d.path.slice(folder.length + 1))
     .sort();
 
-/** A copy of the fixture tree with `edit` applied to it, and a corpus over the copy; the caller cleans it up. */
 function edited(edit: (own: Sandbox) => void): { own: Sandbox; corpus: Corpus } {
   const own = makeSandbox();
   writeRecordFixture(own.dir);
@@ -70,7 +56,6 @@ function edited(edit: (own: Sandbox) => void): { own: Sandbox; corpus: Corpus } 
   return { own, corpus: new Corpus(own.dir) };
 }
 
-/** `edit` applied to the text of one file of a sandbox. */
 function rewrite(own: Sandbox, file: string, edit: (text: string) => string): void {
   own.write(file, edit(own.read(file)));
 }
@@ -291,7 +276,6 @@ describe('which documents a page is cut into', () => {
       ].join('\n'),
     );
     expect(doc(`${BREAKER_DIR}/summary.md`).meta).toMatchObject({ doc: 'breaker/summary', block: null, part: null, heading: null, element: null, url: BREAKER_URL, cite: [], links: [] });
-    // A page with no solves, a theme, is its title and its lead.
     expect(doc('themes/steady/summary.md').body).toBe('# Steady\n\n> Theme · themes · The steady page\n');
   });
 
@@ -511,7 +495,6 @@ describe('the contract', () => {
   });
   const ID = schemaUrl('kb-rag-1');
 
-  /** Every finding and key-order problem of `value` against `id`. */
   const problems = (id: string, value: unknown): string[] => [...schemas.validate(id, value).map(formatFinding), ...keyOrderProblemsOf(written, id, value)];
 
   it('holds the header, every row and every document’s frontmatter to the closed schema, in its key order', () => {
@@ -646,7 +629,6 @@ describe('long documents', () => {
     expect(chunks).toEqual([para(1), fenced, para(2)]);
   });
 
-  /** The fixture breaker with long text added to its description and to its Cons group. */
   function longBreaker(): { own: Sandbox; docs: RagDoc[] } {
     const long = [1, 2, 3, 4, 5, 6].map(para).join('\n\n');
     const { own, corpus: c } = edited((o) =>

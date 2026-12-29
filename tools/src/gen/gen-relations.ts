@@ -1,26 +1,3 @@
-/**
- * Every page's relationships block, spliced from `docs/data/relations.json`
- * (spec: kb.generation.marked-blocks), registered as relations-fresh and run
- * by `make gen`.
- *
- * It wraps the pure renderer in tools/src/lib/render-relations.ts, over three
- * data files and each page's title.
- *
- *   verbs     content-model.json's closed verbs: each one's label and
- *             inverse, a symmetric verb being its own; `relations.order`
- *             lists them in the order a page's groups appear
- *   pages     site-structure.json's rows, each titled by its own frontmatter
- *   blocks    every page that holds a side of an edge, or either marker
- *
- * An edge the renderer cannot draw — an end or a note missing, a page or a
- * verb it does not know — is a finding against the relations file naming the
- * relations gate, which says more; nothing is written from a file holding
- * one.
- *
- * Usage: gen-relations            (splices every page's block)
- *        gen-relations --check    (exit 1 if any page's block is stale)
- */
-
 import { needDataObject } from '../lib/data-json.js';
 import type { Emitted } from '../lib/generated.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
@@ -29,23 +6,17 @@ import { BLOCK, RELATIONS_SRC, renderRelations, type RelationRecord, type Relati
 import { verbTable } from '../gates/check-relations.js';
 import { holdsMarker, writePages } from './blocks.js';
 
-/** The repair a STALE line names, shared with the other block generator. */
 export { FIX } from './blocks.js';
 
 export const RELATIONS = RELATIONS_SRC;
 export const CONTENT_MODEL = 'docs/data/content-model.json';
 export const NAME = 'relations-fresh';
-/** The gate that says what is wrong with an edge this generator cannot draw. */
 export const RELATIONS_GATE = 'make gate G=check-relations';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/**
- * The renderer's verb table and group order, from the content model, or why
- * not. A verb whose inverse is itself is symmetric.
- */
 export function renderVerbs(model: unknown): { verbs: Verbs; relOrder: string[] } | string {
   const table = verbTable(model);
   if (typeof table === 'string') return table;
@@ -62,7 +33,6 @@ export function renderVerbs(model: unknown): { verbs: Verbs; relOrder: string[] 
   return { verbs, relOrder };
 }
 
-/** Is this a record the renderer can draw: both ends, a verb and both notes? */
 const drawable = (r: unknown): r is RelationRecord =>
   isObj(r) && isText(r['a']) && isText(r['b']) && isText(r['verb']) && typeof r['note_a'] === 'string' && typeof r['note_b'] === 'string';
 
@@ -85,7 +55,6 @@ export const spec: GateSpec = {
     if (!Array.isArray(records)) ctx.fail(RELATIONS, 'has no relations list');
     if (typeof table === 'string' || sr === null || !Array.isArray(records)) return '';
 
-    // Every edge drawable before any page is rendered: the renderer throws on the rest.
     const published = new Set(sr.rows.map((r) => r.slug));
     (records as unknown[]).forEach((r, n) => {
       const bad = (what: string): void => ctx.fail(RELATIONS, `relations[${n}] ${what} — run: ${RELATIONS_GATE}`);

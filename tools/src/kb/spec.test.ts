@@ -1,9 +1,3 @@
-/**
- * The kb.mjs command surface: every command once, `register` retired, the
- * usage printed from the one list, and the flag names the argument parser is
- * handed read out of it.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { CLI_SUPERSET, OPS, type OpName } from './ops.js';
@@ -26,7 +20,6 @@ describe('the command surface', () => {
     expect(text.indexOf('Writing')).toBeLessThan(text.indexOf('Indexing'));
     expect(text).toContain('  kb.mjs ls [--kind <kind>] [--band <band>] [--tag <tag>]');
     expect(text).toContain('      --block <a,b>  only these blocks, comma-separated, such as usage or usage,tradeoffs');
-    // An alias is taken and never printed.
     expect(text).not.toContain('--n <n>');
     expect(text).toContain('\n  --json      structured output instead of text');
     expect(text.indexOf('--diagrams')).toBeLessThan(text.indexOf('Exit codes:'));
@@ -50,7 +43,6 @@ describe('the command surface', () => {
     expect(text).toContain('      --block <a,b>  only these blocks, comma-separated, such as tradeoffs or usage,tradeoffs; the record\'s `scope` lists the ones kept');
     expect(text).toContain('Always JSON: --json is accepted and changes nothing.');
     expect(text).toContain('Exit 0 when every ref is ok, and 1 when any is not, with --json too; a ref with no # is exit 2.');
-    // They read; none writes.
     for (const name of ['record', 'graph', 'resolve']) expect(CLI_COMMANDS.find((c) => c.name === name)?.group, name).toBe('read');
   });
 
@@ -59,22 +51,18 @@ describe('the command surface', () => {
     expect(usageLine('brief')).toBe('kb.mjs brief <query…> [--limit <3>] [--kind <kind>] [--band <band>] [--tag <tag>] [--theme <id>]');
     expect(usageLine('link')).toBe('kb.mjs link <from> <verb> <to> [--note "…"] [--note-back "…"] [--group "…"] [--group-back "…"] [--maps <row-id>] [--reindex]');
     expect(usageLine('unlink')).toBe('kb.mjs unlink <a> <b> [--reindex]');
-    // `ls` has no positional, so no extra space after its name; `related` has no flags, so no brackets.
     expect(usageLine('ls')).toBe('kb.mjs ls [--kind <kind>] [--band <band>] [--tag <tag>]');
     expect(usageLine('doc')).toBe('kb.mjs doc <doc>');
     expect(usageLine('reindex')).toBe('kb.mjs reindex [<id>…] [--dry] [--store <spec>] [--embed <spec>]');
     expect(usageLine('related')).toBe('kb.mjs related <id>');
-    // The retrieval commands: a block list, a flag that takes no id, no flags at all, and one or more refs.
     expect(usageLine('record')).toBe('kb.mjs record <id> [--block <a,b>] [--all]');
     expect(usageLine('graph')).toBe('kb.mjs graph');
     expect(usageLine('resolve')).toBe('kb.mjs resolve <ref…>');
-    // The block writers take JSON lists, each flag string one shell word after its name.
     expect(usageLine('examples')).toBe('kb.mjs examples <id> [--good \'[{"lead":"…","note":"…","sketch":{"lang":"…","code":"…"}}]\'] [--bad \'[{"lead":"…","note":"…"}]\'] [--reindex]');
     expect(usageLine('usecases')).toBe('kb.mjs usecases <id> [--items \'[{"lead":"…","note":"…"}]\'] [--reindex]');
     for (const name of ['examples', 'usecases']) {
       for (const f of CLI_COMMANDS.find((c) => c.name === name)?.flags ?? []) if (f.flag !== '--reindex') expect(f.flag.split(' '), f.flag).toHaveLength(2);
     }
-    // The usage holds the line of every command, so a flag added to a command is in both at once.
     const lines = usageText().split('\n');
     for (const c of CLI_COMMANDS) expect(lines, c.name).toContain(`  ${usageLine(c.name)}`);
   });
@@ -101,7 +89,6 @@ describe('the flag names', () => {
   it('gives a command its own flags, then the global ones, and an unknown word the global ones alone', () => {
     expect(flagsOf('find')).toEqual(['kind', 'band', 'limit', 'lane', 'fields', 'tag', 'n', 'store', 'embed', 'json', 'diagrams']);
     expect(flagsOf('brief')).toEqual(['limit', 'kind', 'band', 'tag', 'theme', 'n', 'json', 'diagrams']);
-    // `get` names --diagrams itself and takes it as a global: it is listed once.
     expect(flagsOf('get')).toEqual(['block', 'diagrams', 'json']);
     expect(flagsOf('related')).toEqual(['json', 'diagrams']);
     expect(flagsOf('record')).toEqual(['block', 'all', 'json', 'diagrams']);
@@ -146,7 +133,6 @@ describe('the commands built from the operation table', () => {
 
   it('takes --n as a hidden alias of --limit on find and brief, and lists the superset beside the operations', () => {
     for (const name of ['find', 'brief']) expect(CLI_COMMANDS.find((c) => c.name === name)?.flags.find((f) => f.flag === '--n <n>')?.hidden, name).toBe(true);
-    // The alias and the store flags are each written once and shared: --n names the argument it stands for.
     const flag = (cmd: string, name: string): unknown => CLI_COMMANDS.find((c) => c.name === cmd)?.flags.find((f) => flagName(f.flag) === name);
     expect(flag('find', 'n')).toBe(flag('brief', 'n'));
     expect(flag('find', 'n')).toMatchObject({ alias: 'limit' });

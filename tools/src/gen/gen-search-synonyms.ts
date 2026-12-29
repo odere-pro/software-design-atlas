@@ -1,20 +1,3 @@
-/**
- * Render docs/reference/search-synonyms.md whole from
- * docs/data/search-synonyms.json. The data file is the single source; the page
- * is a stamped, committed output, so the table reads on GitHub with no build
- * and review sees a new bridge as a diff.
- *
- * The page says what the table is for and who reads it, then lists both
- * layers: `curated` in the file's own order, which a person chose, and
- * `expansions` in key order. Every word sits in a code span: the table is a
- * searcher's vocabulary, some of it words the house bans in prose. A table
- * breaking a rule the synonyms gate names renders nothing, so the page is
- * never built from data that gate would refuse.
- *
- * Usage: gen-search-synonyms            (rewrites docs/reference/search-synonyms.md)
- *        gen-search-synonyms --check    (exit 1 if the page is stale)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -25,16 +8,13 @@ import { emit, fileStamp } from '../lib/generated.js';
 export const SRC = 'docs/data/search-synonyms.json';
 export const OUT = 'docs/reference/search-synonyms.md';
 export const GENERATOR = 'tools/src/gen/gen-search-synonyms.ts';
-/** The repair a stale page names. */
 export const FIX = 'make synonyms';
 
-/** The table as the page reads it. */
 export interface SynonymTable {
   curated: Record<string, string[]>;
   expansions: Record<string, string[]>;
 }
 
-/** A table row's words, each a code span. */
 const codes = (xs: readonly string[]): string => xs.map((x) => `\`${x}\``).join(' · ');
 
 export function render(data: SynonymTable): string {

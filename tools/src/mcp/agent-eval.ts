@@ -1,36 +1,3 @@
-/**
- * What an agent pays to answer a design question through the MCP server, and
- * whether its answer holds: a model run headless, `claude -p`, with the
- * Atlas's tools and nothing else, one session per question.
- *
- *     node_modules/.bin/tsx tools/src/mcp/agent-eval.ts [--n 10] [--model sonnet] [--jobs 5] [--out tmp/mcp-eval.json]
- *
- * The questions are cases of docs/data/search-oracle.json: those of the `core`
- * and `paraphrase` sets worded as a sentence, MIN_WORDS or more, spread evenly
- * over the list. The blind sets are left out, since a question read here would
- * no longer be blind.
- *
- * Each question reports:
- *
- *   calls      the tool calls the model made
- *   refused    how many came back as errors, a refusal or a JSON-RPC error
- *   chars      the characters of every tool answer added up
- *   tokensIn   the tokens the model read over the session, cached ones included
- *   tokensOut  the tokens it wrote
- *   found      whether the answer names a page the case expects
- *   cites      the citations in the answer, and how many `atlas_resolve` finds ok
- *
- * The run costs tokens and no two runs are the same, so it is a measurement
- * run by hand and never a gate: it exits 0 whatever it measures, and 1 only
- * when a question got no answer. The deterministic half, what fixed ways
- * through the tools cost, is `paths` in docs/data/tool-budgets.json.
- *
- * The model runs in an empty temporary folder with no settings, no built-in
- * tool and no other MCP server, so nothing on the machine but the Atlas shapes
- * an answer. The server it starts is this checkout's, over the store
- * ATLAS_RAG_STORE names when it is set.
- */
-
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -47,44 +14,33 @@ import { oracleCases } from '../rag/eval.js';
 import { messageOf } from './errors.js';
 import { Atlas } from './server.js';
 
-/** Where the report goes when `--out` is not given. */
 export const DEFAULT_OUT = 'tmp/mcp-eval.json';
 
-/** How many questions a run asks, the model it asks, and how many sessions run at once, when the flags name none. */
 export const DEFAULTS = { n: 10, model: 'sonnet', jobs: 5 } as const;
 
-/** The fewest words a case has to be a question an agent would be asked rather than a search term. */
 export const MIN_WORDS = 7;
 
-/** How long one session may take before it is stopped. */
 const SESSION_TIMEOUT_MS = 180_000;
 
-/** The most one session may spend, in US dollars. */
 const SESSION_BUDGET_USD = '0.50';
 
-/** The name the server has in the session's MCP config, which prefixes its tools: `mcp__atlas__atlas_find`. */
 const SERVER = 'atlas';
 
-/** What the model is asked, around the case's own words. */
 export const promptOf = (q: string): string =>
   `${q}\n\nUse the Software Design Atlas tools to answer: which design pattern or practice fits, why, and what it costs. Answer in under 120 words and cite each Atlas element you relied on as <page id>#<element id>@<fp>.`;
 
-/** A citation of the Atlas in an answer's text. */
 const CITE = /\b[a-z0-9][a-z0-9-]*#[a-z0-9][a-z0-9-]*(?:@[0-9a-f]{8}\b)?/g;
 
-/** A question: the case's words, and the pages of which an answer should name one. */
 export interface Question {
   readonly q: string;
   readonly expect: readonly string[];
 }
 
-/** A case as a question, by whichever key says what it expects; null for one that names no page. */
 function questionOf(c: OracleCase): Question | null {
   const expect = c.covers?.ids ?? c.top ?? Object.keys(c.within ?? {});
   return expect.length === 0 ? null : { q: c.q, expect };
 }
 
-/** `n` of the cases an agent could be asked, spread evenly over the list; all of them when there are fewer. */
 export function questionsOf(cases: readonly OracleCase[], n: number): Question[] {
   const fit = cases
     .filter((c) => (c.set === 'core' || c.set === 'paraphrase') && c.q.split(/\s+/).length >= MIN_WORDS)
@@ -94,7 +50,6 @@ export function questionsOf(cases: readonly OracleCase[], n: number): Question[]
   return Array.from({ length: n }, (_, i) => fit[Math.floor((i * fit.length) / n)] as Question);
 }
 
-/** One tool call of a session: what was asked, how long the answer was, and the answer itself when it was an error. */
 export interface ToolUse {
   readonly tool: string;
   readonly input: unknown;
@@ -102,10 +57,8 @@ export interface ToolUse {
   readonly refused: string | null;
 }
 
-/** One session as its stream tells it. */
 export interface Transcript {
   readonly calls: readonly ToolUse[];
-  /** The final answer; null when the session ended without one. */
   readonly answer: string | null;
   readonly tokensIn: number;
   readonly tokensOut: number;
@@ -114,11 +67,9 @@ export interface Transcript {
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
 
-/** The text of a tool result's content: its text items joined, or the bare string an error comes as. */
 const resultText = (content: unknown): string =>
   typeof content === 'string' ? content : Array.isArray(content) ? content.map((c: unknown) => (isObject(c) && typeof c['text'] === 'string' ? c['text'] : '')).join('') : '';
 
-/** The session in `stream`, the lines `claude -p --output-format stream-json` prints; a line that is not JSON is skipped. */
 export function transcriptOf(stream: string): Transcript {
   const asked = new Map<unknown, { readonly tool: string; readonly input: unknown }>();
   const calls: ToolUse[] = [];
@@ -156,7 +107,6 @@ export function transcriptOf(stream: string): Transcript {
   };
 }
 
-/** One question's result, as the report holds it. */
 export interface Row {
   readonly q: string;
   readonly expect: readonly string[];
@@ -173,7 +123,6 @@ export interface Row {
   readonly answer: string | null;
 }
 
-/** `t` scored against `question`, each citation checked through `atlas`. */
 export async function rowOf(question: Question, t: Transcript, seconds: number, atlas: Atlas): Promise<Row> {
   const answer = t.answer ?? '';
   const cites = [...new Set(answer.match(CITE) ?? [])];
@@ -200,7 +149,6 @@ export async function rowOf(question: Question, t: Transcript, seconds: number, 
   };
 }
 
-/** The program a session runs, for a test's stub: its command, and the arguments before the session's own. */
 export interface ModelCommand {
   readonly command: string;
   readonly args: readonly string[];
@@ -208,7 +156,6 @@ export interface ModelCommand {
 
 let modelCommand: ModelCommand = { command: 'claude', args: [] };
 
-/** Replace the program each session runs; the returned function puts it back. */
 export function setModelCommand(command: ModelCommand): () => void {
   const before = modelCommand;
   modelCommand = command;
@@ -217,10 +164,8 @@ export function setModelCommand(command: ModelCommand): () => void {
   };
 }
 
-/** The variables that tie a child to the Claude Code session it was started from, left out so each question is a session of its own. */
 const PARENT_SESSION = ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_CHILD_SESSION'];
 
-/** One question asked in a session of its own, in the folder `cwd`: the stream it printed. A program that cannot start, or prints nothing, throws with its stderr. */
 function ask(q: string, model: string, config: string, cwd: string): Promise<string> {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !PARENT_SESSION.includes(k)));
   const args = [
@@ -242,7 +187,6 @@ function ask(q: string, model: string, config: string, cwd: string): Promise<str
   });
 }
 
-/** `run` over `items`, at most `jobs` at once; the results in the items' order. */
 export async function pooled<T, R>(items: readonly T[], jobs: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
@@ -256,10 +200,8 @@ export async function pooled<T, R>(items: readonly T[], jobs: number, run: (item
   return results;
 }
 
-/** The mean of one number over the rows, to one decimal place. */
 const mean = (rows: readonly Row[], of: (r: Row) => number): number => Math.round((rows.reduce((sum, r) => sum + of(r), 0) / rows.length) * 10) / 10;
 
-/** The run's totals, as the report and the summary line give them. */
 export function totalsOf(rows: readonly Row[]): Record<string, number> {
   const sum = (of: (r: Row) => number): number => rows.reduce((s, r) => s + of(r), 0);
   return {
@@ -276,7 +218,6 @@ export function totalsOf(rows: readonly Row[]): Record<string, number> {
   };
 }
 
-/** A flag's whole number from 1, or `fallback` when it was not given. */
 function countOf(ctx: GateContext, flag: string, fallback: number): number {
   const v = ctx.options.get(flag);
   if (v === undefined) return fallback;

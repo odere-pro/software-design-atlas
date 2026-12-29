@@ -1,10 +1,3 @@
-/**
- * The corpus cut kept on disk (tools/src/rag/cut.ts), over the kb record
- * fixture. A kept cut must equal a fresh one, and an edit to a page or a data
- * file must be cut again, even by a caller still holding the corpus it read
- * before the edit; an edit made while a cut runs must keep nothing.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -31,7 +24,6 @@ const dir = (): string => path.join(cacheDirOf(root) as string, CUT_DIR);
 const files = (): string[] => (fs.existsSync(dir()) ? fs.readdirSync(dir()) : []);
 const page = (): string => path.join(root, new Corpus(root).need('breaker').source);
 
-/** `ragOf`, counting its calls and noting the corpus each one was handed. */
 const counted = (): { cut: Corpus[]; setOf: (c: Corpus) => RagSet } => {
   const cut: Corpus[] = [];
   return {

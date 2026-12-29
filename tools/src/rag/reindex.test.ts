@@ -1,14 +1,3 @@
-/**
- * Reindex on demand (tools/src/rag/reindex.ts) over the record fixture and a
- * `file:` store with the `hash` embedder: the first fill, a run with nothing
- * to do, a changed page, the ids filter that leaves every other page alone,
- * a removal, a dry run that writes nothing, the lock (held, stale by age or
- * by a dead pid, and a folder that refuses it), and each refusal: no store, a
- * store named badly or unreadable, an unknown id, another embedder or another build of the model,
- * an embedder that fails, a page that cannot be cut and a tree with no
- * knowledge base. A set the caller already holds is synced from as it is.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -36,18 +25,14 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** A reindex of the sandbox into the file store with the hash embedder, `o` over those. */
 const run = (o: Partial<ReindexOptions> = {}): ReturnType<typeof reindex> => reindex({ root: sb.dir, store: STORE, embed: 'hash', env: {}, ...o });
 
-/** The store's state, read afresh. */
 const state = async (): Promise<Map<string, string>> => fileStore(path.join(sb.dir, 'tmp/rag.json')).state();
 
-/** Change one line of a page's prose. */
 const edit = (rel: string, from: string, to: string): void => {
   sb.write(rel, sb.read(rel).replace(from, to));
 };
 
-/** The refusal a reindex answers, as its message. */
 const refusal = async (o: Partial<ReindexOptions>): Promise<string> => {
   const e = (await run(o).catch((x: unknown) => x)) as Error;
   expect(e).toBeInstanceOf(ReindexRefusal);
@@ -65,7 +50,6 @@ describe('reindex', () => {
     expect(tree.problems).toEqual([]);
     expect(tree.fingerprint).toBe(a.fingerprint);
     expect((await state()).size).toBe(a.added);
-    // The lock is let go.
     expect(sb.exists('tmp/rag.json.lock')).toBe(false);
     const again = await run();
     expect(again).toMatchObject({ added: 0, changed: 0, removed: 0, unchanged: a.added, fresh: true });
@@ -80,7 +64,6 @@ describe('reindex', () => {
     expect(one.changed).toBeGreaterThan(0);
     expect(one.added + one.removed).toBeGreaterThanOrEqual(0);
     expect(one.fingerprint).not.toBe(first.fingerprint);
-    // retry is stale and was left alone, so the store does not claim the corpus's fingerprint.
     expect(one.fresh).toBe(false);
     const after = await state();
     for (const [id, sha] of before) if (id.startsWith('retry/')) expect(after.get(id), id).toBe(sha);
@@ -124,7 +107,6 @@ describe('reindex', () => {
     ]);
     const scoped = await run({ ids: ['breaker'] });
     expect(scoped.removed).toBe(1);
-    // A store document outside the corpus keeps the store from being level.
     expect(scoped.fresh).toBe(false);
     expect((await state()).has('ghost/card')).toBe(true);
     const gone = await run({ ids: ['ghost'] });
@@ -147,7 +129,6 @@ describe('reindex', () => {
   it('takes the embedder the store records, and DEFAULT_EMBED for a store never written', async () => {
     await run();
     expect((await run({ embed: null })).embedder).toBe('hash');
-    // A dry run embeds nothing, so the default embedder's server need not answer; its digest reads as unknown.
     const never = await run({ store: 'file:tmp/other.json', embed: null, dry: true, env: { OLLAMA_HOST: 'http://127.0.0.1:9' } });
     expect(never.embedder).toBe('ollama:qwen3-embedding:8b');
   });
@@ -163,7 +144,6 @@ describe('reindex', () => {
     const later = (): number => Date.now() + LOCK_STALE_MS + 60_000;
     expect((await run({ now: later })).added).toBeGreaterThan(0);
     expect(sb.exists('tmp/rag.json.lock')).toBe(false);
-    // No process runs at a pid above every system's limit.
     sb.write('tmp/rag.json.lock', `${String(2 ** 30)}\n`);
     expect((await run()).unchanged).toBeGreaterThan(0);
     expect(sb.exists('tmp/rag.json.lock')).toBe(false);
@@ -192,7 +172,6 @@ describe('reindex', () => {
   it('syncs from a retrieval set the caller already holds', async () => {
     const first = await run();
     const set = readRag(sb.dir).rag as RagSet;
-    // With the content model gone, only the set in hand can be synced from.
     sb.rm(DATA.model);
     expect(await run({ set })).toMatchObject({ unchanged: first.added, fresh: true });
   });

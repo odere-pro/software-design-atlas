@@ -1,10 +1,3 @@
-/**
- * The agent eval (tools/src/mcp/agent-eval.ts) with a stub in the model's
- * place: which oracle cases become questions, what a session's stream is read
- * as, how an answer is scored, and the program's report, its summary line, a
- * session that fails and misuse. No test starts a model.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,12 +21,6 @@ const CASES = [
 let sb: Sandbox;
 let stub: string;
 
-/**
- * The model's stand-in: it saves what it was started with to `argv.json` and
- * prints a session that makes two calls, one refused, and cites a real and a
- * made-up element; `--silent` prints nothing but stderr, and `--unanswered`
- * a session that ends in an error.
- */
 const STUB = `
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,7 +52,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Run the program with the stub in `mode` as its model. */
 async function evaluate(mode: string, argv: readonly string[] = []): ReturnType<Sandbox['run']> {
   const restore = setModelCommand({ command: process.execPath, args: [stub, mode] });
   try {

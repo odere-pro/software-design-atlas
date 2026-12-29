@@ -1,13 +1,3 @@
-/**
- * The generated tag reference, and the data-file scenarios it is the model
- * case for (spec: kb.data, data-O1 and data-O2).
- *
- * The page is what an author reads before picking a tag, so the assertions on
- * it are about it saying the things that stop a wrong tag being written — the
- * inline form, the bounds the gate holds, the one topic, and which class may
- * use each term.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -156,14 +146,6 @@ describe('write and --check', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The data-file scenarios (spec: kb.data)
-// ---------------------------------------------------------------------------
-
-/**
- * A clean tree the three data gates and the generator all pass on. The
- * reference page is a page under docs/ too, so its own tags are terms here.
- */
 const CLEAN = {
   ...LIST,
   terms: [
@@ -207,21 +189,6 @@ function cleanTree(): void {
   sb.write('docs/caching/three.md', page('Three', 'caching, cloud'));
 }
 
-/**
- * Registry rows data-O2 does not run in its sandbox, and why. Every other row
- * whose scans reach the edited file runs, so a new gate that reads the tag
- * list joins the scenario the day it is registered.
- *   - a row with no `scans` (context-layers, claims): it runs on every change
- *     because it holds the harness files — the context layers, the command
- *     claims — and reads no fact from a data file; data-O1 runs it on the real
- *     tree, which has the layers a sandbox would have to fake;
- *   - the suites and the type check (check-suite, check-bash-suite,
- *     check-types): they read no fact, and the vitest suite would run this
- *     file again;
- *   - a row with a `local_target` (the site gates): it reads a built
- *     site, which `make site-build` makes and neither a sandbox nor the
- *     checkout holds; the site job runs them after its build.
- */
 const NOT_IN_SANDBOX = /check-(suite|bash-suite|types)\.ts$/;
 
 describe('data-O2', () => {
@@ -230,7 +197,6 @@ describe('data-O2', () => {
     expectPass(await sb.run(spec));
     sb.commit('a clean tree');
 
-    // Every gate that reads the edited file: each registry row whose scans reach it.
     const registry = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs/data/gates.json'), 'utf8')) as {
       gates: { id: string; local_command?: string; local_target?: string; scans?: string[] }[];
     };
@@ -244,7 +210,6 @@ describe('data-O2', () => {
     }
     const ids = gates.map(([id]) => id);
     for (const id of ['json-sanity', 'site-structure', 'tags', 'tags-fresh']) expect(ids).toContain(id);
-    // The imported specs are the ones this file tests directly.
     expect(gates.find(([id]) => id === 'tags')?.[1]).toBe(tagsSpec);
     expect(gates.find(([id]) => id === 'site-structure')?.[1]).toBe(structureSpec);
     expect(gates.find(([id]) => id === 'json-sanity')?.[1]).toBe(jsonSpec);
@@ -269,40 +234,39 @@ describe('data-O2', () => {
 });
 
 describe('data-O1', () => {
-  it('every data file parses and opens with its header; every gate reading one and every freshness check exits 0; each reference page opens with its stamp', async () => {
-    const tracked = (patterns: string[]): string[] =>
-      fs.readdirSync(path.join(REPO_ROOT, 'docs/data'), { recursive: true, withFileTypes: false })
-        .map((f) => `docs/data/${String(f)}`)
-        .filter((f) => matches(f, patterns));
-    const dataFiles = tracked(['docs/data/**/*.json', 'docs/data/*.json']);
+  const dataFiles = fs
+    .readdirSync(path.join(REPO_ROOT, 'docs/data'), { recursive: true, withFileTypes: false })
+    .map((f) => `docs/data/${String(f)}`)
+    .filter((f) => matches(f, ['docs/data/**/*.json', 'docs/data/*.json']));
+  const registry = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs/data/gates.json'), 'utf8')) as {
+    gates: { id: string; local_command?: string; local_target?: string; scans?: string[] }[];
+  };
+  const readers = registry.gates
+    .filter((g) => g.local_target === undefined && (g.scans === undefined || dataFiles.some((f) => matches(f, g.scans ?? []))))
+    .map((g) => ({ id: g.id, words: (g.local_command ?? '').split(/\s+/).slice(1) }))
+    .filter((g) => g.words[0] !== undefined && !NOT_IN_SANDBOX.test(g.words[0]));
+
+  it('every data file parses and opens with its header', () => {
     expect(dataFiles.length).toBeGreaterThan(0);
     for (const f of dataFiles) {
       const data = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, f), 'utf8')) as Json;
       expect(Object.keys(data).slice(0, 3), f).toEqual(['version', 'updated', 'note']);
     }
+  });
 
-    // The gates reading a data file: every registry row whose scans reach one.
-    // Not run here: the two suite runners and the type check, which read no data
-    // file (and the suites would run this one again). Nor a row with a
-    // local_target: the site gates read a built site (NOT_IN_SANDBOX).
-    const registry = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs/data/gates.json'), 'utf8')) as {
-      gates: { id: string; local_command?: string; local_target?: string; scans?: string[] }[];
-    };
-    const readers = registry.gates.filter(
-      (g) => g.local_target === undefined && (g.scans === undefined || dataFiles.some((f) => matches(f, g.scans ?? []))),
-    );
-    const ran: string[] = [];
-    for (const g of readers) {
-      const [, program, ...argv] = (g.local_command ?? '').split(/\s+/);
-      if (program === undefined || NOT_IN_SANDBOX.test(program)) continue;
-      const mod = (await import(pathToFileURL(path.join(REPO_ROOT, program)).href)) as { spec: GateSpec };
-      const r = await capture(mod.spec, argv, REPO_ROOT);
-      expect(r.status, `${g.id}: ${r.output}`).toBe(0);
-      ran.push(g.id);
-    }
-    for (const id of ['json-sanity', 'site-structure', 'tags', 'tags-fresh', 'gates-fresh', 'relations-fresh', 'tours-fresh']) expect(ran).toContain(id);
+  it('the gates that read a data file include the freshness checks', () => {
+    const ids = readers.map((g) => g.id);
+    for (const id of ['json-sanity', 'site-structure', 'tags', 'tags-fresh', 'gates-fresh', 'relations-fresh', 'tours-fresh']) expect(ids).toContain(id);
+  });
 
-    // Each reference page a generator renders from a data file opens with its stamp.
+  it.each(readers)('the gate $id, which reads a data file, exits 0', async ({ id, words }) => {
+    const [program, ...argv] = words;
+    const mod = (await import(pathToFileURL(path.join(REPO_ROOT, program as string)).href)) as { spec: GateSpec };
+    const r = await capture(mod.spec, argv, REPO_ROOT);
+    expect(r.status, `${id}: ${r.output}`).toBe(0);
+  }, 300_000);
+
+  it('each reference page opens with its stamp', () => {
     const stamped = fs
       .readdirSync(path.join(REPO_ROOT, 'docs/reference'))
       .filter((f) => f.endsWith('.md'))
@@ -318,5 +282,5 @@ describe('data-O1', () => {
       expect((m as RegExpExecArray)[2], f).toBe(source);
       expect(fs.existsSync(path.join(REPO_ROOT, (m as RegExpExecArray)[1] as string)), f).toBe(true);
     }
-  }, 300_000);
+  });
 });

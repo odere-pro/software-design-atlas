@@ -1,10 +1,3 @@
-/**
- * The questions' embeddings kept on disk (tools/src/rag/query-cache.ts). A
- * kept vector must come back exactly as it was answered, and never for
- * another question, model or build of the model; the cases also pin when
- * nothing is kept at all, a file that is not one, and the cap.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

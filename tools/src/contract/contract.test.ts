@@ -1,17 +1,3 @@
-/**
- * The contract's names (tools/src/contract/contract.ts). What they defend: one
- * published root and one spelling of each id, so a record, the site and a
- * schema file cannot drift apart; the schema folder sits where the module says;
- * and every schema file that lands there is named for its `$id`, declares the
- * dialect, is written in the allowed vocabulary and compiles in strict mode,
- * open and closed, each of its definitions included, one that nothing refers
- * to as well. The folder check is written once, proven on fixture folders that
- * break each rule, and then run on the repo's own folder. Last, every kb.mjs
- * read command has an entry in CLI_OUTPUT_SCHEMAS that resolves to the
- * definition its `--json` output is held to, so a command cannot be added
- * without one.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,12 +19,6 @@ import {
   schemaUrl,
 } from './contract.js';
 
-/**
- * What is wrong with the schema files of the tree at `root`, one line each: a
- * file by file pass in file-name order, then the two ways the set is compiled,
- * every schema and every definition in it. Nothing when they are sound, which
- * includes a tree with no schema folder.
- */
 function folderProblems(root: string): string[] {
   const dir = schemaDir(root);
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort() : [];
@@ -61,11 +41,7 @@ function folderProblems(root: string): string[] {
     const form = closed ? 'closed' : 'open';
     try {
       const set = contractSchemas(root, { closed });
-      // Asking for a schema is what compiles it.
       for (const id of set.ids) set.validate(id, null);
-      // A schema compiles only the definitions it refers to, so a definition no
-      // other one uses is asked for too, and named when it fails: ajv words the
-      // error as if the schema's own root were at fault.
       for (const id of definitions) {
         try {
           set.validate(id, null);
@@ -108,8 +84,6 @@ describe('the contract names', () => {
   it('publishes under one fixed root, which is the root the site is published at by default', () => {
     expect(PUBLISHED_ROOT).toBe('https://odere-pro.github.io/software-design-atlas/');
     expect(PUBLISHED_ROOT.endsWith('/')).toBe(true);
-    // A schema's `$id` is a URL people pin. Moving the site is then a decision
-    // about the contract too, so the two roots are made to disagree loudly.
     expect(PUBLISHED_ROOT).toBe(PUBLIC_ROOT);
   });
 
@@ -197,7 +171,6 @@ describe('the schema files', () => {
   });
   afterEach(() => sb.cleanup());
 
-  /** Write `<base>.json` into the sandbox's schema folder: sound unless `over` says otherwise. */
   function put(base: string, over: Record<string, unknown> = {}): void {
     const schema = {
       $schema: DIALECT,
@@ -293,7 +266,6 @@ describe('CLI_OUTPUT_SCHEMAS', () => {
     for (const closed of [false, true]) {
       const set = contractSchemas(REPO_ROOT, { closed });
       for (const [command, id] of Object.entries(CLI_OUTPUT_SCHEMAS)) {
-        // Asking for a definition that is not there throws, naming the id.
         expect(() => set.validate(id, null), `${command} (${closed ? 'closed' : 'open'})`).not.toThrow();
         expect(set.validate(id, null).length, command).toBeGreaterThan(0);
       }

@@ -1,36 +1,3 @@
-/**
- * `kb.mjs validate`: one page's structural lint, fast enough for an edit
- * hook, against the page shape, asked of the markdown and the data files:
- *
- *   the page       a structure row lists it, under the area its frontmatter names
- *   frontmatter    a title and a description of at most 160 characters;
- *                  aliases, tags, solves and asks are lists of non-empty strings; 2-5
- *                  tags, each a term of tags.json, in the list the tags gate
- *                  accepts (tools/src/kb/tags.ts)
- *   the dialect    every suffix, fence meta, section fact and id kb-attrs reads
- *   blocks         none missing, none unknown, in the kind's order
- *   explain        one paragraph of 60 to 180 words, a costs list of 2 to 4
- *                  bullets (a pattern needs one), then one example (KB-014)
- *   description    one paragraph of at most 80 words (KB-015)
- *   selfcheck, examples, usecases, build, growth
- *                  those blocks' shapes (KB-016 to KB-020), when the page
- *                  carries them; a missing required block is the blocks check's
- *                  A page the kb-shape allowlist names may break these until
- *                  its rewrite lands, under the ratchet its entry covers
- *   sketches       the sketch block's code names its language; every language
- *                  named is one the content model lists, and go only where
- *                  its entry says
- *   relations      each of the page's edges uses a known verb and ends at a page
- *
- * The corpus-wide rules (every edge paired, every tag on three pages) are the
- * gates' work, not this lint's.
- *
- * Every problem is first a Finding — the page, the rule id when the rule has
- * one, the line when the problem has one, and the words — and the one-line
- * string `validate` prints is made from it by `findingText`, so the two never
- * drift apart.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -50,38 +17,24 @@ import { readJsonFile, type ContentModel, type Corpus, type Page } from './corpu
 import { parsePage, stripFrontmatter, type PageDoc } from './page.js';
 import { tagListProblems, tagRules, type TagRules } from './tags.js';
 
-/** One thing wrong with a page. */
 export interface Finding {
   readonly page: string;
-  /** The rule id the message is filed under (`KB-014`), or null for a check that has none. */
   readonly rule: string | null;
-  /** The line of the page's file, or null when the finding is about the page as a whole. */
   readonly line: number | null;
   readonly message: string;
 }
 
-/**
- * A finding as the one line `validate` prints: `page: line 12: KB-014 words`,
- * the line and the rule id each there when the finding has them.
- */
 export function findingText(f: Finding): string {
   return `${f.page}: ${f.line === null ? '' : `line ${String(f.line)}: `}${f.rule === null ? '' : `${f.rule} `}${f.message}`;
 }
 
-/** The longest description, in characters: where a search result cuts it off (frontmatter-C4). */
 export const DESCRIPTION_MAX = 160;
 
-/**
- * A description longer than DESCRIPTION_MAX, in the frontmatter gate's words
- * (the content lane's lib/page-block.ts `descriptionProblem`), or null.
- * Characters, not bytes: an em dash counts once.
- */
 export function descriptionLengthProblem(description: string): string | null {
   const length = [...description].length;
   return length > DESCRIPTION_MAX ? `description is ${String(length)} characters — ${String(DESCRIPTION_MAX)} is where search results cut off` : null;
 }
 
-/** Missing, unknown and out-of-order blocks, in the words the HTML-era validator used. */
 export function blockProblems(present: readonly string[], want: readonly string[], optional: readonly string[]): string[] {
   const problems: string[] = [];
   for (const b of want) if (!present.includes(b) && !optional.includes(b)) problems.push(`missing block "${b}"`);
@@ -91,17 +44,11 @@ export function blockProblems(present: readonly string[], want: readonly string[
   return problems;
 }
 
-/** The kb-shape gate's allowlist file, read here so the lint and the gate excuse the same pages. */
 const SHAPE_ALLOWLIST = 'docs/data/allow/kb-shape.json';
 
-/**
- * The ratchets of the kb-shape allowlist, one list per rule. An unreadable or
- * malformed list excuses nothing, and so does an entry with no string `match`.
- */
 export function shapeRatchets(root: string): Ratchets {
   try {
     const text = fs.readFileSync(path.join(root, SHAPE_ALLOWLIST), 'utf8');
-    // A whole run asks once per page: compile the list once per file content.
     if (ratchetCache?.text !== text) {
       const entries = (JSON.parse(text) as { entries?: { match?: unknown }[] }).entries;
       ratchetCache = { text, ratchets: new Ratchets((entries ?? []).filter((e) => typeof e.match === 'string') as RatchetEntry[]) };
@@ -114,7 +61,6 @@ export function shapeRatchets(root: string): Ratchets {
 
 let ratchetCache: { text: string; ratchets: Ratchets } | undefined;
 
-/** KB-014 to KB-020 problems of the explain, description, selfcheck, examples, usecases, build and growth blocks, less what the page's ratchet entries excuse. */
 function shapeMessages(doc: PageDoc, kind: string, source: string, ratchets: Ratchets): { rule: string; message: string }[] {
   const out: { rule: string; message: string }[] = [];
   const explain = doc.blocks.find((x) => x.name === 'explain');
@@ -176,22 +122,16 @@ function listProblem(key: string, v: FmValue | undefined): string | null {
   return null;
 }
 
-/** The first `solves` phrase over the word cap the shape gate holds (KB-013), or null. */
 function solvesLengthProblem(v: FmValue | undefined): string | null {
   const long = (v === undefined ? null : listOf(v))?.find((x) => solvesWords(x) > SOLVES_MAX_WORDS);
   return long === undefined ? null : `a solves phrase is ${solvesWords(long)} words; say the one problem in ${SOLVES_MAX_WORDS} or fewer: "${long}"`;
 }
 
-/** The first `asks` question over the word cap the shape gate holds (KB-013), or null. */
 function asksLengthProblem(v: FmValue | undefined): string | null {
   const long = (v === undefined ? null : listOf(v))?.find((x) => solvesWords(x) > ASKS_MAX_WORDS);
   return long === undefined ? null : `an asks question is ${solvesWords(long)} words; ask the one thing in ${ASKS_MAX_WORDS} or fewer: "${long}"`;
 }
 
-/**
- * Every finding on one page. `page` is its structure row; `fm` its
- * frontmatter, lists split; `doc` its parse, when the caller already has it.
- */
 export function pageFindings(
   corpus: Corpus,
   page: Page,
@@ -224,9 +164,7 @@ export function pageFindings(
   if (tags.length < 2 || tags.length > 5) p(`tags carries ${tags.length} tag(s); a page needs 2-5`);
   for (const m of tagListProblems(tags, rules)) p(m);
 
-  // Body lines count from the file's first line: add the frontmatter's.
   const fmLines = text.split('\n').length - stripFrontmatter(text).split('\n').length;
-  // parsePage hands kb-attrs the source, so every problem carries its line.
   for (const pr of doc.problems) add(null, (pr.line as number) + fmLines, pr.message);
 
   const kind = corpus.model.kinds.find((k) => k.id === page.kind) as { blocks: readonly string[]; optional: readonly string[] };
@@ -247,21 +185,15 @@ export function pageFindings(
   return out;
 }
 
-/** `pageFindings`, each as the one line `validate` prints. */
 export function pageProblems(corpus: Corpus, page: Page, fm: Readonly<Record<string, FmValue>>, text: string, rules: TagRules, doc?: PageDoc): string[] {
   return pageFindings(corpus, page, fm, text, rules, doc).map(findingText);
 }
 
-/**
- * Validate pages by their structure rows, their frontmatter read through the
- * corpus (one spawn for all of them) and each parsed by `docOf`.
- */
 export function validateFindings(corpus: Corpus, pages: readonly Page[], docOf: (p: Page) => PageDoc = (p) => parsePage(corpus.text(p.slug))): Finding[] {
   const rules = tagRules(readJsonFile(corpus.root, 'docs/data/tags.json')['terms']);
   return pages.flatMap((page) => pageFindings(corpus, page, corpus.frontmatter(page.slug), corpus.text(page.slug), rules, docOf(page)));
 }
 
-/** `validateFindings`, each as the one line `validate` prints. */
 export function validatePages(corpus: Corpus, pages: readonly Page[], docOf?: (p: Page) => PageDoc): string[] {
   return validateFindings(corpus, pages, docOf).map(findingText);
 }

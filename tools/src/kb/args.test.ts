@@ -1,16 +1,8 @@
-/**
- * The argument rules of scripts/kb.mjs — the boolean flags the command
- * surface declares (two of them every command's), every other flag takes a
- * value, a positional is neither — and the refusals that stop a typo being read as something else once the
- * command's flags are known.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { BOOL_FLAGS, parseArgs } from './args.js';
 import { KbError, KbUsageError } from './corpus.js';
 
-/** The message of the refusal `argv` meets under `accepted`, which must be a KbUsageError. */
 function refusal(argv: string[], accepted: string[] = ['tag', 'band', 'kind', 'n']): string {
   try {
     parseArgs(argv, accepted);
@@ -73,7 +65,6 @@ describe('parseArgs read strictly, with the command’s flags named', () => {
     expect(a.opt('kind')).toBe('pattern');
     expect(a.flag('json')).toBe(true);
     expect(a.flag('diagrams')).toBe(true);
-    // The globals need no naming, and a command with no flags of its own still takes them.
     expect(parseArgs(['get', 'x', '--json', '--diagrams'], []).flag('json')).toBe(true);
     expect(parseArgs(['get', 'x'], accepted).flag('json')).toBe(false);
   });
@@ -85,7 +76,6 @@ describe('parseArgs read strictly, with the command’s flags named', () => {
     expect(a.opt('block')).toBe('usage');
     expect(a.positional).toEqual(['record', 'breaker']);
     expect(parseArgs(['record', 'breaker'], named).flag('all')).toBe(false);
-    // `find` does not name it: a typo for another command's flag is refused, not read as nothing.
     expect(refusal(['find', 'x', '--all'])).toBe('unknown flag --all. This command takes --tag, --band, --kind, --n, --json, --diagrams');
     expect(() => parseArgs(['find', 'x'], ['tag']).flag('all')).toThrow('kb.mjs reads --all, which tools/src/kb/spec.ts does not declare for this command');
   });
@@ -113,7 +103,6 @@ describe('parseArgs read strictly, with the command’s flags named', () => {
     expect(a.opt('note')).toBe('-x is wrong');
     expect(a.opt('n')).toBe('-1');
     expect(a.opt('tag')).toBe('--force is a flag in prose');
-    // A single-dash word that is not a letter after the dash is a positional: a negative number, a dash.
     expect(parseArgs(['find', '-1', '-', '—', '- item'], accepted).positional).toEqual(['find', '-1', '-', '—', '- item']);
   });
 
@@ -163,7 +152,6 @@ describe('parseArgs read strictly, with the command’s flags named', () => {
       expect(read).toThrow('kb.mjs reads --theme, which tools/src/kb/spec.ts does not declare for this command');
       expect(read).not.toThrow(KbError);
     }
-    // The global flags are always declared.
     expect(() => a.flag('diagrams')).not.toThrow();
     expect(() => a.opt('json')).not.toThrow();
   });

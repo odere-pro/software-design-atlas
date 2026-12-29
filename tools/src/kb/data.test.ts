@@ -1,8 +1,3 @@
-/**
- * The data files a writer edits: read, refused while generated, printed back
- * in the layout they already have, dated on a real change only.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 

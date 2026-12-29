@@ -1,37 +1,7 @@
-/**
- * The inline markdown kb.mjs v2's writers print: a writer's text (an explain
- * rung, a relation note, a wild example, a production item) as the dialect
- * writes it (tools/src/lib/dialect.md D-06, D-07, D-30), byte for byte
- * what the converter writes for the same words, so rewriting an unchanged
- * block leaves the page as it was.
- *
- * It is the converter's inline writer cut down to what a writer takes — text,
- * code spans, one bold label, one link. The rules:
- *
- *   whitespace   HTML whitespace (never U+00A0) collapses to one space across
- *                runs, the ends are trimmed, and a space just inside the bold
- *                label moves outside it
- *   escapes      \ ` * [ ] always; _ unless between two letters or digits; <
- *                before a letter, / ! or ?; & that would form a reference; ~
- *                only when two could pair as strikethrough; U+00A0 as &nbsp;;
- *                what would start a block, at the start of a line
- *   autolinks    an address or bare URL outside a link is broken with <!-- -->
- *   code spans   a backtick run longer than any inside; padded with a space
- *                when the code starts or ends with a backtick, or with a space
- *                at both ends
- *
- * Writer input comes in two shapes, as scripts/kb.mjs took it: PLAIN text (a
- * note, a rung), every character literal; and RICH text (a wild or
- * production item), where `<code>…</code>` is the one inline tag and a
- * character reference such as `&amp;` stands for its character — the shape
- * `kb.mjs get --json` dumps them in, so an edit is a round trip.
- */
-
 import { NodeType, parse, type HTMLElement, type Node } from 'node-html-parser';
 
 import { AUTOLINK_BREAK, autolinkBreaks, escapeLineStart } from '../lib/md-text.js';
 
-/** One run of a writer's inline content. */
 export type Tok =
   | { readonly k: 'text'; v: string }
   | { readonly k: 'code'; v: string }
@@ -41,18 +11,12 @@ export type Tok =
 const HTML_WS = /[ \t\n\r\f]+/g;
 const ALNUM = /[\p{L}\p{N}]/u;
 
-/** Plain text: every character literal. */
 export function plainTokens(text: string): Tok[] {
   return [{ k: 'text', v: text }];
 }
 
 const MD_LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
 
-/**
- * Plain text with markdown links: `[label](dest)` becomes a link, every other
- * character stays literal. A page-to-page link is written the way pages write
- * it, a relative path to the target's .md.
- */
 export function linkedTokens(text: string): Tok[] {
   const out: Tok[] = [];
   let at = 0;
@@ -66,11 +30,6 @@ export function linkedTokens(text: string): Tok[] {
   return out;
 }
 
-/**
- * Rich text as scripts/kb.mjs wrote it into a page and a browser read it
- * back: markup escaped but for `<code>` and `</code>`, a character reference
- * kept as one, the result parsed as HTML.
- */
 export function richTokens(rich: string): Tok[] {
   const html = rich
     .replace(/&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g, '&amp;')
@@ -85,7 +44,6 @@ export function richTokens(rich: string): Tok[] {
   return out;
 }
 
-/** Collapse whitespace across runs, move spaces out of the bold label, trim both ends. */
 function normalise(input: readonly Tok[]): Tok[] {
   const toks: Tok[] = input.map((t) => (t.k === 'text' || t.k === 'code' ? { ...t, v: t.v.replace(HTML_WS, ' ') } : t));
   for (let i = 0; i < toks.length; i += 1) {
@@ -130,7 +88,6 @@ function normalise(input: readonly Tok[]): Tok[] {
   return out;
 }
 
-/** Could two `~` pair up as GFM strikethrough, by CommonMark's flanking rules? */
 function strikethroughRisk(toks: readonly Tok[]): boolean {
   const stream = toks
     .map((t) => {
@@ -174,7 +131,6 @@ function escapeText(v: string, lineStart: boolean, tildes: boolean, inLink: bool
   return lineStart ? escapeLineStart(out) : out;
 }
 
-/** A code span that reads back as exactly `v`. */
 export function codeSpan(v: string): string {
   let longest = 0;
   for (const m of v.matchAll(/`+/g)) longest = Math.max(longest, m[0].length);
@@ -184,10 +140,6 @@ export function codeSpan(v: string): string {
   return `${fence}${pad}${v}${pad}${fence}`;
 }
 
-/**
- * The markdown for a run of tokens. `lineStart`: the run opens a line, so
- * what would start a block there is escaped too.
- */
 export function inlineMd(input: readonly Tok[], lineStart = false): string {
   const toks = normalise(input);
   const tildes = strikethroughRisk(toks);
@@ -215,7 +167,6 @@ export function inlineMd(input: readonly Tok[], lineStart = false): string {
   return md;
 }
 
-/** Plain text as the words it reads back as: whitespace collapsed and trimmed. */
 export function collapse(text: string): string {
   return text.replace(HTML_WS, ' ').replace(/^ | $/g, '');
 }

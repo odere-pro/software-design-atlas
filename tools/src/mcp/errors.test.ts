@@ -1,9 +1,3 @@
-/**
- * The failure classification (tools/src/mcp/errors.ts): every row of its
- * table, from a thrown value, from a refusal's text and from a kb.mjs exit
- * code, with the status and exit code each kind fixes.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { KbError, KbUsageError } from '../kb/corpus.js';

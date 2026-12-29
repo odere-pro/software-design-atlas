@@ -1,10 +1,3 @@
-/**
- * A block as text, in scripts/kb.mjs's conventions, for the shapes the
- * fixture tree does not reach: items with no text, nested lists inside a
- * name-and-explanation item, a list inside a quote, deeper headings, bare
- * fences and figures.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parsePage } from './page.js';

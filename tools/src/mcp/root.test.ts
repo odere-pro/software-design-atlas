@@ -1,5 +1,3 @@
-/** root.ts: the `--root` parse, the help and misuse paths, and the tree check. */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

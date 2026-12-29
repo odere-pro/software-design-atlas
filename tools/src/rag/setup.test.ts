@@ -1,11 +1,3 @@
-/**
- * The RAG tools' shared setup (tools/src/rag/setup.ts): the `--store` value
- * and its misuse, the store from a flag or the env, the `--embed` value with a
- * stated default, rag.json's fingerprint and its refusals, the store check's
- * every kind over a `file:` store, sha256 in hex, an error's message, and the
- * option parsers' bounds and misuse.
- */
-
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -119,7 +111,6 @@ describe('headerFingerprint', () => {
 });
 
 describe('checkRecorded', () => {
-  /** A file store in the sandbox, recording `embedder` and `digest` when given. */
   async function storeOf(embedder: string | null, digest: string | null = null): Promise<RagStore> {
     const store = fileStore(path.join(sb.dir, 'tmp', 'rag.json'));
     if (embedder !== null) await store.reset(embedder);
@@ -127,7 +118,6 @@ describe('checkRecorded', () => {
     return store;
   }
 
-  /** The hash embedder reporting `digest`, counting how often it is asked. */
   const withDigest = (digest: string | null): Embedder & { asked: number } => {
     const e = {
       ...hashEmbedder,

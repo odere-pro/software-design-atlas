@@ -1,9 +1,3 @@
-/**
- * The hybrid lane's fallback vocabulary (tools/src/rag/failure.ts): the text
- * of every FAILED reason, the error that carries one, and the reason each
- * shape of embedder message reads as.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { embedFailure, FAILED, failedText, LaneFailure, NO_STORE } from './failure.js';

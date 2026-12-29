@@ -1,14 +1,3 @@
-/**
- * The prerequisite graph and its reference page, built from the relations
- * file. What is defended: the records are exactly the relations file's
- * requires and symmetric edges, in reading order, each neighbour once; both
- * outputs are written and checked byte for byte; the file keeps its date
- * while nothing else changes and takes HEAD's when anything does; a hand
- * edit, or a changed title, is STALE with the one repair; nothing is written
- * from a source with findings; and on the real tree the committed outputs
- * are what the generator makes.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -77,7 +66,6 @@ describe('the outputs', () => {
     expectPass(r);
     expect(r.out).toBe(`[prerequisites-fresh] ${OUT} and ${REFERENCE} are in sync with ${RELATIONS} (4 records, 2 requires edges)`);
 
-    // generation-O2 on this generator: a second run changes no byte.
     const once = sb.snapshot();
     r = await sb.run(spec);
     expect(r.out).toBe(`[prerequisites-fresh] wrote 0 of 2 outputs from ${RELATIONS} (4 records, 2 requires edges)`);
@@ -126,14 +114,12 @@ describe('the outputs', () => {
     const dated = (): string => (JSON.parse(sb.read(OUT)) as { updated: string }).updated;
     expect(dated()).toBe(headOf(sb));
 
-    // An older date, every other byte the same: the file keeps it, and --check agrees.
     sb.write(OUT, sb.read(OUT).replace(`"updated": "${headOf(sb)}"`, '"updated": "2026-01-02"'));
     let r = await sb.run(spec);
     expect(r.out).toContain('wrote 0 of 2 outputs');
     expect(dated()).toBe('2026-01-02');
     expectPass(await sb.run(spec, ['--check']));
 
-    // No data source moves, only a page's description: the content changed, so the date does.
     sb.write(rowOf('delta').source, learningPageText('delta').replace('description: What delta is', 'description: What delta really is'));
     r = await sb.run(spec, ['--check']);
     expectFail(r, `[prerequisites-fresh] FAIL: ${OUT} is STALE — run: ${FIX}`);

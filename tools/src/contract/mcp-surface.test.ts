@@ -1,30 +1,3 @@
-/**
- * The MCP tool surface, contract kb-mcp/1 (schema/kb-mcp-1.json), held to a
- * run of the server. The server (tools/src/mcp/server.ts) runs in-process over
- * the record fixture tree (`writeRecordFixture`), which has no vector store,
- * and answers `tools/list` and three `atlas_find` calls on the keyword lane:
- * one compact, one naming every field, and one asking for the hybrid lane,
- * which falls back and says why. What it answers is held two ways.
- *
- * Against the schema, in the form the repo checks (every object closed, every
- * key in the order the schema lists it), together with the handshake's
- * `serverInfo` and one hybrid envelope over a store synced with the hash
- * embedder, which the golden leaves out because its words follow the hybrid
- * strategy's settings rather than the contract.
- *
- * Against tools/src/contract/golden-output/kb-mcp-1.json, byte for byte and
- * line by line, so a changed tool description, argument, envelope key or key
- * order fails with the line that moved and is reviewed in the golden's diff.
- * The golden sits beside golden/ and not in it: golden/ holds the frozen
- * copies of the schemas, one per schema file, and evolution.ts names any
- * other file there.
- *
- *   KB_GOLDEN=update   write the golden from what the server answers now, in
- *                      place of comparing: `KB_GOLDEN=update make tools-test T=mcp-surface`
- *
- * A missing golden is a failure, never a file written quietly.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,36 +19,25 @@ import { CONTRACTS, contractSchemas, SCHEMA_BASES, schemaDir, schemaUrl } from '
 
 const UPDATE = (process.env['KB_GOLDEN'] ?? '') === 'update';
 
-/** The golden of the server's answers. */
 const GOLDEN = path.join(path.dirname(fileURLToPath(import.meta.url)), 'golden-output', `${SCHEMA_BASES.mcp}.json`);
 
-/** The `atlas_find` calls the golden holds, each answered on the keyword lane of a tree with no store. */
 const FIND_CALLS: readonly Readonly<Record<string, unknown>>[] = [
   { q: 'threads hang dependency', limit: 3 },
   { q: 'threads hang dependency', limit: 2, fields: ['name', 'band', 'path', 'tags', 'aliases', 'solves', 'passage'] },
   { q: 'threads hang dependency', limit: 1, lane: 'hybrid' },
 ];
 
-/** The id of one definition of kb-mcp-1.json, as `SchemaSet.validate` takes it. */
 const def = (name: string): string => `${schemaUrl(SCHEMA_BASES.mcp)}#/$defs/${name}`;
 
-/** The text of a tool result, parsed. */
 const parsed = (r: unknown): unknown => JSON.parse(((r as ToolResult).content[0] as { text: string }).text) as unknown;
 
-/** What the server answers, in the shape the golden is written in. */
 interface Surface {
   readonly 'tools/list': unknown;
   readonly atlas_find: readonly { readonly arguments: Readonly<Record<string, unknown>>; readonly envelope: unknown }[];
 }
 
-/** The golden's text: two-space JSON with one newline at the end. */
 const textOf = (surface: Surface): string => `${JSON.stringify(surface, null, 2)}\n`;
 
-/**
- * Hold `text` to the golden at `file`, line by line so that a failure names
- * the line, or write it when `update` is set. A golden that is not there is a
- * failure.
- */
 function holdToGolden(file: string, text: string, update: boolean): void {
   if (update) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -92,7 +54,6 @@ let surface: Surface;
 let schemas: SchemaSet;
 const logged: string[] = [];
 
-/** What is wrong with `value` against the definition `name`: the closed form's findings, then the key-order problems. */
 const problems = (name: string, value: unknown): string[] => [
   ...schemas.validate(def(name), value).map(formatFinding),
   ...keyOrderProblemsOf(readSchemaDir(schemaDir(REPO_ROOT)), def(name), value),

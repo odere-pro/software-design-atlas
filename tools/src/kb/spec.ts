@@ -1,38 +1,7 @@
-/**
- * The kb.mjs command surface, as data. The usage text prints from here, so
- * the surface is written down once, and so does the argument parser: a flag
- * a command reads but this list leaves out is refused as unknown. `RETIRED`
- * names the commands that are gone and what replaced them.
- *
- * The commands that are operations (tools/src/kb/ops.ts: find, get, brief,
- * related, ls, record, resolve, doc, reindex) are built from the operation
- * table, so their flags are the tool arguments the MCP and HTTP servers take,
- * each `--<arg> <value>` with the argument's description, plus the flags only
- * the command line takes. The rest (backlinks, refs, validate, graph, spec
- * and the writers) are the command line's own superset, written here under
- * the names ops.ts gives the read ones (`CLI_SUPERSET`). `READ_ORDER` is the
- * one place the read commands' order is written.
- *
- * `helpText` is what `kb.mjs <command> --help` prints: for an operation, its
- * description, every flag with its rule in words and its default, and one
- * example call, all from the table; for another command, its usage entry.
- *
- *   name   the subcommand
- *   args   the positional signature
- *   group  "read" (never writes), "write" (edits a page through a writer) or
- *          "index" (writes the vector store, never a page)
- *   desc   one sentence
- *   flags  [{ flag, desc?, hidden? }], each `--name` first, then what it
- *          takes; a hidden flag (an alias) is taken and not printed
- *   note   the caveat that stops someone using it wrongly
- */
-
 import { argValueOf, CLI_SUPERSET, cliLineOf, OPS, opOf, ruleOf, type CliOnlyFlag, type OpName, type SupersetName } from './ops.js';
 
-/** One flag of a command: its usage string, what it does, and whether the usage hides it. */
 export type CliFlag = CliOnlyFlag;
 
-/** One command of kb.mjs, as the usage prints it and the parser reads it. */
 export interface CliCommand {
   readonly name: string;
   readonly args: string;
@@ -42,14 +11,8 @@ export interface CliCommand {
   readonly note?: string;
 }
 
-/** A description as a flag's usage line shows it: its first letter lower-cased, its full stop dropped. */
 const flagDesc = (d: string): string => `${d.charAt(0).toLowerCase()}${d.slice(1)}`.replace(/\.$/, '');
 
-/**
- * The command an operation is on the command line: its positional words, a
- * flag for each other argument but `json` (the global --json), then the flags
- * only the command line takes.
- */
 export function commandOfOp(name: OpName): CliCommand {
   const op = opOf(name);
   if (op === undefined) throw new Error(`no operation ${name}`);
@@ -68,7 +31,6 @@ export function commandOfOp(name: OpName): CliCommand {
   };
 }
 
-/** The flag every writer takes, to reindex the pages it wrote. */
 const REINDEX_FLAG: CliFlag = { flag: '--reindex', desc: 'then reindex the page(s) written into ATLAS_RAG_STORE, as kb.mjs reindex does' };
 
 const WRITERS: readonly CliCommand[] = [
@@ -153,7 +115,6 @@ const WRITERS: readonly CliCommand[] = [
   },
 ];
 
-/** The read commands that are no operation: the command line's superset of the servers, one for each name of CLI_SUPERSET. */
 const SUPERSET: Readonly<Record<SupersetName, CliCommand>> = {
   backlinks: {
     name: 'backlinks', args: '<id>', group: 'read',
@@ -185,43 +146,32 @@ const SUPERSET: Readonly<Record<SupersetName, CliCommand>> = {
   },
 };
 
-/** A command that reads: an operation that does not write, or one of the superset. */
 type ReadName = OpName | SupersetName;
 
-/** The read commands in the usage's order, the operations and the superset interleaved. */
 const READ_ORDER: readonly ReadName[] = ['find', 'get', 'brief', 'related', 'backlinks', 'refs', 'ls', 'validate', 'record', 'graph', 'resolve', 'doc', 'spec'];
 
 const isSuperset = (name: ReadName): name is SupersetName => CLI_SUPERSET.includes(name);
 
-/** Every command, in the usage's order: the reads, the writers, then the operations that write. */
 export const CLI_COMMANDS: readonly CliCommand[] = [
   ...READ_ORDER.map((name) => (isSuperset(name) ? SUPERSET[name] : commandOfOp(name))),
   ...WRITERS.map((w) => ({ ...w, flags: [...w.flags, REINDEX_FLAG] })),
   ...OPS.filter((o) => o.writes).map((o) => commandOfOp(o.name)),
 ];
 
-/** The commands v1 had and v2 does not, with what to do instead. */
 export const RETIRED: Readonly<Record<string, string>> = {
   register: 'register is retired: a page reads at one depth, so there is no register to choose.',
   level: 'reading levels were retired: a page reads at one depth',
 };
 
-/** Flags that apply to every command rather than one. */
 export const CLI_GLOBAL_FLAGS: readonly CliFlag[] = [
   { flag: '--json', desc: 'structured output instead of text' },
   { flag: '--diagrams', desc: 'keep the mermaid source, omitted by default as noise' },
 ];
 
-/** The name a flag's usage string declares: `--tag <t>` and `--aliases '["CB"]'` are `tag` and `aliases`. */
 export function flagName(flag: string): string {
   return (flag.split(' ')[0] as string).slice(2);
 }
 
-/**
- * The flag names a command takes, each once: its own, then the global ones. A
- * word that is no command takes only the global ones. This is what the
- * argument parser is handed to refuse every other flag.
- */
 export function flagsOf(command: string): string[] {
   const own = CLI_COMMANDS.find((c) => c.name === command)?.flags ?? [];
   return [...new Set([...own, ...CLI_GLOBAL_FLAGS].map((f) => flagName(f.flag)))];
@@ -233,27 +183,16 @@ The whole corpus is millions of tokens, far more than fits in a context window. 
 it reads the markdown under docs/ and the data files beside it, and returns the facts and the
 prose, block by block.`;
 
-/**
- * What each exit code of a run means, printed at the end of the usage. 1 is a
- * call that is well formed and that the knowledge base refuses, so the content
- * is what to fix; 2 is a call that is malformed, so the command is.
- */
 export const EXIT_CODES = `Exit codes:
   0  done, including a search that found nothing
   1  a well-formed call the knowledge base refuses (fix the content): an unknown id or block, a check that found problems, a writer that refused
   2  a malformed call (fix the command): an unknown command or flag, a flag with no value, a missing id, query or required flag, a value of the wrong form`;
 
-/**
- * A command's signature as the usage prints it, `kb.mjs find <query…> [--tag <t>] …`,
- * and as a usage error repeats it: the one function builds both, so a flag added
- * to the list is in both. `name` must be a command of CLI_COMMANDS.
- */
 export function usageLine(name: string): string {
   const c = CLI_COMMANDS.find((x) => x.name === name) as CliCommand;
   return `kb.mjs ${c.name}${c.args === '' ? '' : ` ${c.args}`}${c.flags.filter((f) => f.hidden !== true).map((f) => ` [${f.flag}]`).join('')}`;
 }
 
-/** The usage text: every command, read ones first. */
 export function usageText(header = ''): string {
   const out = header === '' ? [] : [header, ''];
   const heads = {
@@ -276,18 +215,8 @@ export function usageText(header = ''): string {
   return out.join('\n');
 }
 
-/** A flag's lines in a command's help: the flag, then what it does and its rule, indented under it. */
 const helpFlag = (flag: string, ...lines: string[]): string[] => [`  ${flag}`, ...lines.filter((l) => l !== '').map((l) => `      ${l}`)];
 
-/**
- * What `kb.mjs <command> --help` prints. For an operation: its title and
- * summary, the description every surface publishes, the usage line, then each
- * argument as its flag (the positional one as its words) with its
- * description, its rule in words and its default, the flags only the command
- * line takes, the caveat, and one example call that answers JSON. For another
- * command: its usage line, summary, flags and caveat. `name` must be a
- * command of CLI_COMMANDS.
- */
 export function helpText(name: string): string {
   const c = CLI_COMMANDS.find((x) => x.name === name) as CliCommand;
   const op = opOf(name);
@@ -319,11 +248,6 @@ export function helpText(name: string): string {
   return out.join('\n');
 }
 
-/**
- * What `kb.mjs spec` prints without --json: each operation's name, tool,
- * whether it reads or writes and its title, then each argument with its rule
- * in words, required or not, and its default.
- */
 export function specText(): string {
   const out: string[] = [];
   for (const op of OPS) {
