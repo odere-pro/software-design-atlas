@@ -20,7 +20,7 @@ bash tests/run.sh guard -v                 # one file, every assertion
 KB_TEST_BASH=/bin/bash bash tests/run.sh   # under the stock macOS bash 3.2
 ```
 
-[run.sh](run.sh) runs each file in its own process and sandbox. [lib.sh](lib.sh) holds the assertions and the sandbox helpers. `make validate` runs the suite as the `tests-bash` gate.
+[run.sh](run.sh) runs each file in its own process and sandbox. [lib.sh](lib.sh) holds the assertions and the sandbox helpers. [DESIGN.md](DESIGN.md) tells how they work and lists the keys of a sketch case. `make validate` runs the suite as the `tests-bash` gate.
 
 - **The test of a hook is `hooks/<hook name>.test.sh`.** The test-colocation gate fails a hook that has none.
 - **Start a file with `make_sandbox`.** It gives a private `HOME`, project directory and git repository, so no case touches the real tree.

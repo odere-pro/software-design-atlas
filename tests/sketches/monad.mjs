@@ -1,4 +1,3 @@
-/** Stand-ins for what the order chain calls; each records that it ran. */
 const world = ({ parsed, users = [], charge = u => ({ ok: true, value: `receipt ${u?.id}` }) }) => () => {
   const log = []
   return {

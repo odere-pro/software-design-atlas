@@ -1,9 +1,7 @@
-/** A response stand-in, and the error a call throws when its time limit passes. */
 const reply = status => ({ status, ok: status < 400 })
 const failure = name => Object.assign(new Error(name), { name })
 const isTransient = err => ['TimeoutError', 'NetworkError'].includes(err.name)
 
-/** Stand-ins for the loop in the example: each call takes the next outcome. */
 const loop = (...outcomes) => () => {
   const calls = []
   return {
@@ -22,7 +20,6 @@ const loop = (...outcomes) => () => {
   }
 }
 
-/** The example returns the reply at its top level, so the names handed to `run` are the reply. */
 const inProcess = { get: ['withRetry', 'MAX_ATTEMPTS', 'BASE_MS', 'MAX_MS'], has: 'async function withRetry' }
 const withRetryStubs = () => ({ isTransient, verifyDocument: async () => 'ok', personaId: 'p1', deadline: Date.now() + 1000 })
 const queued = {

@@ -1,10 +1,5 @@
-/** The task the peer holds, in the shape of A2A v1.0. */
 const inState = (state, more = {}) => ({ id: 't-17', status: { state: `TASK_STATE_${state}`, message: `about ${state}` }, ...more })
 
-/**
- * A peer that answers SendMessage from `sends` and GetTask from `gets`, in order; the last answer repeats.
- * An Error in a list is thrown. The clock moves only when the sketch sleeps.
- */
 function world({ sends = [], gets = [], cancel = () => inState('CANCELED') }) {
   const log = { calls: [], asked: [], granted: [], rejected: [], saved: [] }
   const clock = { now: 0 }

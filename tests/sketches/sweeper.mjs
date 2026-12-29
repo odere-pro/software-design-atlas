@@ -1,4 +1,3 @@
-/** A stand-in for the tables: it runs the reclaim guard on real Dates, and records every other statement. */
 const makeDb = (row, { failOn } = {}) => {
   const log = []
   return {
@@ -18,10 +17,8 @@ const makeDb = (row, { failOn } = {}) => {
     },
   }
 }
-/** Both shapes the page reads: a list, and an object with `rows`. */
 const result = (rows, rowCount = rows.length) => Object.assign([...rows], { rows, rowCount })
 const claim = () => ({ id: 41, status: 'processing', locked_by: 'w1', locked_at: new Date(0) })
-/** Renews the claim between the sweep's read and its write. */
 const renewAfterRead = db => {
   const { query } = db
   db.query = async (sql, params) => {

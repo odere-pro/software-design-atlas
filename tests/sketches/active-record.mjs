@@ -1,4 +1,3 @@
-/** A database with one table; `rows` holds what `queryOne` finds. */
 function world(rows) {
   const log = []
   return {

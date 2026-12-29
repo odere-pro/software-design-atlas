@@ -1,4 +1,3 @@
-/** A cluster that obeys the sketch; `boots(image)` says whether a started instance becomes ready. */
 const cluster = (have, boots) => {
   let n = 0
   const c = {
@@ -25,7 +24,6 @@ export default [
     has: 'function reconcile',
     proves: 'one loop deploys, scales, heals and rolls back, and a version that never gets ready stalls the rollout',
     get: ['reconcile'],
-    // The sketch ends in its own timer; it must not fire while a case runs.
     stubs: () => ({ setInterval: () => 0, readDeclaration: () => ({}), observeCluster: () => [], engine: {} }),
     run({ reconcile }, { assert }) {
       const want = (image, replicas = 3) => ({ service: 'pay', image, replicas })

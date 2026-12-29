@@ -1,4 +1,3 @@
-/** Three services that remember what stands. `mode[step]` is 'refuse' (nothing happened) or 'lost' (it committed, the reply did not arrive). */
 function services(mode = {}) {
   const stands = new Set()
   const calls = []
@@ -16,10 +15,6 @@ function services(mode = {}) {
   return { stands, calls, act, undo }
 }
 
-/**
- * The example is top-level code that rethrows, so a failed order would fail the load. Only the order that
- * succeeds runs here, and `has` holds the line that registers the courier undo.
- */
 const example = 'undos.push(() => cancelCourier(order))'
 function exampleStubs() {
   const s = services()

@@ -1,7 +1,6 @@
 const SCOPE = { user: 'ada' }
 const TRUSTED = { ref: 'session 9', trusted: true }
 
-/** A store whose writes can fail. An insert and a retire on their own exist for a sketch that uses them. */
 function memoryStore(failWrites = false) {
   const live = new Map([['old', { id: 'old', fact: 'billing changes need a ticket' }]])
   const held = []

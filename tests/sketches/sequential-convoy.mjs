@@ -1,4 +1,3 @@
-/** A stand-in for a broker with one group: it records what the consumer does with each message. */
 function group(count, { deliveries = 1, renew = async () => {}, complete } = {}) {
   const log = []
   const waiting = Array.from({ length: count }, (_, i) => ({ categoryKey: 'order-7', sequence: i + 1, deliveries, body: null }))

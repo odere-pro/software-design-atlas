@@ -1,6 +1,5 @@
 const node = (id, healthy, rttMs) => ({ id, region: id, healthy, rttMs });
 
-/** A replica that holds the writes in `seen`; the wait gives up after its limit. */
 const stubs = () => {
   const seen = new Set();
   const poll = async (token, until) => {

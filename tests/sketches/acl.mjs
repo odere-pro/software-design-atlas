@@ -1,4 +1,3 @@
-/** The page's own table, kept by the first sketch case and given to the second sketch, which reads it. */
 const page = {}
 class UnknownCrmStatus extends Error {}
 

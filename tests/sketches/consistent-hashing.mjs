@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto'
 const has = 'class HashRing'
 const get = ['HashRing']
 const wide = (s) => createHash('sha256').update(s).digest().readUInt32BE(0)
-/** Nodes A and B share the position of their first point; the other points stay apart. */
 const colliding = (s) => (s === 'A#0' || s === 'B#0' ? 7 : s === 'key' ? 5 : 1_000 + wide(s))
 const keys = Array.from({ length: 20_000 }, (_, i) => `k${i}`)
 

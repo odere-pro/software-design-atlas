@@ -1,10 +1,5 @@
-/** Hand-made clock: ages are seconds before `now`, and every time is in milliseconds. */
 const at = (now, age) => ({ id: `j${now - age}`, enqueuedAt: (now - age) * 1000 })
 
-/**
- * A first-in, first-out queue in memory. `receive` leases the oldest job that nobody holds, `ack` removes it, and
- * `release` or `expire` gives it back in its old place. How a real broker orders a returned message is not tested.
- */
 function queue(jobs = []) {
   const rows = jobs.map((job) => ({ job, held: false }))
   const q = {

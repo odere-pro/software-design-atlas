@@ -1,6 +1,5 @@
 const has = 'class LsmTree'
 const get = ['LsmTree']
-/** Writes enough other keys to flush the memtable once. */
 const fill = (db, tag) => { for (let i = 0; i < 1000; i++) db.set(`${tag}${i}`, 'x') }
 
 const inFiles = 'file.bloom.mightContain(key)'

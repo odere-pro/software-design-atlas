@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Report each known fault whose text is on the page again. No agent, a few seconds.
+import json
+import os
+import re
+import subprocess
+import sys
+
+USAGE = """Report each known fault whose text is on the page again. No agent, a few seconds.
 
 usage: check_quotes.py [<page id> ...] [--root <checkout>]      (run from the repository root)
 
@@ -18,11 +24,6 @@ agent eval answers that. --root reads the pages of another checkout; the commits
 
 Exit 0 when every quote is gone, 1 when one is back, 2 on misuse or a case that tests nothing.
 """
-import json
-import os
-import re
-import subprocess
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -40,7 +41,7 @@ def main(argv):
     if "--root" in argv:
         i = argv.index("--root")
         if i + 1 >= len(argv):
-            print(__doc__, file=sys.stderr)
+            print(USAGE, file=sys.stderr)
             return 2
         root = argv[i + 1]
         del argv[i:i + 2]

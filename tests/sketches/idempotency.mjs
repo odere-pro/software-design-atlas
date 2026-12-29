@@ -1,4 +1,3 @@
-/** A shared key store: a claim keeps what the first call sent with the key. */
 class KeyReused extends Error {}
 class RetryLater extends Error {}
 const payments = (charge) => {
@@ -25,7 +24,6 @@ const payments = (charge) => {
   }
 }
 
-/** One arriving callback per run of the sketch, which makes its own store and handles one. */
 const callback = () => {
   const sent = []
   return {

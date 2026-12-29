@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Tests of design_page.py: python3 -B .claude/skills/kb-design-fix/scripts/test_design_page.py"""
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import design_page as d

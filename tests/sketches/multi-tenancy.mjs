@@ -1,4 +1,3 @@
-/** The stand-in `run` records the connection and the statements; whether PostgreSQL applies the row policy is not tested. */
 const has = 'const catalog = new Map<string, Placement>'
 function runner() {
   const calls = []

@@ -1,4 +1,3 @@
-/** MurmurHash3, 32 bits, by its published algorithm. */
 function murmur3(key, seed) {
   const b = Buffer.from(key)
   let h = seed >>> 0
@@ -14,7 +13,6 @@ function murmur3(key, seed) {
   return (h ^ (h >>> 16)) >>> 0
 }
 
-/** FNV-1a, 32 bits: the weak hash this sketch once used, so a return to it fails on its collisions. */
 const fnv1a = key => Buffer.from(key).reduce((h, b) => Math.imul(h ^ b, 0x01000193) >>> 0, 0x811c9dc5)
 
 export default [

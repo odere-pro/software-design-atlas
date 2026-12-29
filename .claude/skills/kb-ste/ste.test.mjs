@@ -1,4 +1,3 @@
-// node --test .claude/skills/kb-ste/ste.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -9,7 +8,6 @@ import { fileURLToPath } from 'node:url'
 import { proseBlocks, scan } from './ste.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./ste.mjs', import.meta.url))
-// A git hook sets GIT_DIR and friends, which would point the temp repo at this one.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')))
 const sentence = n => Array.from({ length: n }, () => 'word').join(' ') + '.'
 

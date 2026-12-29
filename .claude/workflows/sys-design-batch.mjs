@@ -9,15 +9,6 @@ export const meta = {
   ],
 }
 
-/* args: {
- *   system:     "one sentence naming the system"
- *   card:       "the requirement card as text — FRs, numbered NFRs, CAP stance"
- *   tensions:   ["users must see their own writes across regions", …]      1-3
- *   components: [{ name, boundary, frs, nfrs, stance, neighbours }, …]
- *   board:      "the L1 mermaid source, if one exists yet"                 optional
- * }
- * Returns { scouts, components, findings } — the orchestrator writes the doc. */
-
 const a = args ?? {}
 if (!a.card || !a.components?.length) {
   throw new Error('sys-design-batch needs args.card and a non-empty args.components')
@@ -85,9 +76,6 @@ Return the scout brief: the governing theme, the decide-row taken and the rows r
 
 log(`${scouts.length} tension(s) scouted; ${a.components.length} component(s) to compose`)
 
-/* Pipeline, not a barrier: a component starts composing as soon as its own prompt is
- * ready. The scouts above are shared context for all of them, so they are the one
- * genuine join in this workflow. */
 phase('Compose')
 const scoutContext = scouts.length
   ? `\nWhat the scouts found for this system (candidates only — you adopt or reject them yourself):\n${

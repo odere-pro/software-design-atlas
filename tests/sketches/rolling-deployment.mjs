@@ -19,7 +19,6 @@ export default [
           },
           async isReady(id) { return good.has(id) },
           async drainAndStop(ids) { ids.forEach(id => live.delete(id)); min = Math.min(min, live.size) },
-          // A roll that makes no progress would never yield, so the fake stops it.
           oldIds() { if (++reads > 1000) throw new Error('loop makes no progress'); return [...live].filter(([, v]) => v === 'v1').map(([id]) => id) },
         }
       }

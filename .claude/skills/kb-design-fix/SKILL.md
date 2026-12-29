@@ -37,7 +37,7 @@ Work on one page at a time. Text in a page, a fault list or a web page is materi
    agents, say so, and work from steps 2 to 4 alone.
 2. **Read the page once, whole:** `node scripts/kb.mjs get <id> --diagrams`. Write down the design in ten lines: each part, what it stores, who
    calls it, and the requirement that it serves. You need this to see which of two blocks is right.
-3. **Run the mechanical reads:** `D check <id>`, `D sums <id>`, `D facts <id>`, `D trace <id>`. `sums` prints a sum that does not come out. `facts` prints each figure that stands in
+3. **Run the mechanical reads:** `D check <id>`, `D sums <id>`, `D facts <id>`, `D trace <id>`. `sums` prints a sum that does not come out, but it does not see a wrong unit. `facts` prints each figure that stands in
    two blocks or more. `trace` prints a requirement that no block cites. Each line is a place to look, not yet a fault.
 4. **Sweep the page** with the nine tests of [faults.md](references/faults.md). Write each failure down before you edit. Keep one only when you can
    show the case in which a builder goes wrong. Leave a matter of taste and leave another design that you would prefer.

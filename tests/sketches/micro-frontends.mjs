@@ -1,4 +1,3 @@
-/** A dynamic import settles as this module does: `then` stands in for a load that hangs or fails. */
 const sketch = (cart, { budget = 20, seen = [] } = {}) => ({
   has: 'new ModuleFederationPlugin(',
   get: ['Cart'],

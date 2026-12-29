@@ -1,7 +1,6 @@
 const has = 'class PriceFeed'
 const collect = (seen) => ({ onPrice: (symbol, price) => seen.push([symbol, price]) })
 
-/** Runs `body` with console.error replaced, and returns what was logged. */
 function withErrors(body) {
   const logged = []
   const real = console.error

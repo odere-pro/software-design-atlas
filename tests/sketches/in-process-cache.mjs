@@ -1,5 +1,4 @@
 const TTL = 60_000
-/** What the table fence did to its stand-ins. */
 const seen = {}
 
 export default [

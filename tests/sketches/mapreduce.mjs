@@ -1,4 +1,3 @@
-/** Group pairs by key, as the shuffle does. */
 const group = pairs => {
   const out = new Map()
   for (const [k, v] of pairs) out.set(k, [...(out.get(k) ?? []), v])
@@ -24,7 +23,6 @@ export default [
       const want = new Map([['the', 3], ['cat', 3], ['dog', 1], ['end', 1]])
       for (const n of [0, 1, 3]) assert.deepEqual(job(n).totals, want, `combiner run ${n} times`)
 
-      // One pair for each map task that holds the key, instead of one for each occurrence.
       assert.equal(job(0).sent, 3)
       assert.equal(job(1).sent, 2)
     },
@@ -43,7 +41,6 @@ export default [
       assert.deepEqual(map(''), [])
       assert.deepEqual(mapReduce([]), new Map())
       assert.deepEqual(mapReduce(['', ' ?! ']), new Map())
-      // Names that live on Object.prototype are words like any other.
       assert.deepEqual(mapReduce(['constructor constructor']), new Map([['constructor', 2]]))
     },
   },

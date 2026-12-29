@@ -1,4 +1,3 @@
-/** Who reacts to a breaking change of one context's interface, read from the map the sketch declares. */
 const has = 'function mustReact'
 const get = ['mustReact']
 

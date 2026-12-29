@@ -12,9 +12,7 @@ export default [
     stubs() {
       const d = new DatabaseSync(':memory:')
       d.exec('CREATE TABLE orders (id TEXT, customer_id TEXT, created_at INTEGER, total INT); CREATE INDEX i ON orders (customer_id, created_at, id)')
-      // Times 1 to 120, three orders each: the text order (9, 89, 88 …) is not the time order.
       for (let i = 0; i < 360; i++) d.prepare('INSERT INTO orders VALUES (?, ?, ?, ?)').run(`o${String(i).padStart(3, '0')}`, 'c1', 1 + (i % 120), i)
-      // SQLite stands in for PostgreSQL: both bind a bare ORDER BY name to the output alias first.
       const toLite = q => q.replaceAll('created_at::text', 'CAST(created_at AS TEXT)').replaceAll('$2::timestamptz', 'CAST($2 AS INTEGER)').replace('($2, $3)', '(CAST($2 AS INTEGER), $3)').replace(/\$(\d)/g, '?$1')
       return {
         sign: s => `${s}.${mac(s)}`,

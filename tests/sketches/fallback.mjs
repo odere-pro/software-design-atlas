@@ -15,11 +15,9 @@ export default [
     async run({ recommendations, cache, MAX_AGE_MS }, { assert }) {
       const popular = ['popular-1', 'popular-2', 'popular-3']
       for (const kind of DOWN) {
-        // An empty start: no copy yet, so the default answers.
         answers.u = async () => { throw failure(kind) }
         cache.clear()
         assert.deepEqual(await recommendations('u'), { value: popular, tier: 'default' })
-        // A good call saves the copy that the next failure serves.
         answers.u = answers.ok
         assert.deepEqual(await recommendations('u'), { value: ['a', 'b'], tier: 'live' })
         answers.u = async () => { throw failure(kind) }

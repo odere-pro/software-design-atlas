@@ -24,7 +24,6 @@ function shippingStubs() {
 
 const event = { orderId: 'o1', address: 'Main St 1', weight: 2, price: 60 }
 
-/** The first lines of the sketch read another store and call the chain; the stand-ins only answer. */
 function shortcutStubs() {
   const rows = new Map()
   const seen = { rows, labels: new Map(), outbox: [], quotes: 0, commitFails: 0 }
@@ -42,7 +41,6 @@ function shortcutStubs() {
     },
     shipments: {
       find: async id => rows.get(id) ?? null,
-      /** Row changes and outbox rows are kept only when the whole body and the commit succeed. */
       async transaction(body) {
         const changes = []
         const events = []

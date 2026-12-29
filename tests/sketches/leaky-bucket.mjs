@@ -13,7 +13,6 @@ export default [
         bucket.stop()
       }
 
-      // 5 calls at once, room for 3, one release every 50 ms.
       const b = new LeakyBucket(3, 20, 1000)
       const start = Date.now()
       const left = []
@@ -24,7 +23,6 @@ export default [
       assert.deepEqual(left.map(([i]) => i), [0, 1, 2])
       assert.ok(left[2][1] >= 120, `the third call left after ${left[2][1]} ms`)
 
-      // An empty start, then stop(): waiting calls and later calls both settle.
       const c = new LeakyBucket(3, 1, 5000)
       const waiting = [c.submit(), c.submit()].map(p => assert.rejects(p, /bucket stopped/))
       c.stop()
@@ -32,7 +30,6 @@ export default [
       await assert.rejects(c.submit(), /bucket stopped/)
       c.stop()
 
-      // An entry older than the limit is rejected at the tick, not released.
       const d = new LeakyBucket(3, 10, 20)
       const old = assert.rejects(d.submit(), /waited too long/)
       await sleep(95)

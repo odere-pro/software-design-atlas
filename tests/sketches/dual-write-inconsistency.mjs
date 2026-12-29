@@ -1,7 +1,3 @@
-/**
- * A database whose transaction is atomic, which the page takes as given. A write made outside
- * `tx` is durable at once. `crashAt` kills the process before that write, or before the commit.
- */
 const world = crashAt => () => {
   const durable = { orders: [], outbox: [] }
   let step = 0
@@ -17,7 +13,7 @@ const world = crashAt => () => {
         alive()
       } catch (e) {
         if (e.message !== 'crash') throw e
-        return // The process is gone, and what was staged goes with it.
+        return
       }
       for (const [table, row] of staged) durable[table].push(row)
     },

@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-// kb-fact-check/fetch.mjs — resolve KB ids to trusted sources and fetch them into tmp/.
-//
-// Node built-ins + global fetch, plus node-html-parser from the tools workspace (used only to
-// reduce alt-source HTML to text); nothing to install beyond the repo's own `npm ci`. Never calls Date.now()/new Date() — pass --captured-at <ISO> for a stamp,
-// otherwise "unknown". Change detection is by sha256 of the body, so re-fetching unchanged
-// content yields a zero-line diff. All JSON is written with a fixed key order + trailing "\n".
-//
-// The markdown pages under docs/ are the source; this tool only reads the KB (via scripts/kb.mjs)
-// and writes to gitignored tmp/kb-fact-check/. It NEVER writes to docs/ or site/. See .claude/skills/
-// kb-fact-check/SKILL.md for the workflow and the anti-fabrication rules.
-//
-//   node .claude/skills/kb-fact-check/fetch.mjs plan     [--only a,b] [--kb-json <f>]
-//   node .claude/skills/kb-fact-check/fetch.mjs resolve  [--only a,b] [--delay-ms N]
-//   node .claude/skills/kb-fact-check/fetch.mjs pin <id> --wikipedia "<Exact Title>"
-//   node .claude/skills/kb-fact-check/fetch.mjs pin <id> --none --reason "<why>"
-//   node .claude/skills/kb-fact-check/fetch.mjs alt add <id> --url <u> --label "<why>" [--tier N] [--sid <s>]
-//   node .claude/skills/kb-fact-check/fetch.mjs fetch    [--only a,b] [--refresh] [--force]
-//   node .claude/skills/kb-fact-check/fetch.mjs status   [--only a,b] [--json]
-//
-// Exit codes: 0 ok / 1 usage-or-io error / 2 work pending / 4 network gave up after retries.
 
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -27,7 +7,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve as pathResolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ---------------------------------------------------------------- paths / repo root
+const USAGE = `usage: fetch.mjs <command> [--captured-at <ISO>]
+
+  plan     [--only a,b] [--kb-json <file>]
+  resolve  [--only a,b] [--delay-ms <n>]
+  pin <id> --wikipedia "<Exact Title>"
+  pin <id> --none --reason "<why>"
+  alt add <id> --url <url> --label "<why>" [--tier <n>] [--sid <s>]
+  fetch    [--only a,b] [--refresh] [--force]
+  status   [--only a,b] [--json]
+
+It reads the knowledge base through kb.mjs and writes only under tmp/kb-fact-check/.
+Exit 0 done, 1 misuse or an input or output error, 2 work pending, 4 the network failed after the retries.`;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -49,10 +40,7 @@ const SOURCES_ALLOWLIST = join(HERE, "sources.json");
 const INDEX_PATH = join(OUT, "index.json");
 const RUNLOG_PATH = join(OUT, "run.log.jsonl");
 const KB = join(REPO, "scripts", "kb.mjs");
-// node-html-parser is a dependency of the tools workspace; resolve it from there.
 const requireFromTools = createRequire(join(REPO, "tools", "package.json"));
-
-// ---------------------------------------------------------------- constants
 
 const CONTACT = optVal("--user-agent") ??
   "software-design-atlas-factcheck/0.1 (https://github.com/odere-pro/software-design-atlas; odere.pub@gmail.com) node/26";
@@ -61,11 +49,9 @@ const WP = "https://en.wikipedia.org/w/api.php";
 const DELAY_MS = Number(optVal("--delay-ms") ?? 1000);
 const MAX_RETRIES = Number(optVal("--max-retries") ?? 4);
 const CAPTURED_AT = optVal("--captured-at") ?? "unknown";
-const TITLE_BATCH = 45; // < the 50 hard limit, safety margin
+const TITLE_BATCH = 45;
 
-// software/CS topic gate — strict, for pattern/hazard/principle/theme
 const GATE_STRICT = /software|programming|program\b|computer|comput|algorithm|design pattern|anti-?pattern|concurrenc|distributed|database|data structure|cryptograph|network|cache|messag|architectur|scalab|consistency/i;
-// loose gate for design pages (they map to companies / products / physical domains)
 const GATE_LOOSE = /software|internet|web\b|technolog|compan|websit|mobile app|application|service|platform|comput|database|algorithm/i;
 
 const BAND_CONTEXT = {
@@ -88,8 +74,6 @@ const BAND_CONTEXT = {
   design: "system architecture",
 };
 
-// ---------------------------------------------------------------- tiny utils
-
 function die(msg) { process.stderr.write(`fetch.mjs: ${msg}\n`); process.exit(1); }
 function info(msg) { process.stderr.write(`${msg}\n`); }
 
@@ -111,7 +95,6 @@ function readJson(p, fallback) {
   if (!existsSync(p)) return fallback;
   try { return JSON.parse(readFileSync(p, "utf8")); } catch (e) { die(`bad JSON in ${p}: ${e.message}`); }
 }
-// deterministic stringify: sort object keys, arrays keep order
 function stable(v) {
   if (Array.isArray(v)) return v.map(stable);
   if (v && typeof v === "object") {
@@ -124,7 +107,6 @@ function stable(v) {
 function writeJson(p, obj) { ensureDir(dirname(p)); writeFileSync(p, JSON.stringify(stable(obj), null, 2) + "\n"); }
 function writeText(p, s) { ensureDir(dirname(p)); writeFileSync(p, s); }
 
-// one-line whitespace-collapsed match target for the eval-check quote gate
 const norm = s => s.replace(/\s+/g, " ").trim();
 
 function sentenceCase(s) { return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
@@ -141,8 +123,6 @@ function runlog(rec) {
   ensureDir(OUT);
   writeFileSync(RUNLOG_PATH, JSON.stringify({ seq: LOG_SEQ++, ...rec }) + "\n", { flag: "a" });
 }
-
-// ---------------------------------------------------------------- HTTP with politeness + retry
 
 async function httpGet(url, { json = false } = {}) {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -174,17 +154,12 @@ async function httpGet(url, { json = false } = {}) {
   return { ok: false, status: 0, error: "exhausted" };
 }
 
-// ---------------------------------------------------------------- KB reading
-
 function kbLs(kbJsonOverride) {
   if (kbJsonOverride) return readJson(pathResolve(kbJsonOverride), null) ?? die(`cannot read ${kbJsonOverride}`);
   const out = execFileSync("node", [KB, "ls", "--json"], { cwd: REPO, maxBuffer: 1 << 28 }).toString();
   return JSON.parse(out);
 }
 
-// ---------------------------------------------------------------- Wikipedia resolver
-
-// candidate titles for a KB row, most-specific software-y forms first, aliases last
 function candidates(row) {
   const n = row.name.replace(/\s*\(.*\)$/, "").trim();
   const c = [n, sentenceCase(n)];
@@ -207,7 +182,6 @@ function relevant(page, kind) {
 }
 function isDisambig(page) { return page.pageprops && "disambiguation" in page.pageprops; }
 
-// batched probe: returns Map<requestedTitle, resolvedPageObject|null>, plus redirect/normalize maps
 async function probeTitles(titles) {
   const byTitle = new Map();
   const normMap = new Map(), redirMap = new Map();
@@ -224,7 +198,6 @@ async function probeTitles(titles) {
     const Q = r.json.query;
     for (const nn of Q.normalized ?? []) normMap.set(nn.from, nn.to);
     for (const rr of Q.redirects ?? []) redirMap.set(rr.from, { to: rr.to, tofragment: rr.tofragment });
-    // map each resolved page back to every requested title that points at it
     const pagesByTitle = new Map();
     for (const p of Q.pages ?? []) pagesByTitle.set(p.title, p);
     for (const t of batch) {
@@ -272,9 +245,6 @@ function accept(page, how, tried) {
 
 async function resolveOne(row) {
   const r = await resolveInner(row);
-  // Designs map to companies (Bitly) or physical domains (Parking lot), never architecture —
-  // ~5% EXACT. Quarantine any hit as ADJACENT so it never drives evaluation; designs are judged
-  // internally (demonstrates-edges + estimation arithmetic), not against Wikipedia.
   if (row.kind === "design" && r.status === "ok") {
     return { ...r, status: "adjacent", useForEvaluation: false, adjacentReason: "design pages get internal-only evaluation; the resolved article is the company/domain, not the architecture" };
   }
@@ -286,10 +256,8 @@ async function resolveInner(row) {
   const tried = [];
   const rejected = [];
 
-  // stage 1 — primary candidates built from the name (batched)
   const probe = await probeTitles(primary);
-  // prefer a QUALIFIED title over the bare name when both resolve (saves circuit-breaker, monad…)
-  const ordered = [...primary].sort((a, b) => (b.length - a.length)); // longer (qualified) first
+  const ordered = [...primary].sort((a, b) => (b.length - a.length));
   for (const t of ordered) {
     tried.push(t);
     const p = probe.get(t);
@@ -300,7 +268,6 @@ async function resolveInner(row) {
     return { ...accept(p, p._via === "redirect" ? "redirect" : "direct", tried), rejected };
   }
 
-  // stage 2 — aliases, gated
   if (aliases.length) {
     const aprobe = await probeTitles(aliases.flatMap(a => [a, sentenceCase(a)]));
     for (const a of aliases.flatMap(a => [a, sentenceCase(a)])) {
@@ -313,7 +280,6 @@ async function resolveInner(row) {
     }
   }
 
-  // stage 3 — nearmatch on name, then name + " pattern"
   for (const nm of [row.name, `${row.name} pattern`]) {
     const hit = await nearmatch(nm);
     tried.push(`nearmatch:${nm}`);
@@ -324,14 +290,12 @@ async function resolveInner(row) {
     return { ...accept(p2, "nearmatch", tried), rejected };
   }
 
-  // stage 4 — full-text search with band context
   const ctx = BAND_CONTEXT[row.band] ?? BAND_CONTEXT[row.kind] ?? "software";
   const hits = await searchTop(`${row.name} ${ctx}`, 5);
   tried.push(`search:${row.name} ${ctx}`);
   for (const p of hits) {
     if (p.ns !== 0 || isDisambig(p)) continue;
     if (!relevant(p, row.kind)) continue;
-    // similarity guard: share a content word with the KB name
     const nameWords = new Set(row.name.toLowerCase().split(/\W+/).filter(w => w.length > 2));
     const titleWords = p.title.toLowerCase().split(/\W+/);
     if (!titleWords.some(w => nameWords.has(w))) { rejected.push({ title: p.title, reason: "search-low-similarity" }); continue; }
@@ -341,16 +305,12 @@ async function resolveInner(row) {
   return { status: "none", how: "exhausted", tried, rejected, useForEvaluation: false };
 }
 
-// ---------------------------------------------------------------- Wikipedia body fetch
-
 async function fetchWikiBody(res) {
-  // full plaintext extract — strictly one title per request
   const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "extracts", explaintext: "1", redirects: "1", titles: res.title, maxlag: "5" });
   const r = await httpGet(`${WP}?${q}`, { json: true });
   await sleep(DELAY_MS);
   const page = r.json?.query?.pages?.[0];
   const extract = page?.extract ?? "";
-  // TOC via tocdata
   const tq = new URLSearchParams({ action: "parse", format: "json", formatversion: "2", page: res.title, prop: "tocdata", redirects: "1" });
   const tr = await httpGet(`${WP}?${tq}`, { json: true });
   await sleep(DELAY_MS);
@@ -358,20 +318,15 @@ async function fetchWikiBody(res) {
   return { extract, toc, revid: page?.revid ?? res.revid ?? null };
 }
 
-// ---------------------------------------------------------------- alt-source HTML → text
-
 let _parse = null;
 async function htmlToText(html) {
   if (!_parse) ({ parse: _parse } = requireFromTools("node-html-parser"));
   const root = _parse(html, { comment: false });
   const scope = root.querySelector("main") ?? root.querySelector("article") ?? root.querySelector("body") ?? root;
   for (const n of scope.querySelectorAll("script, style, nav, header, footer, aside, form, svg, noscript, .sidebar, .toc, .navbox")) n.remove();
-  // structuredText inserts newlines around block elements
   const txt = scope.structuredText || scope.text || "";
   return txt.split("\n").map(l => l.replace(/[ \t]+/g, " ").trimEnd()).filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").trim();
 }
-
-// ---------------------------------------------------------------- index model
 
 function loadIndex() { return readJson(INDEX_PATH, { schemaVersion: 1, generatedAt: CAPTURED_AT, entries: {} }); }
 function saveIndex(idx) { idx.generatedAt = CAPTURED_AT; writeJson(INDEX_PATH, idx); }
@@ -380,8 +335,6 @@ function selectIds(idx, only) {
   const ids = Object.keys(idx.entries);
   return only ? ids.filter(id => only.has(id)) : ids;
 }
-
-// ---------------------------------------------------------------- subcommands
 
 function cmdPlan() {
   const only = onlySet();
@@ -492,7 +445,6 @@ async function cmdFetch() {
     const dir = join(OUT, "sources", id);
     const provenance = [];
 
-    // --- Wikipedia lane ---
     const w = e.wikipedia;
     if (w && (w.status === "ok" || w.status === "pinned") && w.useForEvaluation !== false) {
       const metaPath = join(dir, "wikipedia.meta.json");
@@ -517,7 +469,6 @@ async function cmdFetch() {
       info(`  ${id}: no Wikipedia source (${e.noSourceReason ?? "none"})`);
     }
 
-    // --- alt lane ---
     for (const a of e.alt ?? []) {
       const outRaw = join(dir, `${a.sid}.raw.txt`);
       if (!force && !refresh && a.status === "ok" && existsSync(outRaw)) { info(`  ${id}: ${a.sid} cached`); provenance.push(altProv(a)); continue; }
@@ -529,7 +480,6 @@ async function cmdFetch() {
         if (r.status === 0) networkFailed = true;
         continue;
       }
-      // guard against tiny redirect/SPA stubs
       if (r.body.length < 400) { a.status = "stub"; info(`  ! ${a.sid} looks like a ${r.body.length}b stub, skipped`); continue; }
       const ctype = (r.headers.get("content-type") || "").toLowerCase();
       let text = r.body;
@@ -570,8 +520,6 @@ function cmdStatus() {
   process.exit(pending.length ? 2 : 0);
 }
 
-// ---------------------------------------------------------------- dispatch
-
 const CMD = argv[0];
 try {
   if (CMD === "plan") cmdPlan();
@@ -580,7 +528,7 @@ try {
   else if (CMD === "alt") cmdAlt();
   else if (CMD === "fetch") await cmdFetch();
   else if (CMD === "status") cmdStatus();
-  else { info("usage: fetch.mjs plan|resolve|pin|alt|fetch|status  (see header)"); process.exit(1); }
+  else { info(USAGE); process.exit(1); }
 } catch (e) {
   die(e.stack || String(e));
 }

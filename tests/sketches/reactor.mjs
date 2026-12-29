@@ -1,6 +1,5 @@
 const STOP = new Error('stop')
 
-/** The operating system's side: each turn hands the loop one list of ready fds, then ends the endless loop. */
 function world() {
   const closed = []
   const watched = []

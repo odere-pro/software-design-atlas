@@ -3,8 +3,6 @@ const v1 = [S('order_id'), S('sku')]
 const v2 = [S('order_id'), S('sku'), S('currency', 'USD')]
 const renamed = [S('order_id'), S('product_ref')]
 
-// Avro's rules in small: the bytes hold values in the writer's order and no names; fields match by
-// name; a field the reader lacks is skipped, one the writer lacks takes the default or is an error.
 const encode = (schema, o) => Buffer.from(schema.map(f => o[f.name]).join('\0'))
 const decode = (writer, reader, bytes) => {
   const vals = bytes.toString().split('\0')
@@ -52,7 +50,7 @@ export default [
       const [m] = stubs.sent
       assert.equal(m.headers['schema-id'], '2', 'the id is readable without the body')
       await handle(m)
-      await handle({ ...m, headers: { 'schema-id': Buffer.from('2') } }) // Kafka clients hand headers over as bytes
+      await handle({ ...m, headers: { 'schema-id': Buffer.from('2') } })
       assert.deepEqual(stubs.done, Array(2).fill({ order_id: 'o1', sku: 'SKU-7' }))
     },
   },
@@ -86,7 +84,6 @@ export default [
     proves: 'a message with no headers at all is a poison message too, not a type error',
     stubs: () => world(v2, v1),
     async run({ handle }, { assert, stubs }) {
-      // Some Kafka clients leave `headers` undefined when the record has none.
       const e = await handle({ value: stubs.sent[0].value }).then(() => null, x => x)
       assert.ok(e instanceof stubs.PoisonMessage, `threw ${e?.name}: ${e?.message}`)
     },

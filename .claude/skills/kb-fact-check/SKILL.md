@@ -116,11 +116,18 @@ block's joined text, `anchor` an element id of the record that sits inside that 
 **prove-the-absence** (every `missing-*` term is genuinely absent from the page),
 **no-laundering** (no 8-word run of a fix intent appears in any source — Wikipedia is CC BY-SA;
 never copy prose into `docs/`), **severity ceiling** (CRITICAL/HIGH needs ≥2 sources or 1
-tier-1), and the closed enums.
+tier-1), and the closed enums. It also flags a page with 5 findings or more and no note, because
+a reader who confirms nothing did not read with restraint.
+
+**The joined text** is each `text` and each `code` string of the block in `kb.mjs record <id>`, in page
+order, with one space between them. The markup, the ids, the leads and the block's own heading are
+not in it. A quote of a diagram label is correct, because `code` holds the source of the diagram.
+Spacing and case do not matter. A note skips the block and anchor checks, but not the quote check.
 
 After a change to `eval-check.mjs`, or to what `kb.mjs record` prints, run `--self-check`: it
 builds findings from two real pages, some clean and some seeded with one fault each, and fails
-when the gate gives any of them the wrong verdict.
+when the gate gives any of them the wrong verdict. It tests the page read, anchor-or-drop and
+prove-the-absence only. The other checks need stored sources or judge no words of the page.
 
 ## 6. Roll up and hand off
 

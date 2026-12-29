@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/* case.mjs — the steps of one agent eval that need no agent.
- *
- *   node case.mjs prepare <id> <out> [--no-examples]   the scratch tree and the filled writer prompt
- *   node case.mjs blind <id> <out>                     after the writer: two coded texts and the filled grader prompt
- *   node case.mjs score <id> <out>                     after the grader: the result; exit 0 pass, 1 fail, 2 not ready
- *   node case.mjs triggers <out>                       a tree with every skill but this one, for the trigger cases
- *
- * <out> is a scratch folder. For `prepare` it is inside this checkout, because the writer reads the page's old text with
- * `git show`; for `triggers` it is outside, so that no project skill of this checkout loads there. No step runs a
- * git command that writes: the tree comes from `git archive`.
- *
- *   <out>/work/<id>/            tree/, writer.md, faults.json, grade/ (all that the grader sees), key.json (which text is which)
- *   <out>/iteration-1/<id>/     the layout of the skill-creator skill: eval_metadata.json, with_skill/{outputs/,grading.json}, result.json
- */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash, randomInt } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -47,7 +33,6 @@ function makeTree(rev, tree) {
   for (const p of ['docs/data/search-oracle.json', '.claude/evals', SKILL]) rmSync(join(tree, p), { recursive: true, force: true })
 }
 
-/** The current skill without its answers; returns a hash that names the version tested. */
 function copySkill(tree, examples) {
   const skip = [join(ROOT, SKILL, 'evals'), ...(examples ? [] : [join(ROOT, SKILL, 'examples')])]
   cpSync(join(ROOT, SKILL), join(tree, SKILL), { recursive: true, filter: p => !skip.includes(p) && !p.includes('__pycache__') })
@@ -58,7 +43,6 @@ function copySkill(tree, examples) {
   return hash.digest('hex').slice(0, 12)
 }
 
-/** The page as a reader sees it. The relation notes come from the data file, because the page's own block can be stale. */
 function text(id, tree) {
   const got = spawnSync(process.execPath, ['scripts/kb.mjs', 'get', id, '--diagrams'], { cwd: tree, encoding: 'utf8' })
   if (got.status !== 0) die(`kb.mjs get ${id} failed in ${tree}: ${got.stderr.trim()}`)
@@ -100,7 +84,6 @@ function blind(c, out) {
   save(p.key, { before: first ? 'T1' : 'T2', after: first ? 'T2' : 'T1' })
   save(join(p.grade, 'given.json'), { faults: givenOf(c) })
   const checks = read(join(HERE, '../never.json')).checks.map(k => `- **${k.name}** ${k.question}` +
-    // An example from the page under test would show the grader one of its repairs.
     (k.page === c.id ? '' : `\n  Example, from another page: "${k.fix_wrote}" ${k.why_wrong}`))
   const file = n => join(p.grade, n)
   save(file('grader.md'), fill('grader.md', { T1: file('T1.txt'), T2: file('T2.txt'), CHECKS: checks.join('\n'), PART1: file('part1.json'), PART2: file('part2.json'), GIVEN: file('given.json'), TODAY: today() }))
@@ -127,7 +110,6 @@ function score(c, out) {
   const result = {
     ...read(join(p.work, 'run.json')), passed,
     given: { gone: given.filter(g => g.pass).length, of: given.length, faults: given },
-    // The grader did not see the fault in the old text either: read the entry before you trust its "gone".
     not_seen_before: given.filter(g => g.before === 'absent').map(g => g.key),
     other_given: c.faults.filter(f => !f.must_be_gone).map(state),
     new_faults: fresh,

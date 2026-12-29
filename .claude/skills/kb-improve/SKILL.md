@@ -28,8 +28,8 @@ The owner asks in plain words, and every form below means this skill:
 |---|---|
 | `improve singleton`, or a `docs/**.md` path | one page |
 | `improve singleton, builder and prototype` | those pages |
-| `improve gof-creational`, or its sidebar name `Creational` | every page in the area |
-| `improve Objects & Classes` (a sidebar section) | every area in the section, one after another |
+| `improve gof-creational`, or its label `Creational` | every page in the area |
+| `improve Objects & Classes` (a section) | every area in the section, one after another |
 | `improve all hazards` (a kind) | every page of the kind |
 | `continue improving` | the next pages not yet done |
 
@@ -43,8 +43,8 @@ its ids:
 | asked for | the ids |
 |---|---|
 | an area | `jq -r '.areas[] \| select(.id=="<area>") \| .pages[].slug' docs/data/site-structure.json` |
-| a sidebar name | the same, with `select(.label=="<name>")` |
-| a sidebar section | its id by `.label` the same way (`Objects & Classes` is `gof`, `Network` is `distributed`), then its areas: those whose id starts with that id and a hyphen (`gof` holds `gof-creational`, `gof-structural`, `gof-behavioral`, `gof-extra`), each resolved as an area, in file order |
+| a label | the same, with `select(.label=="<name>")` |
+| a section | its id by `.label` the same way (`Objects & Classes` is `gof`, `Network` is `distributed`), then its areas: those whose id starts with that id and a hyphen (`gof` holds `gof-creational`, `gof-structural`, `gof-behavioral`, `gof-extra`), each resolved as an area, in file order |
 | a list | as given |
 | a kind | `node scripts/kb.mjs ls --kind <kind>` |
 | `continue` | the next area in `docs/data/site-structure.json` order with pages not yet done |
@@ -167,7 +167,8 @@ is no groom, such as a new block, goes to [the backlog](../../../plans/backlog.m
 
 For an unattended run with nobody watching, the saved workflow
 `.claude/workflows/kb-improve-batch.mjs` runs steps 2, 4 and 5 per page without the judging
-in between. Use it only when the owner asks for a workflow by name.
+in between. Use it only when the owner asks for a workflow by name. Its arguments, and those of
+the examples batch, are in [batch-workflows.md](references/batch-workflows.md).
 
 ## Done means
 

@@ -1,7 +1,6 @@
 const settle = () => new Promise(r => setImmediate(r))
 const MIN = 60_000
 
-/** A clock the case moves; the sketch reads it through `Date.now()`. */
 const clock = { t: 0, timers: new Map(), n: 0 }
 const at = t => { clock.t = t; for (const [id, [due, fn]] of clock.timers) if (due <= t) { clock.timers.delete(id); fn() } }
 const timers = {
@@ -35,13 +34,11 @@ const sketch = {
   },
 }
 
-/** A source whose calls the case answers by hand. */
 function source() {
   const calls = []
   const load = key => new Promise((resolve, reject) => calls.push({ key, resolve, reject }))
   return { calls, load }
 }
-/** A cache of the page with `k` loaded at time 0. */
 async function warm(RefreshAheadCache) {
   const src = source()
   const cache = new RefreshAheadCache(src.load)
@@ -153,7 +150,7 @@ export default [
     async run({ RefreshAheadCache }, { assert }) {
       const { cache, src } = await warm(RefreshAheadCache)
       clock.t = 55_000
-      await cache.get('k') // starts a reload whose reply is lost
+      await cache.get('k')
       at(60_000)
       await settle()
       at(61_000)
@@ -229,7 +226,7 @@ export default [
       await settle()
       assert.equal(await get('k'), 'newer')
       clock.t = 105_000
-      await get('k') // starts a reload that hangs
+      await get('k')
       assert.equal(s.calls.length, 2)
       clock.t = 112_000
       const miss = get('k')

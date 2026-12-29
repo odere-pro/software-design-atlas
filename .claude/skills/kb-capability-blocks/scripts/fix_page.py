@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Help for a fix of one capability page. Reads only; run it from the repository root.
+import argparse, difflib, json, os, re, subprocess, sys
+
+USAGE = """Help for a fix of one capability page. Reads only; run it from the repository root.
 
   fix_page.py places  <id> <word> [<word> …]   every place of the page that holds one of the words
   fix_page.py changed <id> [--base <rev>]      each changed paragraph, old and new, with its neighbours
   fix_page.py check   <id> [--base <rev>] [--sources <file>]   the checks a fix must pass
 """
-import argparse, difflib, json, os, re, subprocess, sys
 
 RELATIONS = "docs/data/relations.json"
-NO_PRODUCTS = ("description", "capabilities")  # blocks that hold no product name
+NO_PRODUCTS = ("description", "capabilities")
 GENERATED = re.compile(r"<!-- [\w-]+:(start|end) -->")
 
 
@@ -26,7 +27,6 @@ def at(rev, path):
 
 
 def lines_with_block(text):
-    """(line number, block, generated, text) for each line that is not empty."""
     block, gen, out = "frontmatter", False, []
     seen_rule = 0
     for n, line in enumerate(text.split("\n"), 1):
@@ -126,7 +126,6 @@ def check(pid, base, sources):
     old, new = mapping_labels(before), mapping_labels(text)
     renamed = [(n, a, b) for n, (a, b) in enumerate(zip(old, new), 1) if a != b]
     cited_rows = {r.get(f"maps_{side}") for r, side, _, _, _ in relation_notes(pid)}
-    # A row id is a position. A new name in the same place is safe when no relation cites the row.
     bad = [x for x in renamed if x[2] in old or f"mapping-row-{x[0]}" in cited_rows]
     if len(new) < len(old) or bad:
         fails.append(f"mapping rows moved, or a cited row renamed: {bad or 'a row went away'}")
@@ -176,7 +175,7 @@ def check(pid, base, sources):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=USAGE, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["places", "changed", "check"])
     ap.add_argument("id")
     ap.add_argument("words", nargs="*")

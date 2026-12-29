@@ -1,7 +1,3 @@
-/**
- * One database for the step's own effect and its marks; `db.tx` runs one transaction at a time and puts both
- * back when its callback throws, as a unique key and a rollback do in PostgreSQL. The old calls are kept too.
- */
 function stubs() {
   const s = { effects: 0, marks: new Map() }
   const sent = [], acked = []
@@ -31,7 +27,6 @@ function stubs() {
 const has = 'await ack(msg); // only after the forward succeeds'
 const get = ['handle']
 const message = () => ({ id: 'm1', hop: 0, slip: ['score', 'notify'], body: { amount: 9 } })
-/** Adds a score to the body. It works for a handler that gets the message and for one that gets (tx, body). */
 const scorer = s => async (...a) => {
   s.effects++
   const body = a.length > 1 ? a[1] : a[0].body

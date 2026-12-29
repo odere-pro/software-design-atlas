@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Find where a line of a theme page lives, and check an edit of the page. It never writes.
+import glob, json, os, re, subprocess, sys
+
+USAGE = """Find where a line of a theme page lives, and check an edit of the page. It never writes.
 
   theme_page.py map <id>              each block and tour step: its source, its size, its limit
   theme_page.py where <id> "<words>"  every place that holds these words, with the source to edit
@@ -9,7 +11,6 @@
 
 Run it from the root of the repository. Exit 0 clean, 1 findings, 2 misuse.
 """
-import glob, json, os, re, subprocess, sys
 
 LP, REL = 'docs/data/learning-paths.json', 'docs/data/relations.json'
 WORDS = 25
@@ -20,7 +21,6 @@ sh = lambda *a: subprocess.run(a, capture_output=True, text=True)
 
 
 def parse(text):
-    """The blocks of a page as [name, first line, lines]; what is above the first block is `head`."""
     out, ls = [['head', 1, []]], text.split('\n')
     for n, line in enumerate(ls, 1):
         nxt = ls[n] if n < len(ls) else ''
@@ -37,7 +37,6 @@ def stages(i, lp):
 
 
 def runs_as(blocks):
-    """The generated "Runs as" line of each tour step, by member id."""
     out, cur = {}, None
     for line in next((b[2] for b in blocks if b[0] == 'tour'), []):
         m = re.search(r'\{#tour-([a-z0-9-]+)\}', line)
@@ -100,7 +99,6 @@ def cmd_where(i, path, text, words):
 
 
 def cmd_known(i, path, text):
-    """Earlier reads are candidates, not verdicts: nobody checked most of them."""
     page, n = norm(text) + ' ' + ' '.join(norm(note.get('tour', '')) for _, note in stages(i, load(LP))), 0
     reads = sorted(glob.glob(f'plans/content-review/raw/S/{i}.*.json'))
     if not reads:
@@ -117,7 +115,6 @@ def cmd_known(i, path, text):
 
 
 def figure(block):
-    """Findings on each mermaid flowchart (no caption, more than 9 nodes) and warnings (an edge with no label)."""
     out, warn = [], []
     for info, body in re.findall(r'```mermaid([^\n]*)\n(.*?)```', block, re.S):
         if 'caption=' not in info:
@@ -188,7 +185,7 @@ def cmd_check(i, path, text, rev):
 
 def main(a):
     if len(a) < 2 or a[0] not in ('map', 'where', 'known', 'check') or (a[0] == 'where' and len(a) < 3):
-        print(__doc__); return 2
+        print(USAGE); return 2
     path = f'docs/themes/{a[1]}.md'
     if not os.path.exists(path):
         print(f'{path}: no such theme page; run from the repository root'); return 2

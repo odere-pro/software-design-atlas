@@ -1,6 +1,5 @@
 const settle = () => new Promise(r => setImmediate(r))
 
-/** An origin whose fetches the case answers by hand. */
 function byHand() {
   const calls = []
   return { calls, fetch: path => new Promise((resolve, reject) => calls.push({ path, resolve, reject })) }

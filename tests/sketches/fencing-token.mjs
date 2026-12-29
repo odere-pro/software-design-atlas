@@ -1,6 +1,5 @@
 const good = 'UPDATE reports SET body = $1'
 
-/** A stand-in for the one statement of the sketch: `fence <= $2` is never true for a missing row or a NULL fence. */
 const world = (row, token) => () => {
   const rows = new Map(row ? [['r1', row]] : [])
   return {

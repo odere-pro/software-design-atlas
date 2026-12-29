@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""List every place that states a fact, so that a fix changes all of them.
+import json
+import subprocess
+import sys
+
+USAGE = """List every place that states a fact, so that a fix changes all of them.
 
 usage: places.py <page id> <term> [<term> ...]      (run from the repository root)
 
@@ -8,9 +12,6 @@ part of a word: "retr" finds retry and retries. It prints the line on the page, 
 that a generated block is built from: a relation note (docs/data/relations.json) or a tour line
 (docs/data/learning-paths.json). Exit 0 with places, 1 with none, 2 on misuse.
 """
-import json
-import subprocess
-import sys
 
 
 def page_path(page):
@@ -23,7 +24,7 @@ def page_path(page):
 
 def main(argv):
     if len(argv) < 2:
-        print(__doc__, file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     page, terms = argv[0], [t.lower() for t in argv[1:]]
     need = min(2, len(terms))

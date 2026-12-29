@@ -1,6 +1,5 @@
 const has = 'sanctionsVendor.check'
 
-/** A vendor that answers per list from `answers`: a boolean hit, 'error', or 'silent' (never answers). */
 function world(answers) {
   const log = { asked: [], moves: [] }
   return {

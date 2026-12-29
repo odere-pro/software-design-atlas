@@ -205,7 +205,7 @@ With no permission, use `node scripts/kb.mjs validate <id>` and kb-ste, and sear
    run the script [places.py](scripts/places.py) with the page id and those words. It lists the lines of
    the page and the notes in the data files. A line marked `generated` is changed in its data file.
 3. **Test the code first.** For each fault in a fence, write a case in `tests/sketches/<id>.mjs`
-   (the form is in the header of `tools/src/gates/check-sketches.ts`) and see it fail:
+   (the form is in [the design of the tests](../../../tests/DESIGN.md#the-case-of-a-code-sketch)) and see it fail:
    `make gate G=check-sketches ARGS="--page <id>"`. Then change the code until it passes.
 4. **Fix the listed faults, the worst first, with the smallest change.** Narrow or delete a claim before
    you add one. Change all places from step 2 together. A product fact needs a web search first,

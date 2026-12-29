@@ -1,7 +1,6 @@
 const has = 'class AuthorizationEnforcer'
 const ROLES = { vera: ['viewer'], ed: ['editor'], ada: ['admin'], odd: ['auditor'] }
 
-/** The page's own calls run as ada, an admin; the cases then ask for other users. */
 const world = () => {
   const deleted = []
   return {

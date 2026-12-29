@@ -5,7 +5,6 @@ const options = [
   { optionId: 'no', name: 'Reject', kind: 'reject_once' },
 ]
 
-/** An agent, an editor and an rpc that log what the host does. `answers` replaces what the agent answers. */
 function world(answers = {}) {
   const log = { requests: [], rendered: [], files: [], ended: [], errors: [], killed: false }
   const handlers = {}

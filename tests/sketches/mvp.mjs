@@ -1,4 +1,3 @@
-/** A view that keeps what the presenter last told it. */
 const screen = () => ({
   items: null,
   error: null,
@@ -6,7 +5,6 @@ const screen = () => ({
   setError(message) { this.error = message },
 })
 
-/** A todo store whose next calls fail while `down` names them. */
 const store = () => ({
   down: new Set(),
   rows: [],

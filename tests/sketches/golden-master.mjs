@@ -3,7 +3,6 @@ import path from 'node:path'
 const MASTER = '__golden__/invoice.snap'
 const RECEIVED = '__golden__/invoice.received'
 
-/** The four file calls the sketch imports, over a map in memory. */
 function disk() {
   const files = new Map()
   return {
@@ -18,7 +17,6 @@ function disk() {
   }
 }
 
-/** One case with its own disk and environment; the `test` block of the sketch is not run. */
 function golden(proves, check) {
   const { files, fs } = disk()
   const env = {}

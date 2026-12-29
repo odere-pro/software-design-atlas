@@ -1,4 +1,3 @@
-/** Stand-ins that write down what leaves the process. */
 function world() {
   const log = { published: [], sent: [], delivered: [], warned: [] }
   return {
@@ -12,7 +11,6 @@ function world() {
 const shared = 'orphanedReplies++'
 const client = 'class CorrelatingVendorClient'
 
-/** The last lines of the client sketch run on load, against a vendor that answers `passed`. */
 const answering = (passed) => () => {
   const w = world()
   return {

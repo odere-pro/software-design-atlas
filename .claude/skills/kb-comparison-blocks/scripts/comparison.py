@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Three helpers for fixing a comparison page. Read-only: no command writes a file.
+import glob, json, os, re, subprocess, sys
+
+USAGE = """Three helpers for fixing a comparison page. Read-only: no command writes a file.
 
   comparison.py facts <id>            every claim that can be out of date or false, with its line
   comparison.py places <id> <term>... every place on the page, in its relation notes and on other
@@ -9,13 +11,11 @@
 
 Run it from the root of the repository.
 """
-import glob, json, os, re, subprocess, sys
 
 BLOCK = re.compile(r"<!--meta (?:block|polarity)=([a-z]+)-->")
 UNIVERSAL = re.compile(r"\b(every|all|any|each|only|none|never|always|nearly|no|nothing|same|cannot|both)\b", re.I)
 DATED = re.compile(r"\b(19|20)\d\d\b|\bv?\d+\.\d+|\d")
 LICENSE = re.compile(r"\b(Apache|MIT|BSD|MPL|LGPL|AGPL|GPL|BSL|SSPL|ELv2|Elastic License|Business Source|proprietary|open.source|licen[cs]e)", re.I)
-# The word limits of KB-014, KB-015, KB-017 and KB-018.
 LIMIT = {"description": 80, "good": 80, "bad": 80, "usecases": 60}
 
 
@@ -27,8 +27,6 @@ def page(pid):
 
 
 def units(lines):
-    """Yield (line, block, text) for each paragraph, list item and matrix cell of the written blocks.
-    The lines of a code fence are left out."""
     block, names, generated, row, fence = "intro", [], False, 0, False
     fm = lines[1:].index("---") + 1 if lines[0] == "---" else -1
     for n, l in enumerate(lines):
@@ -165,4 +163,4 @@ if __name__ == "__main__":
     elif len(a) == 2 and a[0] == "check":
         sys.exit(check(a[1]))
     else:
-        sys.exit(__doc__)
+        sys.exit(USAGE)

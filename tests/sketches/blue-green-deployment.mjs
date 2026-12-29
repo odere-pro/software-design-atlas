@@ -36,10 +36,6 @@ export default [
       const record = name => async (...a) => { calls.push([name, ...a]) }
       return { calls, db: { addColumn: record('addColumn'), execute: record('execute'), dropColumn: record('dropColumn') } }
     },
-    /**
-     * The page's calls run against a real table, in the order the page makes them, with traffic between them.
-     * Which releases are live between two calls is this case's own model: the page says it in comments only.
-     */
     run({ writeCustomer }, { assert, stubs: { calls } }) {
       const d = new DatabaseSync(':memory:')
       d.exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id TEXT)')

@@ -1,4 +1,3 @@
-/** Three consumers that record what they get; `fail` names the one whose handler throws. */
 function stubs() {
   const got = {}
   const consumer = (name, opt = {}) => ({

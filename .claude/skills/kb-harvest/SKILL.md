@@ -87,6 +87,8 @@ kb-intake's own compare step would not do from the bare URL.
 
 ## 4. Fetch escalation ladder
 
+`harvest.mjs` opens no network connection: you fetch, and the script makes files and checks them.
+
 In order; stop at the first rung that yields the full article body:
 
 1. **GitHub markdown** → the `raw.githubusercontent.com` URL via WebFetch — never the HTML

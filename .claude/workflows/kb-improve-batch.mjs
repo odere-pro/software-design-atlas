@@ -9,16 +9,6 @@ export const meta = {
   ],
 }
 
-/* args: {
- *   ids:       ["circuit-breaker", "bulkhead", …]        required
- *   label:     "distributed-resilience"                  the area, kind or name for the branch and the pull request
- *   personas:  ["practitioner", …]                       optional, default all six
- *   maxEdits:  8                                         optional cap per page
- *   model:     "claude-sonnet-5-5"                     optional, the model every reviewer, synthesizer and writer runs on; default inherits the session's
- * }
- * Returns { label, pages: [{ id, reviews, kept, dropped, applied, skipped, validate, filesTouched }] } —
- * the orchestrator runs make gen and make validate once, stages the files named, and opens the pull request. */
-
 const a = args ?? {}
 if (!Array.isArray(a.ids) || a.ids.length === 0) {
   throw new Error('kb-improve-batch needs args.ids, a non-empty list of page ids')
@@ -108,8 +98,6 @@ const APPLY_SCHEMA = {
   },
 }
 
-/* One reviewer per persona, in parallel. The synthesizer needs all of them, so this is the
- * one genuine join per page; pages themselves never wait on each other. */
 const review = (id) => parallel(personas.map((p) => () =>
   agent(`${PREAMBLE}
 

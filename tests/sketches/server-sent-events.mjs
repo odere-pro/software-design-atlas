@@ -1,7 +1,6 @@
 import { EventEmitter } from 'node:events'
 
 let handler
-/** Open the stream with this URL and these headers; `body` collects what the server writes. */
 const open = (url, headers = {}) => {
   const res = Object.assign(new EventEmitter(), {
     body: '', writableLength: 0, writeHead() {}, flushHeaders() {}, write(s) { this.body += s },

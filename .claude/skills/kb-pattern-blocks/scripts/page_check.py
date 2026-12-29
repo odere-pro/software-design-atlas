@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Run every mechanical check of one pattern page after an edit.
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+
+USAGE = """Run every mechanical check of one pattern page after an edit.
 
 usage: page_check.py <page id> [--base <git rev>]      (run from the repository root)
 
@@ -16,18 +23,11 @@ usage: page_check.py <page id> [--base <git rev>]      (run from the repository 
 Exit 0 when nothing fails, 1 when a check fails, 2 on misuse. `changed` and a missing case print
 and do not fail.
 """
-import difflib
-import json
-import os
-import re
-import subprocess
-import sys
 
 run = lambda *a: subprocess.run(a, capture_output=True, text=True)
 
 
 def fences(text):
-    """(info string, code) of every fence, an indented one too."""
     out = []
     for m in re.finditer(r"^([ \t]*)(`{3,}|~{3,})([^\n]*)\n(.*?)^\1\2[ \t]*$", text, re.M | re.S):
         out.append((m.group(3).strip(), m.group(4)))
@@ -66,7 +66,7 @@ def main(argv):
         base = argv[i + 1]
         del argv[i:i + 2]
     if len(argv) != 1:
-        print(__doc__, file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     page, failed = argv[0], []
     files = run("git", "ls-files", "docs/patterns").stdout.split("\n")

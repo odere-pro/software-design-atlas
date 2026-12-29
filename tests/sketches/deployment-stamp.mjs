@@ -1,4 +1,3 @@
-/** A router and a pipeline that log each call; `fault` names the step that throws, or fails the gate. */
 const stubs = () => {
   const log = [];
   const fault = { at: null };

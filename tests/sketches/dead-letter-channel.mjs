@@ -1,7 +1,3 @@
-/**
- * A store in memory. `crash` ends a run where it stands: the promise rejects with it, and no more of the
- * worker's code counts, as after a killed process. `db.tx` puts every table back when its callback throws.
- */
 const CRASH = new Error('process killed')
 
 function stubs() {
@@ -12,7 +8,7 @@ function stubs() {
   const crash = () => { dead = true; throw CRASH }
   return {
     s, fault, crash,
-    revive() { dead = false; if (s.row.status === 'running') s.row.status = 'pending' }, // the lease ran out
+    revive() { dead = false; if (s.row.status === 'running') s.row.status = 'pending' },
     async handle() { await fault.handle?.() },
     tasks: {
       async start() {
@@ -24,7 +20,7 @@ function stubs() {
       },
       async complete() { live(); s.row.status = 'done' },
       async park(...a) { live(); s.row.status = 'dead'; s.row.reason = a.at(-1).reason },
-      async retryLater() { live(); s.row.status = 'pending'; if (!counted) s.row.attempts++ }, // without start(), the count is here
+      async retryLater() { live(); s.row.status = 'pending'; if (!counted) s.row.attempts++ },
     },
     flows: { async transition(...a) { live(); if (fault.transition) await fault.transition(); s.flow = a.at(-1) } },
     alerts: { async operator(m) { live(); s.alerts.push(m) } },
@@ -42,7 +38,6 @@ const has = 'const MAX_ATTEMPTS = 5;'
 const get = ['runTask']
 const task = (type = 'verify_id') => ({ id: 't1', flowId: 'f1', type, attempts: 0 })
 
-/** Deliver until the task stops being pending, at most `max` times. Returns the count of runs of the handler. */
 async function drain(runTask, x, t, max = 20) {
   for (let i = 0; i < max && ['pending', 'running'].includes(x.s.row.status); i++) {
     x.revive()
@@ -85,7 +80,7 @@ export default [
       assert.equal(runs, 5)
       assert.match(x.s.row.reason, /endpoint gone/)
       assert.deepEqual(x.s.outbox, ['operator.alert'])
-      await runTask(task('deliver_webhook')) // a late second delivery
+      await runTask(task('deliver_webhook'))
       assert.equal(runs, 5)
       assert.equal(x.s.outbox.length, 1)
     },

@@ -9,17 +9,6 @@ export const meta = {
   ],
 }
 
-/* args: {
- *   ids:          ["circuit-breaker", "bulkhead", …]     required, no themes
- *   label:        "resilience-patterns"                  the band, kind or name for the branch and the pull request
- *   reviewer:     "practitioner" | "sceptic"             optional, default practitioner
- *   maxFindings:  6                                      optional cap per page
- *   model:        "claude-sonnet-5-5"                    optional, the model every author and reviewer runs on; default inherits the session's
- *   redraft:      true | false                           optional, default true; false keeps the blocks a page already has and runs only the review and the fix (the sceptic pass)
- * }
- * Returns { label, reviewer, pages: [{ id, kind, written, sources, leftOut, findings, applied, skipped, validate, filesTouched }] } —
- * the orchestrator runs make gen and make validate once, stages the files named, and opens the pull request. */
-
 const a = args ?? {}
 if (!Array.isArray(a.ids) || a.ids.length === 0) {
   throw new Error('kb-examples-batch needs args.ids, a non-empty list of page ids (themes excluded)')
@@ -31,7 +20,6 @@ const maxFindings = Number.isInteger(a.maxFindings) && a.maxFindings > 0 ? a.max
 const model = typeof a.model === 'string' && a.model.trim() ? a.model.trim() : undefined
 const withModel = (opts) => (model ? { ...opts, model } : opts)
 const redraft = a.redraft !== false
-// With redraft false the page keeps its blocks: the reviewer reads them through kb.mjs, so the draft report only says they exist.
 const existing = (id) => ({ id, kind: 'unknown', written: { good: 1, bad: 1, usecases: 1 }, sources: ['the blocks the page already carries'], leftOut: [], validate: 'not run', filesTouched: [] })
 
 const PREAMBLE = `Work from the repo root. Read the page only through \`node scripts/kb.mjs\`. Never open a docs/**.md file or a site/*.html file to read. Pass the writers their JSON inline, or write it to a private directory you create with \`mktemp -d\`; never write a file under the shared session scratchpad or any fixed path, because other agents write the same names at the same time and a page would receive another page's items. After each writer runs, dump the block back (\`get <id> --block examples --json\`) and check that every item is about this page before you go on. Read .claude/rules/tone.md for the register before writing a word. Return the contract shape with no preamble and no narration: your output is consumed by an orchestrator, not read by a human.`

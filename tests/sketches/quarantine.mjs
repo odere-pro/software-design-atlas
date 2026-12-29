@@ -1,9 +1,7 @@
 const ref = { source: 'docker.io/python', digest: 'sha256:1', type: 'oci' }
 const NAMES = ['scanVulnerabilities', 'scanMalware', 'verifySignature', 'evaluateBillOfMaterials', 'checkLicence', 'scanPolicy']
 
-/** What the next run of each check answers; a missing name passes. */
 let answers = {}
-/** The checks that ran, with the source each one read. */
 let ran = []
 const checks = () => Object.fromEntries(NAMES.map(name => [name, async r => {
   ran.push([name, r.source])

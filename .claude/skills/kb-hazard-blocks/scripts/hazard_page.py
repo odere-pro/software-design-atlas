@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Facts about one hazard page that a person must not count by eye.
+import json, os, re, subprocess, sys
+
+USAGE = """Facts about one hazard page that a person must not count by eye.
 
   hazard_page.py check <id>            size limits, long sentences, figure, wild items, patterns with no edge
   hazard_page.py claims <id>           sentences with an absolute or a test in them, by element id
@@ -8,7 +10,6 @@
 
 Run it from the repo root. `check` exits 1 when it has a finding. No command changes a file.
 """
-import json, os, re, subprocess, sys
 
 RELATIONS = "docs/data/relations.json"
 WORDS = lambda s: len(re.findall(r"[^\s—–]+", s))
@@ -26,7 +27,6 @@ def run(*cmd):
 
 
 def elements(record):
-    """Every authored element as (block, id, text, markdown), in page order."""
     out = []
     def walk(block, nodes, group=""):
         for n in nodes or []:
@@ -52,7 +52,6 @@ def elements(record):
 
 
 def notes(page):
-    """The page's relation records: (line in relations.json, other page, verb, this side's note, other side's note)."""
     raw = open(RELATIONS, encoding="utf-8").read()
     lines, out = raw.split("\n"), []
     for r in json.loads(raw)["relations"]:
@@ -154,7 +153,7 @@ def changed(page, rec, rev="HEAD"):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or sys.argv[1] not in ("check", "claims", "find", "changed"):
-        sys.exit(__doc__)
+        sys.exit(USAGE)
     cmd, page = sys.argv[1:3]
     rec = json.loads(run("node", "scripts/kb.mjs", "record", page))
     sys.exit({"check": check, "claims": claims, "find": lambda p, r: find(p, r, sys.argv[3:]), "changed": lambda p, r: changed(p, r, *sys.argv[3:4])}[cmd](page, rec) or 0)

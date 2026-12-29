@@ -2,7 +2,6 @@ const MINUTE = 60_000
 const res = () => ({ cookies: {}, cookie(name, value) { this.cookies[name] = value } })
 const req = sid => ({ cookies: { sid } })
 
-/** Runs `body` with a clock it can move. */
 function withClock(body) {
   const real = Date.now
   let now = real()

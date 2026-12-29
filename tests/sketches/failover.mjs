@@ -1,4 +1,3 @@
-/** `answers` is what each ping returns: a log position, or null for a miss; the last one repeats. */
 function world({ answers, standbyAt = 1_000, fenced = true }) {
   const log = []
   const next = () => (answers.length > 1 ? answers.shift() : answers[0])

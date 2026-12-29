@@ -1,11 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
-/**
- * SQLite stands in for PostgreSQL. Both insert with ON CONFLICT … DO NOTHING RETURNING and roll a
- * transaction back whole. The stand-in runs transactions one at a time, so how PostgreSQL makes a second
- * insert wait for the first is not tested. It compares `params` as text, where a jsonb column compares values.
- */
 function stubs() {
   const d = new DatabaseSync(':memory:')
   d.exec(`CREATE TABLE operations (id TEXT PRIMARY KEY, caller_id TEXT, idempotency_key TEXT, state TEXT, params TEXT,
@@ -15,10 +10,9 @@ function stubs() {
   const fault = { outbox: false }
   const all = (q, p) => d.prepare(q.replace(/\$(\d)/g, '?$1'))
     .all(...p.map(v => (v && typeof v === 'object' ? JSON.stringify(v) : v)))
-    .map(r => ('created_at' in r ? { ...r, created_at: new Date(r.created_at) } : r)) // the pg driver returns a Date
+    .map(r => ('created_at' in r ? { ...r, created_at: new Date(r.created_at) } : r))
   const routes = {}
   const app = { post: (p, h) => { routes[`POST ${p}`] = h }, get: (p, h) => { routes[`GET ${p}`] = h } }
-  // Express 5 answers 500 when an async handler rejects.
   async function call(route, { headers = {}, body, params = {}, callerId = 'c1' } = {}) {
     const out = { status: 200, headers: {}, body: undefined }
     const res = {

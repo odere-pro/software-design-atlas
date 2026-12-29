@@ -1,7 +1,7 @@
 const HAS = 'class MockEmailSender'
 const setup = (signUp) => ({ SignupService: class { constructor(sender) { this.sender = sender } signUp(to) { signUp(this.sender, to) } } })
 const correct = (sender, to) => sender.send(to, 'Welcome')
-const swallow = (call) => { try { call() } catch { /* the code under test hides the error */ } }
+const swallow = (call) => { try { call() } catch { return } }
 
 export default [
   {

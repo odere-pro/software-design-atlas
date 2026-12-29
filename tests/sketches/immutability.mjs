@@ -1,4 +1,3 @@
-/** A stand-in for the one part of Immutable.js `List` the sketch calls: `set` returns a new list, or itself when nothing changed. */
 class List {
   constructor(items = []) {
     this.items = items

@@ -1,4 +1,3 @@
-/** A store, two queues and a vendor that write down what reaches them. */
 function world() {
   const objects = new Map()
   const log = { sent: [], parked: [], verified: [] }

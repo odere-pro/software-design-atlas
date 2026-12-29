@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Check a principle page after an edit: size limits, long sentences, growth, lost facts.
+import json, re, subprocess, sys
+
+USAGE = """Check a principle page after an edit: size limits, long sentences, growth, lost facts.
 
 usage: page_check.py <id> [--base <git rev>]       every check; exit 1 when one fails
        page_check.py <id> --where "<regex>"        each place on the page and in its relation notes
@@ -7,10 +9,9 @@ usage: page_check.py <id> [--base <git rev>]       every check; exit 1 when one 
 
 Run it from the root of the repository. It changes no file.
 """
-import json, re, subprocess, sys
 
 args = sys.argv[1:]
-if not args or args[0].startswith("-"): sys.exit(__doc__)
+if not args or args[0].startswith("-"): sys.exit(USAGE)
 pid, path = args[0], f"docs/principles/{args[0]}.md"
 opt = lambda n, d=None: args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else d
 run = lambda *a: subprocess.run(a, capture_output=True, text=True)

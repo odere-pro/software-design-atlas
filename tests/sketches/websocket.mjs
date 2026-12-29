@@ -26,7 +26,6 @@ export default [
     stubs: () => ({ setInterval() {}, console: { error() {} } }),
     run(_, { assert }) {
       const [ana, raj, bad] = [join('a'), join('a'), join('a')]
-      // ws emits 'error' for an invalid frame, then 'close'; an 'error' with no listener throws.
       assert.doesNotThrow(() => bad.emit('error', new RangeError('Invalid WebSocket frame')))
       bad.emit('close')
       ana.emit('message', 'hi', false)

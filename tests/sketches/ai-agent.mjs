@@ -1,4 +1,3 @@
-/** Stand-ins for the model, the guard and the tools: a scripted model answers one reply per turn. */
 const call = (name, args = {}) => ({ message: { role: 'assistant', name, args }, usage: { total: 10 }, toolCall: { id: 'c', name, args } })
 const done = text => ({ message: { role: 'assistant', content: text }, usage: { total: 10 }, text })
 const script = replies => { let i = 0; return { complete: async () => replies[Math.min(i++, replies.length - 1)] } }
@@ -11,7 +10,6 @@ const stubs = (...replies) => () => ({ model: script(replies), guard: async t =>
 const observations = r => r.transcript.filter(m => m.role === 'tool').map(m => m.content)
 
 const example = { has: 'return "budget exhausted";', get: ['fixBuild'] }
-/** `builds` lists the exit code of each `make test`; when it is empty the build is red. `seen` is each transcript sent. */
 const build = (...replies) => () => {
   const files = {}, seen = [], builds = []
   let i = 0

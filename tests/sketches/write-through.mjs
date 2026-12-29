@@ -19,7 +19,6 @@ const sketch = {
   get: ['WriteThroughCache'],
   stubs() { clock.t = 0; return { Date: { now: () => clock.t } } },
 }
-/** A store in memory that counts its reads and can refuse writes. */
 function memory() {
   const s = { rows: new Map(), reads: 0, down: false }
   s.read = async k => { s.reads++; return s.rows.get(k) }

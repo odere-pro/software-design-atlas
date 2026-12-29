@@ -1,8 +1,3 @@
-/**
- * A stand-in for the operating system and the proxy: no real sandbox runs and no real path or host is touched.
- * It enforces only what the page passes to `confine`, and reports a denial only through the page's own callbacks.
- * An extra path list in `filesystem` (any key but the two roots and the hosts) counts as closed to writes.
- */
 async function confine(command, { filesystem, proxy }) {
   const under = (roots, p) => roots.some(r => p === r || p.startsWith(`${r}/`))
   const { readRoots, writeRoots, allowHosts: _, ...rest } = filesystem

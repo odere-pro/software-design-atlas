@@ -1,4 +1,3 @@
-"""Run from the repository root: python3 .claude/skills/kb-capability-blocks/scripts/test_fix_page.py"""
 import os, sys, unittest
 
 sys.dont_write_bytecode = True

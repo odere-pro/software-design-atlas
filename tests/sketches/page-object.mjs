@@ -1,4 +1,3 @@
-/** A browser that logs in one user: it records each action and shows the banner or the error by the outcome. */
 function browser() {
   const log = []
   const typed = {}
@@ -38,18 +37,16 @@ export default [
     get: ['LoginPage', 'DashboardPage'],
     stubs,
     async run({ LoginPage, DashboardPage }, { assert, stubs: { page, expect } }) {
-      assert.equal(page.log.length, 4) // the sketch's own test has run: one goto, two fills, one click
+      assert.equal(page.log.length, 4)
 
       const login = new LoginPage(page)
       assert.equal(await login.loginExpectingError('a@b.com', 'wrong'), login)
       await expect(login.error()).toBeVisible()
 
-      // login() does not check the outcome: the test's own assertion fails
       const dashboard = await login.login('a@b.com', 'wrong')
       assert.ok(dashboard instanceof DashboardPage)
       await assert.rejects(expect(dashboard.welcomeBanner()).toBeVisible())
 
-      // the same object works again after a rejection
       await expect((await login.login('a@b.com', 'secret')).welcomeBanner()).toBeVisible()
     },
   },

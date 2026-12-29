@@ -44,6 +44,7 @@ node .claude/skills/kb-hazard-blocks/evals/check.mjs [<id> …] [--dir <folder>]
 A quote that is gone does not prove that the fault is gone, because a writer can say the same thing in other words. Part 2 judges that.
 Some faults are a gap, and there the quoted text can stay: `quote_may_stay` says why, and `repair_on_page` names words of the repair.
 If you reword that repair, change `repair_on_page` too.
+The check reads the relation notes from `docs/data/relations.json`, because the block on the page is stale until `make gen` runs.
 
 ## 2. Agent case
 

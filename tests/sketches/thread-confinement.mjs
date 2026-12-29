@@ -1,6 +1,5 @@
 const workers = []
 let handle
-/** Stand-ins for both ends: every fake Worker feeds the one owner loop the sketch registers, and replies a turn later. */
 const parentPort = {
   on: (_, fn) => { handle = fn },
   postMessage: reply => { parentPort.replies.push(reply) },

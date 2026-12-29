@@ -1,7 +1,6 @@
 const has = 'async function ramp'
 const get = ['ramp', 'compare']
 const ok = { requests: 9000, errorRate: 0.001, p99: 100 }
-/** `next` is what the candidate reports: a value, or a function that may throw. */
 const stubs = () => {
   const s = { weights: [], holds: 0, next: ok, old: ok }
   return {

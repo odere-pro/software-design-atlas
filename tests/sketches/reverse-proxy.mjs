@@ -16,7 +16,6 @@ export default [
     proves: 'a client reaches only the pool, whatever request target it sends',
     modules: {
       'node:http': {
-        // The sketch's own server, never bound to its port 8080; its calls out go to one local backend.
         createServer: handler => { proxy = http.createServer(handler); return { listen() {} } },
         request(target, options, onResponse) {
           const to = new URL(target)
@@ -54,7 +53,7 @@ export default [
     async run(_, { assert }) {
       let arrived
       const pool = http.createServer((q, a) => {
-        if (q.url === '/stream') a.write('first part') // then nothing more
+        if (q.url === '/stream') a.write('first part')
         arrived(new Promise(r => a.on('close', () => r('closed'))))
       })
       poolPort = await listen(pool)
@@ -128,7 +127,6 @@ export default [
     async run(_, { assert }) {
       const pool = http.createServer((q, a) => a.end(`trailer: ${q.headers.trailer}`))
       poolPort = await listen(pool)
-      // The sketch's handler runs in a try here, so a throw fails the case and not the runner.
       let thrown = null
       const [handler] = proxy.listeners('request')
       proxy.removeAllListeners('request')

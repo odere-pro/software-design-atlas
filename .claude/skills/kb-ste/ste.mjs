@@ -1,25 +1,11 @@
 #!/usr/bin/env node
-// Mechanical English check for KB pages: long sentences, contractions, Latin abbreviations,
-// undefined abbreviations and (opt-in) modal hedges, one line per finding with its page line.
-//
-// Ported from the Simplified Technical English (ASD-STE100) checker of the house-rules plugin
-// of odere-pro/agentic-dev-kit at commit 13aa3c5 (MIT, plugins/house-rules/src/devkit_lints/
-// ste_check.py, ste_prose.py, ste_rules.py). The regexes and the prose walk are the kit's;
-// the Atlas changes are: a 35-word limit (rubric lane R, dimension L), no STE "do not use"
-// vocabulary (it renames KB terms, e.g. consumer -> client), generated blocks skipped,
-// product names and glossary terms counted as known abbreviations, ids resolved to pages,
-// and a before/after mode against a git revision.
-//
-// Usage:
-//   node .claude/skills/kb-ste/ste.mjs <id|path.md>... [--profile kb] [--limit 35]
-//        [--kinds k1,k2|all] [--base <rev>] [--json] [--summary]
-// Exit: 0 no finding, 1 findings, 2 misuse. Under a profile, its advisory kinds do not count.
+// Ported from ste_check.py, ste_prose.py and ste_rules.py of the house-rules plugin,
+// https://github.com/odere-pro/agentic-dev-kit at commit 13aa3c5. Licence: MIT.
 
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, relative, resolve, basename } from 'node:path'
 
-/** Each finding kind and the ASD-STE100 rule id the kit's checker cites for it. */
 export const RULES = {
   'sentence-length': 'SD-4.1',
   'modal-verb': 'SD-3.7',
@@ -27,17 +13,9 @@ export const RULES = {
   'latin-abbreviation': 'SD-1.11',
   'undefined-abbreviation': 'SD-1.9',
 }
-/** The kinds checked when --kinds is not given; modal-verb is left out because tone.md keeps one hedge. */
 export const DEFAULT_KINDS = ['sentence-length', 'contraction', 'latin-abbreviation', 'undefined-abbreviation']
-/** The sentence limit in words: the rubric's line for English (L). */
 export const DEFAULT_LIMIT = 35
-/** The limit inside a numbered step, where one action fits in fewer words. */
 export const STEP_LIMIT = 20
-/**
- * The named settings of --profile. Each replaces the default limit and kinds (an explicit --limit
- * or --kinds wins); its advisory kinds are printed but never fail a page. `kb` is the measure of
- * English on a KB page: modals are left to a person, because tone.md keeps one hedge.
- */
 export const PROFILES = {
   kb: { limit: 25, kinds: Object.keys(RULES), advisory: ['modal-verb'] },
 }
@@ -58,7 +36,6 @@ const KIT_KNOWN = ['AGENTS', 'AI', 'API', 'CLAUDE', 'CI', 'CD', 'CLI', 'CPU', 'C
   'HACK', 'HTML', 'HTTP', 'HTTPS', 'ID', 'IDE', 'IP', 'JSON', 'NOTE', 'OS', 'PDF', 'PR', 'RAM', 'README', 'REST',
   'SHA', 'SDK', 'SKILL', 'SQL', 'SSH', 'TLS', 'TODO', 'UI', 'URL', 'UTC', 'UUID', 'XML', 'XXX', 'YAML']
 
-/** The prose blocks of a page: first line, text without list markers, and whether it is a numbered step. */
 export function proseBlocks(text) {
   const blocks = []
   let inFence = false, inFront = false, inGen = false, current = [], start = 0, step = false
@@ -82,13 +59,11 @@ export function proseBlocks(text) {
   return blocks
 }
 
-/** Splits a block at sentence ends and at the ` · ` list separator. */
 export const splitSentences = clean =>
   clean.split(LIST_SEPARATOR).flatMap(item => item.split(SENTENCE_END)).filter(p => p.trim())
 
 const plain = text => text.replace(INLINE_CODE, 'x').replace(LINK, '$1').replaceAll('**', '')
 
-/** Every finding of the selected kinds in a page's text, by line, and its sentence count. */
 export function scan(text, { limit = DEFAULT_LIMIT, kinds = DEFAULT_KINDS, known = new Set(KIT_KNOWN) } = {}) {
   const want = new Set(kinds)
   const seen = new Set()
@@ -119,18 +94,17 @@ export function scan(text, { limit = DEFAULT_LIMIT, kinds = DEFAULT_KINDS, known
   return { sentences, findings: out.filter(f => want.has(f.kind)).sort((a, b) => a.line - b.line).map(f => ({ ...f, rule: RULES[f.kind] })) }
 }
 
-/** Abbreviations the KB treats as names: product names, provider keys, glossary terms and aliases. */
+function readData(root, file) {
+  try { return JSON.parse(readFileSync(join(root, file), 'utf8')) } catch { return {} }
+}
+
 export function knownAbbreviations(root) {
   const known = new Set(KIT_KNOWN)
   const caps = s => { for (const m of String(s).matchAll(ABBREVIATION)) known.add(m[0]) }
-  try {
-    const products = JSON.parse(readFileSync(join(root, 'docs/data/products.json'), 'utf8'))
-    for (const [provider, names] of Object.entries(products.products || {})) { known.add(provider.toUpperCase()); for (const n of Object.keys(names)) caps(n) }
-  } catch { /* no products file: kit list only */ }
-  try {
-    const glossary = JSON.parse(readFileSync(join(root, 'docs/data/glossary.json'), 'utf8'))
-    for (const t of glossary.terms || []) { caps(t.term); for (const a of t.aliases || []) caps(a) }
-  } catch { /* no glossary: kit list only */ }
+  const products = readData(root, 'docs/data/products.json')
+  for (const [provider, names] of Object.entries(products.products || {})) { known.add(provider.toUpperCase()); for (const n of Object.keys(names)) caps(n) }
+  const glossary = readData(root, 'docs/data/glossary.json')
+  for (const t of glossary.terms || []) { caps(t.term); for (const a of t.aliases || []) caps(a) }
   return known
 }
 

@@ -3,7 +3,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const never = () => new Promise(() => {})
 const deployed = { 'max-items': '50' }
 
-/** A settings store in memory. `mode` is 'up', 'down' (each call rejects) or 'hung' (no call ever settles). */
 function settingsStore(settings) {
   const s = {
     mode: 'up',
@@ -18,7 +17,6 @@ function settingsStore(settings) {
   return s
 }
 
-/** Time limits run 100 times faster, the poll runs when `tick` is called, and `clock.now` is the wall clock. */
 function timers() {
   const clock = { now: 1_000 }
   const polls = []
@@ -31,13 +29,11 @@ function timers() {
   }
 }
 
-/** Whether `work` settles soon: a call that hangs gives false instead of a case that runs out of time. */
 const settles = (work) => Promise.race([work.then(() => true), sleep(1_000, false)])
 
 const sketch = { has: 'class Configuration', get: ['Configuration'], stubs: timers }
 const boot = { has: 'async function loadSettings', get: ['loadSettings'] }
 
-/** Stand-ins for the boot example: a store with the given `read`, and the shipped file as `readFile` returns it. */
 const bootStubs = (read) => {
   const readFile = async (_path, encoding) => {
     const bytes = Buffer.from(JSON.stringify(deployed))

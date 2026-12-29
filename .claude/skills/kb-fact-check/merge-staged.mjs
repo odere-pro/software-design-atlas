@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// kb-fact-check/merge-staged.mjs — assemble staging/{wild,production,prose}/<id>.json into
-// findings/<kind>/<id>.eval.json. Deterministic, no network, no model.
-//   node .claude/skills/kb-fact-check/merge-staged.mjs <id,id,...>|--all-staged [--captured-at ISO]
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

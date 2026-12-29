@@ -1,12 +1,9 @@
-/** Small deterministic random source, so a failure repeats. */
 const random = (seed = 11) => k => (seed = (seed * 48271) % 2147483647) % k
 
-/** The true order of two versions: the set of write events each one has seen. */
 function truth(a, b) {
   const aInB = [...a].every(e => b.has(e)), bInA = [...b].every(e => a.has(e))
   return aInB && bInA ? 'equal' : aInB ? 'before' : bInA ? 'after' : 'concurrent'
 }
-/** A replica for one key: it keeps the last count it issued. */
 const replica = (tick, id) => ({
   issued: 0,
   write(read) {
@@ -43,7 +40,6 @@ export default [
       const seen = { equal: 0, before: 0, after: 0, concurrent: 0 }
       for (let round = 0; round < 40; round++) {
         const versions = []
-        // Each writer goes on from its own last version, and now and then merges one it has read.
         const last = Object.fromEntries(['A', 'B', 'C'].map(id => [id, { clock: {}, events: new Set() }]))
         for (let n = 0; n < 12; n++) {
           const id = 'ABC'[rnd(3)]

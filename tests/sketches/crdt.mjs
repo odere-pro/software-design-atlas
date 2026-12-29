@@ -1,7 +1,6 @@
 const sketch = { has: 'function mergeSet' }
 const emptySet = () => ({ adds: new Map(), removed: new Set() })
 const copy = (s) => ({ adds: new Map(s.adds), removed: new Set(s.removed) })
-/** Compaction as the page describes it: once all replicas confirm, a removed tag and its add both go. */
 const compact = (s) => ({ adds: new Map([...s.adds].filter(([tag]) => !s.removed.has(tag))), removed: new Set() })
 
 export default [

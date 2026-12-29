@@ -1,4 +1,3 @@
-/** A table that serves `routes`, with a log of what is read and sent. */
 function world(routes) {
   const log = { reads: 0, sent: [] }
   return {

@@ -1,6 +1,5 @@
 const msg = (headers) => ({ headers, body: { any: 1 } })
 
-/** A broker that records what reaches it, and refuses a publish while `down` is set. */
 const stubs = () => {
   const s = { down: false, sent: [], acks: 0 }
   return {
@@ -38,7 +37,7 @@ export default [
       await assert.rejects(handle(m, ack), /broker down/)
       assert.equal(s.acks, 0)
       s.down = false
-      await handle(m, ack) // the redelivery
+      await handle(m, ack)
       assert.equal(s.acks, 1)
       assert.equal(s.sent[0][0], 'refunds')
       assert.equal(s.sent[0][1], m)

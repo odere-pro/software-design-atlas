@@ -1,4 +1,3 @@
-/** A host that keeps each handler, stages that follow the comments of the sketch, and a log of what ran. */
 const world = () => {
   const log = []
   const handlers = {}

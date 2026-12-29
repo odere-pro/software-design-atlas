@@ -1,36 +1,24 @@
 #!/usr/bin/env bash
-# .claude/hooks/guard-commands.sh — the PreToolUse guard that denies the
-# commands which run, exit 0 and leave the wrong answer behind.
-#
-# "Does it deny" is one question of four. The others: that the corrected form
-# goes through (a guard with a false positive is worse than the trap), that the
-# trapped command named only as an argument is left alone, and that garbage on
-# stdin leaves it silent with exit 0 — it sits in front of every shell call, so
-# a crash here would block a session rather than a command.
 set -uo pipefail
-# shellcheck source=tests/lib.sh disable=SC1091
 . "$(dirname "$0")/../lib.sh"
 
 HOOK="$KB_REPO_ROOT/.claude/hooks/guard-commands.sh"
 
-guard() { # <command>
+guard() {
   run_hook "$HOOK" "$(bash_payload "$1")"
 }
 
-assert_denied() { # <command> <needle> <label>
+assert_denied() {
   guard "$1"
   assert_hook_denied "$3" "$2"
 }
 
-assert_allowed() { # <command> <label>
+assert_allowed() {
   guard "$1"
   assert_hook_silent "$2"
 }
 
-# A row's trap in every command position a shell has: the line start, after
-# an operator, inside a substitution, a subshell or a group, after a reserved
-# word, and behind an assignment or a command prefix.
-assert_denied_everywhere() { # <trap> <needle> <label>
+assert_denied_everywhere() {
   assert_denied "$1" "$2" "$3 at the line start"
   assert_denied "  $1" "$2" "$3 after leading spaces"
   assert_denied "git status && $1" "$2" "$3 after &&"
@@ -53,9 +41,7 @@ $1" "$2" "$3 on a second line"
   assert_denied "$1 2>/dev/null" "$2" "$3 with a redirection"
 }
 
-# The trap's words where the shell reads them as text: in a commit message
-# beside an operator, in a heredoc body, echoed, in a comment.
-assert_text_only() { # <trap> <label>
+assert_text_only() {
   assert_allowed "git commit -m \"fix; $1 was wrong\"" "$2 in a message after a quoted ;"
   assert_allowed "git commit -m \"($1)\"" "$2 in a message inside quoted parentheses"
   assert_allowed "git commit -m '$1 && more'" "$2 in a single-quoted message"

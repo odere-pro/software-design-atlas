@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// kb-fact-check/rollup.mjs — aggregate findings/<kind>/<id>.eval.json into a ranked roll-up the
-// human reads instead of 259 files. REJECTED findings are counted but kept out of the action lists.
-//
-//   node .claude/skills/kb-fact-check/rollup.mjs [--captured-at <ISO>]
-//
-// Writes tmp/kb-fact-check/rollup.json and rollup.md. Exit 0.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,11 +14,7 @@ const argv = process.argv.slice(2);
 const CAPTURED_AT = (() => { const i = argv.indexOf("--captured-at"); return i >= 0 ? argv[i + 1] : "unknown"; })();
 
 const SEV_WEIGHT = { CRITICAL: 100, HIGH: 20, MEDIUM: 5, LOW: 1, NOTE: 0 };
-// Group by the KIND of edit, not by the writer — every finding names the same writer (kb-edit),
-// so keying on it collapses the whole corpus into one bucket and defeats fix-class review.
 const FIX_OF = f => f.proposedFix?.action || "hand-edit prose";
-// Per-class listing cap: budget the human's reading, but count what is not listed instead of
-// dropping it. CRITICAL and HIGH are never capped.
 const CLASS_CAP = Number((() => { const i = argv.indexOf("--cap"); return i >= 0 ? argv[i + 1] : 25; })());
 
 function loadFindings() {
@@ -34,7 +24,7 @@ function loadFindings() {
     const kdir = join(FINDINGS, kind);
     for (const f of readdirSync(kdir)) {
       if (!f.endsWith(".eval.json")) continue;
-      try { pages.push(JSON.parse(readFileSync(join(kdir, f), "utf8"))); } catch { /* skip */ }
+      try { pages.push(JSON.parse(readFileSync(join(kdir, f), "utf8"))); } catch { continue; }
     }
   }
   return pages;
@@ -44,7 +34,7 @@ function loadIndex() { const p = join(OUT, "index.json"); return existsSync(p) ?
 
 const pages = loadFindings();
 const idx = loadIndex();
-const active = f => f.verdict !== "REJECTED"; // NOTE-dims have no verdict → kept
+const active = f => f.verdict !== "REJECTED";
 
 const totals = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, NOTE: 0 };
 const byDimension = {}, byFix = {}, byPage = [];
@@ -57,7 +47,6 @@ for (const pg of pages) {
     const sev = f.severity || "MEDIUM";
     totals[sev] = (totals[sev] ?? 0) + 1; counts[sev] = (counts[sev] ?? 0) + 1;
     (byDimension[f.dimension] ??= []).push({ fid: f.fid, kbId: pg.kbId, severity: sev, verdict: f.verdict, claim: f.claim });
-    // Fix classes are a worklist: a NOTE records that we checked something, not work to do.
     if (sev !== "NOTE") (byFix[FIX_OF(f)] ??= []).push(f.fid);
   }
   for (const n of pg.notes ?? []) { totals.NOTE++; notesCount++; (byDimension[n.dimension] ??= []).push({ fid: n.fid, kbId: pg.kbId, severity: "NOTE", claim: n.claim }); }
@@ -81,7 +70,6 @@ const rollup = {
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "rollup.json"), JSON.stringify(rollup, null, 2) + "\n");
 
-// ---- markdown
 const L = [];
 L.push(`# kb-fact-check roll-up`, "", `Generated: ${CAPTURED_AT} · ${pages.length} page(s) evaluated · ${rejected} finding(s) rejected by the verify pass.`, "");
 L.push(`## Severity counts`, "", "| CRITICAL | HIGH | MEDIUM | LOW | NOTE |", "|---|---|---|---|---|", `| ${totals.CRITICAL} | ${totals.HIGH} | ${totals.MEDIUM} | ${totals.LOW} | ${totals.NOTE} |`, "");
@@ -92,7 +80,6 @@ if (unsourced.length) L.push(`Pages with no external source (evaluated internall
 const sevRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, NOTE: 4 };
 const line = (pg, f) => `- **${f.severity}** \`${pg}\` [${f.dimension}] ${f.verdict ? `(${f.verdict})` : ""} — ${f.claim}`;
 
-// The worklist: everything that ships an untruth, uncapped, read first and in one sitting.
 const urgent = [];
 for (const pg of pages) for (const f of pg.findings ?? []) if (active(f) && (f.severity === "CRITICAL" || f.severity === "HIGH")) urgent.push({ pg: pg.kbId, f });
 urgent.sort((a, b) => (sevRank[a.f.severity] ?? 9) - (sevRank[b.f.severity] ?? 9));
@@ -107,7 +94,7 @@ for (const [fix, fids] of Object.entries(byFix).sort((a, b) => b[1].length - a[1
   for (const pg of pages) for (const f of pg.findings ?? []) if (active(f) && f.severity !== "NOTE" && FIX_OF(f) === fix) rows.push({ pg: pg.kbId, f });
   rows.sort((a, b) => (sevRank[a.f.severity] ?? 9) - (sevRank[b.f.severity] ?? 9));
   const shown = rows.filter(r => r.f.severity === "CRITICAL" || r.f.severity === "HIGH").length;
-  const limit = Math.max(CLASS_CAP, shown); // never cap away a CRITICAL/HIGH
+  const limit = Math.max(CLASS_CAP, shown);
   L.push(`### \`${fix}\` — ${fids.length}`, "");
   for (const { pg, f } of rows.slice(0, limit)) L.push(line(pg, f));
   if (rows.length > limit) L.push("", `_… ${rows.length - limit} further finding(s) in this class not listed here (unreviewed, not dropped)._`);

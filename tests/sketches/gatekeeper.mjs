@@ -1,10 +1,8 @@
-/** A request with a JSON body; `declared` lies about its length when given. */
 function request(body, { token = 'good', declared } = {}) {
   const headers = new Headers({ authorization: token })
   if (declared !== undefined) headers.set('content-length', String(declared))
   return { headers, text: body }
 }
-/** Stand-ins of the gate's collaborators; each records the step it was asked for. */
 function world() {
   const log = []
   const sent = []
@@ -37,7 +35,6 @@ const good = '{"sku":"a1"}'
 const big = JSON.stringify({ sku: 'x'.repeat(20_000) })
 const nested = '['.repeat(2_000) + ']'.repeat(2_000)
 
-/** What both sketches promise: each refusal has its status and nothing refused reaches the service. */
 async function refuses(entry, { log, sent, on }, assert) {
   const cases = [
     ['too large', request(big), 413, ['read']],

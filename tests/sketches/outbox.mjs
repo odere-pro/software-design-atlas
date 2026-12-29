@@ -1,9 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
 
-/**
- * SQLite stands in for PostgreSQL, one transaction at a time, so `for update skip locked` is cut from
- * the query and how two relays share the rows is not tested.
- */
 class Rejected extends Error {}
 
 function database(rows) {
@@ -19,7 +15,6 @@ function database(rows) {
   return { transaction, row: id => d.prepare('SELECT * FROM outbox WHERE id = ?').get(id) }
 }
 
-/** A receiver that throws what `faults` holds for a message id and records the rest. */
 const receiver = faults => {
   const sent = []
   return { sent, deliver: async (_topic, _payload, { messageId }) => { if (faults[messageId]) throw faults[messageId]; sent.push(messageId) } }

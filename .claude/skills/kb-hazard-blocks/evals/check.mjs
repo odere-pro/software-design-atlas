@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/* check.mjs — are the faults of cases.json still off the pages? No agent, no dependency, no write.
- *
- *   node check.mjs                    the pages of this checkout
- *   node check.mjs <id> …             only these cases
- *   node check.mjs --dir <folder>     the pages of another tree (<folder>/docs/hazards/<id>.md), or a bare <folder>/<id>.md
- *   node check.mjs --before           the pages at each case's `before` commit: every case must go red
- *
- * One line a case. Exit 0: no quote is back. Exit 1: a regression. Exit 2: a page or a case is missing.
- * The page's relation notes are read from docs/data/relations.json, not from the generated block of the
- * page, which is stale until `make gen` runs.
- */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -19,7 +8,6 @@ export const EVALS = dirname(fileURLToPath(import.meta.url))
 export const ROOT = resolve(EVALS, '../../../..')
 export const loadCases = () => JSON.parse(readFileSync(join(EVALS, 'cases.json'), 'utf8')).cases
 
-/** Text with markdown marks, quote styles, case and spacing taken out, so that a quote matches the prose. */
 export const norm = s => s
   .replace(/<!--[\s\S]*?-->/g, ' ')
   .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -29,7 +17,6 @@ export const norm = s => s
   .replace(/^\s*(?:[-+>]|\d+\.)\s+/gm, '')
   .replace(/\s+/g, ' ').trim().toLowerCase()
 
-/** The authored text of a page: its file without the generated relations, then the notes printed on it. */
 export function pageText(id, md, relations) {
   const own = md.replace(/<!-- relationships:start -->[\s\S]*?<!-- relationships:end -->/, relations ? ' ' : '$&')
   const notes = (relations?.relations ?? []).flatMap(r => [r.a === id && r.note_a, r.b === id && r.note_b]).filter(Boolean)
@@ -38,7 +25,6 @@ export function pageText(id, md, relations) {
 
 const show = (rev, path) => execFileSync('git', ['show', `${rev}:${path}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] })
 
-/** One case's page text, from a tree, a bare file or a commit. Throws when the page is not there. */
 export function readPage(c, { dir = ROOT, before = false } = {}) {
   const page = `docs/hazards/${c.id}.md`, rel = 'docs/data/relations.json'
   if (before) return pageText(c.id, show(c.before, page), JSON.parse(show(c.before, rel)))
@@ -49,7 +35,6 @@ export function readPage(c, { dir = ROOT, before = false } = {}) {
   return pageText(c.id, readFileSync(join(dir, `${c.id}.md`), 'utf8'), null)
 }
 
-/** What the text says about a case: quotes that are back, quotes that may stay, repairs that are lost. */
 export function judge(c, text, { ownPages = false } = {}) {
   const must = c.faults.filter(f => f.must_be_gone)
   const on = must.filter(f => text.includes(norm(f.quote)))
@@ -57,7 +42,6 @@ export function judge(c, text, { ownPages = false } = {}) {
     total: must.length,
     back: on.filter(f => !f.quote_may_stay),
     stays: on.filter(f => f.quote_may_stay),
-    // Only this repo's own page has to keep the words of its repair; a writer in an eval may choose others.
     lost: ownPages ? must.filter(f => f.repair_on_page && !text.includes(norm(f.repair_on_page))) : [],
   }
 }

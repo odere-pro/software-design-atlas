@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Scaffold for claude plugin eval: copies the page as it was at the review baseline, and the
-# product and glossary lists the checker reads, into the run's empty working folder.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 rev=ba6b8bd

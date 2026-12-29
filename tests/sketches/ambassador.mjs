@@ -8,7 +8,6 @@ let remotePort
 let calls = 0
 let answers = []
 const ok = () => new Response('hello', { status: 200 })
-// The headers arrive, then the body read fails, as when the 2 s timeout fires during the body.
 const cutBody = () => ({ status: 200, headers: new Headers(), arrayBuffer: async () => { throw new Error('timeout in the body') } })
 
 export default [
@@ -16,7 +15,6 @@ export default [
     has: 'const REMOTE = "backend.internal:8443"',
     proves: 'a failure while the body is read is retried on a safe call and answered with 502 on a write',
     modules: {
-      // The sketch's own server, never bound to its port 9000.
       'node:http': { createServer: handler => { proxy = http.createServer(handler); return { listen() {} } } },
     },
     stubs: () => ({ fetch: async () => answers[calls++]() }),
@@ -69,7 +67,6 @@ export default [
     modules: {
       'node:http': { createServer: handler => { proxy = http.createServer(handler); return { listen() {} } } },
     },
-    // The real fetch, sent to a local server in place of the remote one.
     stubs: () => ({ fetch: (url, options) => fetch(`http://127.0.0.1:${remotePort}${new URL(url).pathname}`, options) }),
     async run(_, { assert }) {
       const bytes = Buffer.from([0x89, 0x50, 0xff, 0x00, 0xfe])
@@ -91,7 +88,7 @@ export default [
         assert.equal(image.headers.get('content-type'), 'image/png')
         assert.equal(image.headers.get('content-encoding'), null)
         assert.deepEqual(image.headers.getSetCookie(), ['a=1', 'b=2'])
-        assert.doesNotMatch(asked['accept-encoding'], /x-unknown/) // else fetch could not decode the answer
+        assert.doesNotMatch(asked['accept-encoding'], /x-unknown/)
         const moved = await get('/old')
         assert.deepEqual([moved.status, moved.headers.get('location')], [302, '/new'])
       } finally {

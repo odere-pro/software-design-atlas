@@ -1,6 +1,5 @@
 const none = () => ({})
 
-/** A stand-in for the vendor SDK: it records what it was sent, then answers or fails. */
 const vendor = answer => {
   const sent = []
   return { sent, charge: async (...args) => { sent.push(args); return answer() } }
@@ -8,7 +7,6 @@ const vendor = answer => {
 
 class PaymentDeclined extends Error {}
 class PaymentOutcomeUnknown extends Error {}
-/** The caller must read "no" and "unknown" from the type alone, so neither error may pass for the other. */
 const only = (assert, yes, no) => e => {
   assert.ok(e instanceof yes && !(e instanceof no), `the caller got ${e.name} ${e.constructor.name}: ${e.message}`)
   return true

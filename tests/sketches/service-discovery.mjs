@@ -1,10 +1,9 @@
 const refused = () => Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } })
 const timedOut = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError')
 
-/** A clock that moves when `clock.now` is set, and a `fetch` that answers by the state of each host. */
 function world() {
   const clock = { now: 1_000 }
-  const state = {} // host -> 'refused' | 'timeout'; absent means it answers
+  const state = {}
   const hits = []
   return {
     clock,
@@ -21,7 +20,6 @@ function world() {
   }
 }
 
-/** A registry with a `mode`: 'up' answers `list`, 'empty' answers nothing, 'down' throws. It counts its queries. */
 function fakeRegistry(...hosts) {
   const r = {
     mode: 'up',

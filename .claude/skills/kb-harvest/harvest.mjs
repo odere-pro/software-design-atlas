@@ -1,43 +1,15 @@
 #!/usr/bin/env node
-// kb-harvest/harvest.mjs — scaffold, track, and validate raw web-harvest captures.
-//
-// The harvest pipeline's state machine. It consumes a ledger (candidates discovered and
-// curated by the agent — see SKILL.md) and manages the capture tree below. It performs
-// NO network I/O: fetching, extraction and diagram re-drawing are the agent's job; this
-// script only creates files and gates their quality.
-//
-//   <root>/captures/<source-id>/<slug>/<slug>.capture.json   machine facts (evidence, diagrams)
-//   <root>/captures/<source-id>/<slug>/<slug>.md             the raw agnostic capture
-//
-// Only candidates with curated:true AND triage:"NEW" get capture files — EXISTS candidates
-// are handed to kb-intake as bare URLs and never captured (see SKILL.md §3).
-//
-// Modes:
-//   (scaffold, default)  create capture stubs for every curated NEW candidate
-//   --status             done vs pending — a loop's stop condition (exit 0 = done, 2 = pending)
-//   --validate           quality gate incl. the brand-leak lint (exit 0 pass / 2 pending / 3 issues)
-//
-// Usage:
-//   node harvest.mjs            --ledger <l.json> [--root <dir>] [--captured-at <ISO>] [--force]
-//   node harvest.mjs --status   --ledger <l.json> [--root <dir>] [--json]
-//   node harvest.mjs --validate --ledger <l.json> [--root <dir>] [--json]
-//
-// Dependency-free (Node built-ins only), mirroring scripts/kb.mjs house style — no npm, no deps.
-// The script never calls Date.now(); pass --captured-at (or set capturedAt in the ledger).
 
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { argv, exit } from 'node:process'
 
-const SCAFFOLD_MARK = '<!-- kb-harvest:scaffold -->' // present ⇒ capture file is still an untouched stub
-const MIN_BODY_CHARS = 200 // a filled capture shorter than this is treated as too thin
+const SCAFFOLD_MARK = '<!-- kb-harvest:scaffold -->'
+const MIN_BODY_CHARS = 200
 
-// The fixed capture sections, in order. Core sections must be non-empty; the rest may hold
-// "None found." but the heading must exist (the scaffold provides all of them).
 const SECTIONS = ['Intent', 'Mechanism', 'Variants', 'Tradeoffs', 'Applicability', 'Diagrams', 'Evidence', 'Related', 'Sources']
 const CORE_SECTIONS = ['Intent', 'Mechanism', 'Tradeoffs', 'Applicability', 'Sources']
-// Brand terms (from sources/*.json) may appear ONLY in these sections — anywhere else is a leak.
 const BRAND_OK_SECTIONS = ['Evidence', 'Sources']
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -103,7 +75,6 @@ function validateLedger(l) {
   })
 }
 
-// Iterate the candidates that own capture files: curated AND triaged NEW.
 function* eachCapture(l, root) {
   for (const source of l.sources) {
     for (const c of source.candidates) {
@@ -126,8 +97,6 @@ function isScaffold(path) {
   return readFileSync(path, 'utf8').includes(SCAFFOLD_MARK)
 }
 
-// Machine half of a capture — fixed key order, evidence/diagrams start empty and are
-// filled by the agent during capture (so scaffold never overwrites an existing file).
 function buildCaptureJson(source, c, capturedAt) {
   return {
     slug: c.slug,
@@ -169,7 +138,6 @@ function runScaffold(l, root, capturedAt, force) {
   for (const { source, c, dir, jsonPath, bodyPath } of eachCapture(l, root)) {
     s.candidates++
     mkdirSync(dir, { recursive: true })
-    // capture.json is agent-filled after capture (evidence, diagrams) — never clobber it.
     if (force || !existsSync(jsonPath)) {
       writeFileSync(jsonPath, JSON.stringify(buildCaptureJson(source, c, capturedAt ?? l.capturedAt ?? 'unknown'), null, 2) + '\n')
       s.jsonWritten++
@@ -206,7 +174,6 @@ function runStatus(l, root, asJson) {
   exit(pending.length === 0 ? 0 : 2)
 }
 
-// Union of brandTerms across every committed source profile — the leak vocabulary.
 function loadBrandTerms() {
   const dir = join(HERE, 'sources')
   const terms = new Set()
@@ -217,7 +184,7 @@ function loadBrandTerms() {
       const p = JSON.parse(readFileSync(join(dir, f), 'utf8'))
       for (const t of p.brandTerms ?? []) terms.add(t)
     } catch {
-      /* a broken profile fails loudly elsewhere; the lint just skips it */
+      continue
     }
   }
   return terms
@@ -227,7 +194,6 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-// Split a capture body into { sectionName → text } keyed by its ## headings.
 function splitSections(body) {
   const map = new Map()
   let current = null
@@ -249,9 +215,6 @@ function splitSections(body) {
   return map
 }
 
-// Quality gate — "gold out". A filled capture must: carry every fixed section (core ones
-// non-empty), cite its source, be non-trivial, balance its mermaid fences, keep its
-// capture.json coherent, and pass the brand-leak lint.
 function runValidate(l, root, asJson) {
   const brandTerms = [...loadBrandTerms()].map((t) => ({ term: t, re: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') }))
   const results = []
@@ -268,7 +231,6 @@ function runValidate(l, root, asJson) {
       continue
     }
 
-    // capture.json present and coherent?
     if (!existsSync(jsonPath)) {
       issues.push('missing capture.json')
     } else {
@@ -288,28 +250,23 @@ function runValidate(l, root, asJson) {
       }
     }
 
-    // source citation present?
     if (!body.includes('> Source:') && !body.includes(c.url)) issues.push('no source citation')
 
-    // every fixed section present, core sections non-empty?
     const sections = splitSections(body)
     for (const h of SECTIONS) {
       if (!sections.has(h)) issues.push(`missing section "## ${h}"`)
       else if (CORE_SECTIONS.includes(h) && !sections.get(h).trim()) issues.push(`empty core section "## ${h}"`)
     }
 
-    // balanced code fences (a dangling \`\`\`mermaid swallows the rest of the file)?
     const fences = body.split('\n').filter((ln) => ln.trimStart().startsWith('```')).length
     if (fences % 2 !== 0) issues.push(`unbalanced code fences (${fences} fence lines)`)
 
-    // non-trivial content (strip comment + quote lines)?
     const bodyLen = body
       .split('\n')
       .filter((ln) => !ln.startsWith('>') && !ln.startsWith('<!--') && ln.trim())
       .join('\n').length
     if (bodyLen < MIN_BODY_CHARS) issues.push(`content too thin (${bodyLen} chars)`)
 
-    // brand-leak lint: brand terms may appear only under Evidence / Sources.
     for (const [name, text] of sections) {
       if (BRAND_OK_SECTIONS.includes(name)) continue
       for (const { term, re } of brandTerms) {

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Read one case study as a writer needs it. It changes no file. Run it from the root of the repository.
+import json, re, subprocess, sys
+
+USAGE = """Read one case study as a writer needs it. It changes no file. Run it from the root of the repository.
 
 usage: design_page.py check <id> [--base <git rev>]   limits, English, growth, lost facts; exit 1 when one fails
        design_page.py sums  <id>                      each sum that this script can read and that does not come out
@@ -8,9 +10,8 @@ usage: design_page.py check <id> [--base <git rev>]   limits, English, growth, l
        design_page.py where <id> "<regex>"            each place of a fact: page, frontmatter and relation notes
        design_page.py notes <id>                      the relation notes that the page shows, with their field
 """
-import json, re, subprocess, sys
 
-LIMIT = 20_000  # characters of `kb.mjs get`, the page budget of the plan of November 2026
+LIMIT = 20_000
 OPS = {"×": "*", "÷": "/", "+": "+", "−": "-"}
 SCALE = {"k": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12, "PB": 1e15, "%": 1e-2}
 NUM = r"\$?(\d[\d,]*(?:\.\d+)?)(?:\s?(KB|MB|GB|TB|PB)\b|(k|M|B|T)(?![A-Za-z])|(%))?"
@@ -41,7 +42,6 @@ def value(m):
 
 
 def unit_only(ratio):
-    """True when two values differ only by a change of unit: a power of 1,000, or minutes, hours, days, a month, bits."""
     for step in (1, 60, 3600, 86_400, 30.4, 8):
         for n in range(-4, 5):
             for r in (ratio * step, ratio / step):
@@ -50,8 +50,6 @@ def unit_only(ratio):
 
 
 def sums(text):
-    """Yield (sum, written, computed). A term is a number and at most 30 characters of words after it.
-    A wrong unit is not seen, because the prose names the units in too many ways."""
     word = r"(?:\s?[A-Za-z/][^×÷+−=≈,;:()\d]{0,30}?)?\s*(?:\([^()]{0,60}\)\s*)?"
     rx = re.compile(rf"{NUM}{word}(?:[×÷+−]\s*{NUM}{word})+[=≈]\s*(?:about\s)?{NUM}")
     t = plain(text)
@@ -61,14 +59,14 @@ def sums(text):
         before = t[: m.start()].rstrip()
         whole = m.group(0)
         left, right = re.split(r"[=≈]", whole, maxsplit=1)
-        if before and before[-1] in "×÷+−(":  # the script does not see the start of the sum
+        if before and before[-1] in "×÷+−(":
             continue
         terms, ops = list(re.finditer(NUM, re.sub(r"\([^()]*\)", "", left))), re.findall(r"[×÷+−]", left)
         if len(terms) != len(ops) + 1:
             continue
         expr = repr(value(terms[0])) + "".join(f"{OPS[o]}{value(x)!r}" for o, x in zip(ops, terms[1:]))
         try:
-            got = eval(expr, {"__builtins__": {}})  # only numbers and + - * /, built two lines above
+            got = eval(expr, {"__builtins__": {}})
         except ZeroDivisionError:
             continue
         said = value(re.search(NUM, right))
@@ -157,7 +155,7 @@ def check(pid, path, text, base):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ("check", "sums", "facts", "trace", "where", "notes"): sys.exit(__doc__)
+    if len(argv) < 2 or argv[0] not in ("check", "sums", "facts", "trace", "where", "notes"): sys.exit(USAGE)
     cmd, pid = argv[:2]
     path = f"docs/designs/{pid}.md"
     text = open(path, encoding="utf-8").read()

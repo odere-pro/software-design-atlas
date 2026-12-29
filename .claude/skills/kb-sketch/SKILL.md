@@ -1,6 +1,6 @@
 ---
 name: kb-sketch
-description: "Write or fix a code sketch: the fence with its summary, caption and wide keys, the closed language set, the collapsed-by-default rule, and how the build renders it. Use when someone says 'the code has no colours', 'add a code sketch', 'which language for this sketch'. Not for site colours (site-component) or vocabulary pages (kb-vocab)."
+description: "Write or fix a code sketch: the fence with its summary, caption and wide keys, the closed language set, and how the build renders it. Use when someone says 'the code has no colours', 'add a code sketch', 'which language for this sketch'. Not for site colours (site-component) or vocabulary pages (kb-vocab)."
 ---
 
 # Code sketches
@@ -8,8 +8,7 @@ description: "Write or fix a code sketch: the fence with its summary, caption an
 A sketch is the smallest runnable-looking thing that proves a mechanism: a pattern's
 `sketch` block, a principle's optional `sketch` block, a design's entity schemas and API
 contracts, a deep dive's sample. In a page
-under `docs/` it is one fenced block; the site build wraps it in a collapsed `<details>` and
-highlights it. Its moving parts — the fence, its language, its summary, its trimming — all
+under `docs/` it is one fenced block; the site build shows it with its caption and highlights it. Its moving parts — the fence, its language, its summary, its trimming — all
 live here.
 
 ## Adding or fixing a sketch
@@ -22,13 +21,13 @@ live here.
    that is its own add — see "Adding a language".
 3. **Trim** to the smallest code that proves the mechanism, with `…` where you cut, comments
    carrying the argument, and never an invented parameter, method or field.
-4. **Leave it collapsed** — there is no `open` for a sketch. The build makes every sketch a
-   closed `<details>` whose `<summary>` is the `summary` text.
+4. **Keep it short** — the site shows every sketch open, with the `summary` text as its
+   caption.
 5. **Check it** with `make gen && make validate` (the `kb-shape` gate reads the fence), then
    `make site-build` and look at the built page.
 6. **Run its cases** when `tests/sketches/<page id>.mjs` exists:
    `make gate G=check-sketches ARGS="--page <id>"`. A sketch that makes a promise code can check earns
-   a case there; the case format is in the header of `tools/src/gates/check-sketches.ts`.
+   a case there; the keys of a case are in [the design of the tests](../../../tests/DESIGN.md#the-case-of-a-code-sketch).
 
 ## The fence
 
@@ -46,10 +45,10 @@ Rules, each with a failure behind it:
   outside the set, or `go` on any page but a concurrency pattern, fails
   [KB-010](../../../docs/reference/page-rules.md#KB-010) in the `kb-shape` gate.
 - **The `summary` names the thing**, not the block: `schema — flow`, `contract`,
-  `worker loop`. Collapsed, the summary is all the reader has, so a summary that says
-  "example" costs them a click to find out.
+  `worker loop`. A reader who scans the page reads the captions first, so a summary that
+  says "example" tells them nothing.
 - **The fence keys are `caption`, `summary` and `wide`** (`suffix.fenceKeys` in
-  `content-model.json`). `summary` is the collapsed line of a code sketch, as above.
+  `content-model.json`). `summary` is the caption of a code sketch, as above.
   `caption` is the question a diagram or an explain-block example answers; it is the
   figcaption of a mermaid fence, and an explain example written as a fence (at most 25 lines)
   requires one. `wide=true` lets a diagram use the full page width. A `level=` token is
@@ -85,19 +84,15 @@ The ids are `sketchLangs` in [`docs/data/content-model.json`](../../../docs/data
 1. Add the entry, with its label and definition, to `sketchLangs` in
    `docs/data/content-model.json`.
 2. Write the sketch that needs it.
-3. `make gen && make validate`, then `make site-build`, and open the built page: the site
-   highlights at build time with Starlight's Expressive Code, so a language its highlighter
-   does not know renders as flat text. Confirm the new sketch shows colour before calling it
+3. `make gen && make validate`, then `make site-build`, and open the built page: the kit
+   colours code at build time, so a language its highlighter does not know renders as flat text. Confirm the new sketch shows colour before calling it
    done.
 
-## Collapsed by default
+## Open on the page
 
-A design's entities block runs to sixteen schemas and its interface block to eleven
-contracts; expanded, they push the argument that owns the page off the screen. Collapsed, the
-block reads as an index — which is what makes the `summary` rule load-bearing. The build
-(`tools/src/lib/site-markdown.ts`) puts every sketch fence inside a `<details>` carrying the
-sketch's id, so a sketch's disclosure state is the reader's, per visit, and nothing
-is authored for it.
+The site shows every sketch open, with its caption above it and a copy button. A design's entities
+block runs to sixteen schemas and its interface block to eleven contracts, so length costs the
+reader: keep each sketch to what its caption promises.
 
 ## Colour
 
@@ -122,8 +117,8 @@ colours are the site's concern (**site-component**), never a hex in a page.
 A sketch inside a design's data or API block also answers to that block's own shape — how
 entities are grouped, what an endpoint card carries — which is **kb-design-entities** and
 **kb-design-interface**. A pattern's dedicated `sketch` block sits in the block order that
-**kb-pattern-blocks** owns, and a principle's optional one in the order **kb-principle-blocks** owns. The markdown plugin that frames the fence is under
-`tools/src/lib/`, and a new site component around it is **site-component**'s.
+**kb-pattern-blocks** owns, and a principle's optional one in the order **kb-principle-blocks** owns. The site draws the fence in
+`site/src/components/PageBody/`, and a change there is **site-component**'s.
 
 ## Done means
 
@@ -131,4 +126,4 @@ entities are grouped, what an endpoint card carries — which is **kb-design-ent
 - The code is trimmed to the mechanism, with `…` marking every cut and no invented
   parameter, method or field.
 - `make gen && make validate` passes, and `make site-build` exits 0.
-- The sketch shows collapsed and highlighted on the built page, in both themes.
+- The sketch shows its caption and its colours on the built page, in both modes.

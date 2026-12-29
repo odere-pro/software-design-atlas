@@ -1,4 +1,3 @@
-/** Records what leaves the resequencer; `fail` names a sequence number whose next release throws once. */
 function stubs() {
   return { out: [], gaps: [], dead: [], fail: null, failDead: false }
 }
@@ -37,8 +36,8 @@ export default [
       r.accept(msg(2))
       x.fail = 2
       assert.throws(() => r.accept(msg(1)))
-      r.accept(msg(1)) // redelivered, already released
-      r.accept(msg(2)) // redelivered, still held
+      r.accept(msg(1))
+      r.accept(msg(2))
       r.accept(msg(3))
       assert.deepEqual(x.out, [1, 2, 3])
       assert.deepEqual(x.gaps, [])
@@ -62,7 +61,7 @@ export default [
     proves: 'a timeout skips the gap once, and the late original is dead-lettered even after a failed attempt',
     run({ Resequencer }, { assert, stubs: x }) {
       const r = make(Resequencer, x)
-      r.giveUp('o-9') // nothing held yet
+      r.giveUp('o-9')
       for (const s of [1, 3, 4]) r.accept(msg(s))
       r.giveUp('o-9')
       r.giveUp('o-9')

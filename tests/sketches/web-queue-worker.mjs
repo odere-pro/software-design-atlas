@@ -1,4 +1,3 @@
-/** A queue that hands out the given messages once, a table, and an app that keeps its routes. */
 const world = ({ messages = [], rows = [], render = async () => 'u1', failAck = 0 } = {}) => {
   const seen = { running: 0, most: 0, renders: 0, sent: [], logged: [], routes: {}, options: undefined }
   const table = new Map(rows.map(r => [r.id, { ...r }]))

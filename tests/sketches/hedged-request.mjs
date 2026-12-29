@@ -1,9 +1,5 @@
 const REPLICAS = ['a', 'b']
 
-/**
- * Replicas that answer or fail after a set time and stop when their signal fires.
- * `plan` maps a replica to [milliseconds, answer]; an Error answer is thrown.
- */
 function world(plan) {
   const log = { sent: [], cancelled: [] }
   const call = (replica, signal) =>

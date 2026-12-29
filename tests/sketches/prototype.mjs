@@ -1,4 +1,3 @@
-/** Counts how often the expensive model load runs. */
 const goblinStubs = () => {
   const s = { loads: 0 }
   s.loadModel = (name) => { s.loads += 1; return Object.freeze({ name }) }

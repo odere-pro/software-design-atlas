@@ -1,9 +1,7 @@
-/** The names the last line of each sketch needs; a count of 0 starts no worker by itself. */
 const idle = () => ({ workerCount: 0, jobQueue: {}, taskQueue: {}, runKycStep: async () => {} })
 const never = new Promise(() => {})
 const later = ms => new Promise(done => setTimeout(done, ms))
 
-/** A table with a unique key on the message id: an insert waits for an open transaction that holds the same id. */
 function orders() {
   const committed = new Set(), open = new Map()
   let applied = 0, failNext = false
@@ -28,7 +26,6 @@ function orders() {
 }
 const message = acks => ({ id: 'm1', body: {}, ack: async () => { acks.push('ack') } })
 
-/** One task row. A call that names the attempt it claimed changes the row only while that claim is the newest. */
 function table() {
   const row = { status: 'pending', attempts: 0 }
   const settle = status => async (id, attempt = row.attempts) => {
@@ -88,7 +85,7 @@ export default [
       for (const late of ['fails', 'works']) {
         const t = table()
         runConsumer({ ...t, claim: once(t.claim()) }, async () => {
-          t.claim() // the lease expired, and a second copy claimed the row
+          t.claim()
           if (late === 'fails') throw new Error('late')
         })
         await later(10)

@@ -1,6 +1,5 @@
 import path from 'node:path'
 
-// The rule the sketch states in its comment: the file name gives the route and the table, the module may override.
 const infer = (file, cfg) => {
   const name = path.basename(file, '.ts')
   return { route: `/${name}`, table: cfg.table ?? name, handler: cfg.handler }

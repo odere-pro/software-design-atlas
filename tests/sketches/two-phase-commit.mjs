@@ -1,7 +1,6 @@
 const TIMEOUT = 30
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
-/** A participant that follows the page: it logs its promise, keeps its locks and waits for the outcome. */
 function store(events, name, { vote = async () => true, failCommits = 0, down = false } = {}) {
   let state = 'idle'
   return {
@@ -35,7 +34,6 @@ function assertPrepared(state, name) {
   if (state !== 'prepared' && state !== 'committed') throw new Error(`${name} told to commit while ${state}`)
 }
 
-/** The log the page asks for: durable when the call returns, and the first decision stands. */
 function decisionLog(events, { fail = false, pause = async () => {} } = {}) {
   const entries = new Map()
   return {

@@ -1,6 +1,5 @@
 const CONTACT = { profile: { contact: { addresses: [{ email: 'ann@example.com' }] } } }
 
-// A mailer whose send() needs its receiver, as a class instance does.
 class Mailer {
   sent = []
   send(to, text) { this.sent.push([to, text]) }

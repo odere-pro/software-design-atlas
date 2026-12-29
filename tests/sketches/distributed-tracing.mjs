@@ -3,7 +3,6 @@ import { EventEmitter } from 'node:events'
 const HAS = 'async function onMessage(msg: Message)'
 let spans = []
 let middleware
-// A stand-in for the OpenTelemetry API: it records each span and returns what the callback returns.
 const api = {
   SpanStatusCode: { UNSET: 0, OK: 1, ERROR: 2 },
   context: { active: () => ({}) },

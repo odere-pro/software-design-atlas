@@ -1,4 +1,3 @@
-/** A database with two products that keeps every insert. */
 function database({ insertFails = false } = {}) {
   const products = [{ id: 'pen', price: 2 }, { id: 'ink', price: 5 }]
   const inserts = []

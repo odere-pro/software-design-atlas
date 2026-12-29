@@ -1,35 +1,11 @@
 #!/usr/bin/env node
-// structure.mjs — scaffold, track, and validate a site-extraction folder tree.
-//
-// Site-agnostic: it consumes a manifest (whatever site produced it) and manages the tree below.
-// All site-specific reading rules live in a profile the agent follows — see SKILL.md. Nothing here
-// names or knows about any particular website.
-//
-//   <root>/<group-slug>/<topic-slug>/<topic-slug>.meta.json   metadata + the page's TOC (facts)
-//   <root>/<group-slug>/<topic-slug>/<topic-slug>.md          the raw factual extraction
-//
-// Filenames carry the topic slug on purpose: every file is self-describing and greppable, and the
-// slug is taken faithfully from the source URL (not rebuilt from a title) so capture stays lossless.
-//
-// Modes:
-//   (build, default)  create folders, (re)write meta, scaffold any missing/stub extraction file
-//   --status          report done vs pending — a loop's stop condition (exit 0 = done, 2 = pending)
-//   --validate        quality gate ("gold out"): each topic complete, faithful, cited (exit 0 / 3)
-//
-// Usage:
-//   node structure.mjs            --manifest <m.json> --root <dir> [--captured-at <ISO>] [--force]
-//   node structure.mjs --status   --manifest <m.json> --root <dir> [--json]
-//   node structure.mjs --validate --manifest <m.json> --root <dir> [--json]
-//
-// Dependency-free (Node built-ins only), mirroring scripts/kb.mjs house style — no npm, no deps.
-// The script never calls Date.now(); pass --captured-at (or set capturedAt in the manifest).
 
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { argv, exit } from 'node:process'
 
-const SCAFFOLD_MARK = '<!-- site-extract:scaffold -->' // present ⇒ extraction file is still an untouched stub
-const MIN_BODY_CHARS = 200 // a filled extraction shorter than this is treated as too thin
+const SCAFFOLD_MARK = '<!-- site-extract:scaffold -->'
+const MIN_BODY_CHARS = 200
 
 function die(msg) {
   console.error(`structure.mjs: ${msg}`)
@@ -65,7 +41,6 @@ function parseArgs(args) {
   return out
 }
 
-// kebab-case a label into a filesystem-safe slug (fallback only; prefer the URL's real slug).
 function slugify(s) {
   return String(s)
     .trim()
@@ -75,18 +50,13 @@ function slugify(s) {
     .replace(/^-+|-+$/g, '')
 }
 
-// Prefer the last path segment of the URL as the authoritative slug — lossless vs. re-slugifying a title.
+function lastSegment(url) {
+  if (!url) return undefined
+  try { return new URL(url).pathname.split('/').filter(Boolean).pop() } catch { return undefined }
+}
+
 function topicSlug(topic) {
-  if (topic.slug) return topic.slug
-  if (topic.url) {
-    try {
-      const seg = new URL(topic.url).pathname.split('/').filter(Boolean).pop()
-      if (seg) return seg
-    } catch {
-      /* fall through */
-    }
-  }
-  return slugify(topic.title)
+  return topic.slug || lastSegment(topic.url) || slugify(topic.title)
 }
 
 function validateManifest(m) {
@@ -102,7 +72,6 @@ function validateManifest(m) {
   })
 }
 
-// Metadata record — facts only. Order preserves the source's sidebar sequence (a detail that matters).
 function buildMeta(m, group, topic, order, capturedAt) {
   return {
     site: m.site ?? null,
@@ -114,7 +83,7 @@ function buildMeta(m, group, topic, order, capturedAt) {
     title: topic.title ?? topic.slug,
     url: topic.url,
     date: topic.date ?? null,
-    access: topic.access === 'gated' ? 'gated' : 'open', // open = fully readable; gated = paywalled/partial
+    access: topic.access === 'gated' ? 'gated' : 'open',
     hasVideo: Boolean(topic.hasVideo),
     toc: Array.isArray(topic.toc) ? topic.toc : [],
     related: Array.isArray(topic.related) ? topic.related : [],
@@ -122,8 +91,6 @@ function buildMeta(m, group, topic, order, capturedAt) {
   }
 }
 
-// A stub extraction file: header with source citation + one blank ## per TOC heading, ready to fill
-// with the RAW factual capture. The SCAFFOLD_MARK lets a re-run know it's still untouched.
 function buildScaffold(meta) {
   const L = []
   L.push(SCAFFOLD_MARK)
@@ -148,7 +115,6 @@ function buildScaffold(meta) {
   return L.join('\n')
 }
 
-// Paths for a topic. Filenames carry the slug so they are self-describing.
 function topicPaths(root, meta) {
   const dir = join(root, meta.groupSlug, meta.slug)
   return { dir, meta: join(dir, `${meta.slug}.meta.json`), body: join(dir, `${meta.slug}.md`) }
@@ -159,7 +125,6 @@ function isScaffold(path) {
   return readFileSync(path, 'utf8').includes(SCAFFOLD_MARK)
 }
 
-// Iterate manifest → yield {group, topic, meta, paths} with order assigned per group.
 function* eachTopic(m, root, capturedAt) {
   for (const group of m.groups) {
     let order = 0
@@ -211,8 +176,6 @@ function runStatus(m, root, asJson) {
   exit(pending.length === 0 ? 0 : 2)
 }
 
-// Quality gate — "gold out". A filled extraction must: cite its source, cover every TOC heading,
-// and carry non-trivial content. Faithfulness (right slug/order/group) comes from the manifest+build.
 function runValidate(m, root, asJson) {
   const results = []
   for (const { meta, paths } of eachTopic(m, root, null)) {
@@ -231,17 +194,14 @@ function runValidate(m, root, asJson) {
       continue
     }
 
-    // source citation present?
     if (!body.includes('> Source:') && (!meta.url || !body.includes(meta.url))) {
       issues.push('no source citation')
     }
-    // every TOC heading present as a markdown heading (any level 2–6), case-insensitive?
     const headings = new Set(
       [...body.matchAll(/^#{2,6}\s+(.+?)\s*$/gm)].map((x) => x[1].trim().toLowerCase()),
     )
     const missing = (meta.toc || []).filter((h) => !headings.has(String(h).trim().toLowerCase()))
     if (missing.length) issues.push(`missing sections: ${missing.map((h) => `"${h}"`).join(', ')}`)
-    // non-trivial content (strip comment + quote lines)?
     const bodyLen = body
       .split('\n')
       .filter((l) => !l.startsWith('>') && !l.startsWith('<!--') && l.trim())

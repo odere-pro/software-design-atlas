@@ -1,5 +1,3 @@
-// node --test .claude/skills/kb-hazard-blocks/evals/check.test.mjs
-// The first test is the regression check itself, one subtest a case. The others show that it can go red.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'

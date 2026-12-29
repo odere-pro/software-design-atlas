@@ -1,4 +1,3 @@
-/** `mode[step]` is 'refuse' (nothing happened) or 'lost' (it committed, the reply did not arrive). */
 function stubs() {
   const mode = {}
   const stands = new Set()

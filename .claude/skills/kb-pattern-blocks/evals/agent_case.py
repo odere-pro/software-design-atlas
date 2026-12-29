@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Set up and score the evals that need a model. It starts no model itself.
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+USAGE = """Set up and score the evals that need a model. It starts no model itself.
 
 usage: agent_case.py prepare <page id> [--out <dir>]      (run from the repository root)
        agent_case.py score   <page id> [--out <dir>]
@@ -18,12 +25,6 @@ so its viewer can show the results. <out> is tmp/evals/pattern when left out.
 
 Exit 0 when done or passed, 1 when the case fails, 2 on misuse or a missing file.
 """
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = ".claude/skills/kb-pattern-blocks"
@@ -86,7 +87,6 @@ def prepare(page, out):
         raise SystemExit(f"agent_case.py: the commit {case['commit_before_fix']} is not in this clone")
     shutil.rmtree(f"{repo}/{SKILL}")
     shutil.copytree(SKILL, f"{repo}/{SKILL}", ignore=shutil.ignore_patterns("evals", "__pycache__"))
-    # The checks of the skill call this gate, so the checkout gets its install by copy on write.
     if run("cp", "-Rc", "node_modules", f"{repo}/node_modules").returncode != 0:
         must("cp", "-R", "node_modules", f"{repo}/node_modules")
     run("touch", f"{repo}/node_modules/.kb-install-stamp")
@@ -126,7 +126,7 @@ def score(page, out):
     if not os.path.exists(f"{box}/after.md") or after != read(f"{box}/after.md"):
         print("agent_case.py: after.md is not the page that the checkout holds, so the grade is about another text", file=sys.stderr)
         return 2
-    shutil.copy(f"{box}/after.md", f"{box}/with_skill/outputs/after.md")  # for the viewer; the grader's path does not say "skill"
+    shutil.copy(f"{box}/after.md", f"{box}/with_skill/outputs/after.md")
     texts, rows = expectations(case), []
     for fault, text in zip(case["must_be_gone"], texts):
         g = said.get(fault["key"])
@@ -161,7 +161,6 @@ def triggers(out):
                   "input_match": '"skill"\\s*:\\s*"(?:atlas:)?kb-pattern-blocks"', "min": 1 if yes else 0}
         if not yes:
             grader["max"] = 0
-        # JSON is YAML, so no quote or colon in a request needs care.
         write(f"{plug}/evals/{name}/case.yaml", json.dumps({
             "schema_version": "1.0", "name": name, "tags": ["trigger"], "runs": 3,
             "execution": {"max_turns": 4, "allowed_tools": ["Read", "Glob", "Grep", "Skill"], "prompt": t["query"]},
@@ -180,7 +179,7 @@ def main(argv):
         return triggers(out)
     if len(argv) == 2 and argv[0] in ("prepare", "score") and argv[1] in cases():
         return (prepare if argv[0] == "prepare" else score)(argv[1], out)
-    print(__doc__, file=sys.stderr)
+    print(USAGE, file=sys.stderr)
     return 2
 
 

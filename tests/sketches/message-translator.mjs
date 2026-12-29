@@ -1,6 +1,5 @@
 const order = o => ({ ord_id: '7', cust_name: 'Ada', amt_cents: 1999, ccy: 'usd', ...o })
 
-/** The consumer schema check the sketch declares but does not define. */
 const validAgainstConsumerSchema = o =>
   typeof o.orderId === 'string' &&
   typeof o.customer.name === 'string' &&

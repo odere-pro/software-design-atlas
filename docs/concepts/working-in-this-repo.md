@@ -47,6 +47,13 @@ with the commit being built on, such as the search oracle's append-only blind se
 repository's HEAD through `KB_HEAD_REPO`, which the hook sets to the working tree. The `build-untracked`
 gate fails a commit that tracks built output, such as `site/dist/` or an `.html` file.
 
+A change to the hook keeps these rules:
+
+- **Read the staged list whole before you search it.** Under `pipefail`, `git diff | grep -q` fails when `grep` stops at its first match. A large commit then skips the check.
+- **Borrow `node_modules` and `site/dist` through a symlink.** An install in the extract goes to the network on each commit. CI installs from the staged lockfile.
+- **Call `make` with `-o` on the install stamp.** The package files of the extract are newer than the stamp. Without `-o`, `make` runs `npm ci` into your own `node_modules`.
+- **Write the report beside the extract, not in it.** The gates read each untracked file in the extract.
+
 ## Staging and restoring
 
 The root layer gives the directives; these are the reasons behind them.
@@ -67,15 +74,52 @@ Two hooks, wired in `.claude/settings.json`, run around a session's tool calls. 
 blocks a session, and neither runs a build.
 
 - **After an edit**, [`after-write.sh`](../../.claude/hooks/after-write.sh) names what the
-  edit owes. Its header lists every case; they are, in short: a stamped file, the command
-  that rebuilds it; a file in an ignored output folder such as `tools/coverage/` or
-  `site/dist/`, that the next run replaces it; a data file, what reads it and the command to
-  run; a skill, agent or rule, the two harness gates; a context layer near or over its budget,
-  the count. Any other edit draws nothing: a page, a script, the Makefile or a hook draws no
-  note, and `make validate` and the pre-commit hook still hold them.
+  edit owes. The table below has its cases. Any other edit, such as a script, the Makefile or a
+  hook, gets no note. `make validate` and the pre-commit hook still hold those files.
 - **Before a shell command**, [`guard-commands.sh`](../../.claude/hooks/guard-commands.sh)
   denies the handful of commands that succeed in this shared tree and leave the wrong answer
   behind, the ones above among them, and says what to run instead.
+
+### The cases of the advisory
+
+| The edited file | What the note names |
+| --- | --- |
+| A stamped file | The command that writes it |
+| A file in an ignored output folder, such as `tools/coverage/` or `site/dist/` | That the next run replaces it |
+| A data file | What reads it, and the command to run |
+| A skill, an agent or a rule | The two harness gates |
+| An `AGENTS.md` within five lines of its limit, or over it | The count of lines |
+| A KB page, when `tmp/rag.sqlite` exists | The command that indexes the page again |
+
+### Change the advisory
+
+1. Write a function in `after-write.sh` that calls `note`, and call it at the bottom.
+2. Name the command to run, not the concept behind it.
+3. Add a case to `tests/hooks/after-write.test.sh`.
+
+- **A stamp counts only when it is alone on its line, outside a fence.** A page can quote a stamp, and it is still written by hand.
+- **The repair command is the `fix` of the registry row** that runs the generator with `--check`.
+- **Each file in `docs/data/` needs its own case.** The suite fails without one.
+- **The note goes out in two fields with the same text.** `additionalContext` gets to the session, and `systemMessage` gets to the person.
+
+### Change the guard
+
+The guard reads a command line as the shell does, and splits it into simple commands. Then it compares each one with the rows.
+
+- **A separator ends a command.** The text in `$( )` or in backticks is a command of its own.
+- **Quoted text becomes inert.** Letters and digits stay, and each other character becomes `_`. A commit message thus cannot look like a flag or a path.
+- **Some text does not count:** a here-document, a comment and a redirection with its target.
+- **A prefix does not hide a command.** The guard removes assignments, reserved words and programs such as `env`, `sudo` and `xargs`.
+- **The guard always exits 0**, so a fault in it cannot stop a session. It allows what it cannot read, such as a script in `bash -c` or a quoted path.
+- **A guard that denies a correct command is worse than the trap.** The `allowed` function holds the exceptions that need more than the text.
+
+To add a row:
+
+1. Add one line to `rows`: an id, a pattern and the command to run instead. The pattern starts at the first word of a simple command.
+2. If the row has an exception, add a case to `allowed`.
+3. Add a case that is denied and a corrected form to `tests/hooks/guard-commands.test.sh`.
+
+### Commit
 
 Running the build stays yours: nothing runs a gate after an edit, so run
 `make gen && make validate` before you commit, and the pre-commit hook runs the gates on the
