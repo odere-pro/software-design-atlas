@@ -10,7 +10,7 @@
 #   3. editing a data file without the command that reads it;
 #   4. editing a skill, an agent or a rule without the two gates that hold
 #      their shape and their links;
-#   5. pushing a context layer to within ADVISORY_MARGIN words of its budget,
+#   5. pushing an AGENTS.md to within five lines of the limit devkit.toml sets,
 #      or past it (docs/concepts/context-layering.md);
 #   6. editing a KB page while a synced vector store, tmp/rag.sqlite, sits
 #      beside the checkout: the hybrid lane answers from the old vectors until
@@ -136,7 +136,7 @@ check_data() {
       note "docs/data/allow/vocabulary.json is the vocabulary gate's allowlist: an entry excuses the banned phrasings in the files it matches, needs a reason, an owner and a since date (a banned phrasing is a failure, never a category), and must excuse something; json-sanity holds its source header. Run: make gate G=check-vocabulary && make gate G=check-json"
       ;;
     docs/data/allow/context-layers.json)
-      note "docs/data/allow/context-layers.json is the context-layers gate's placement allowlist; an entry needs owner, since and reason, and must excuse something, and json-sanity holds its source header. Run: make gate G=check-claude-md && make gate G=check-json"
+      note "docs/data/allow/context-layers.json is the context-layers gate's placement allowlist; an entry needs owner, since and reason, and must excuse something, and json-sanity holds its source header. Run: make gate G=check-context-layers && make gate G=check-json"
       ;;
     docs/data/allow/harness-shape.json)
       note "docs/data/allow/harness-shape.json is the harness-shape gate's allowlist: it ships empty, an entry excuses one skill's shape findings, needs owner, since and reason, and must excuse something; json-sanity holds its source header. Run: make gate G=check-harness && make gate G=check-json"
@@ -228,33 +228,26 @@ check_harness() {
   esac
 }
 
-# ---------------------------------------------------------------------------
-# 5. A context layer. The budgets and the margin are read out of the layer
-#    gate at run time, so this hook holds no copy of them; when it cannot read
-#    them, it says nothing. A nested layer is measured in lines, by the gate.
-# ---------------------------------------------------------------------------
-gate_const() { # <name> -> the value `export const <name> = N;` holds in the layer gate
-  sed -n "s/^export const $1 = \([0-9][0-9]*\);.*/\1/p" "$root/tools/src/gates/check-claude-md.ts" 2>/dev/null | head -n 1
+limit_of() {
+  sed -n "s/^$1 = \([0-9][0-9]*\)$/\1/p" "$root/devkit.toml" 2>/dev/null | head -n 1
 }
 
 check_layer() {
-  local budget margin words
+  local limit lines margin=5
   case "$rel" in
-    CLAUDE.md) budget="$(gate_const ROOT_BUDGET)" ;;
-    */*/CLAUDE.md) return 0 ;;
-    */CLAUDE.md) budget="$(gate_const LAYER_BUDGET)" ;;
+    .claude/*) return 0 ;;
+    AGENTS.md) limit="$(limit_of max_root_lines)" ;;
+    */AGENTS.md) limit="$(limit_of max_folder_lines)" ;;
     *) return 0 ;;
   esac
-  margin="$(gate_const ADVISORY_MARGIN)"
-  [ -n "$budget" ] && [ -n "$margin" ] || return 0
+  [ -n "$limit" ] || return 0
 
-  words="$(wc -w < "$abs" 2>/dev/null | tr -d ' ')"
-  [ -n "$words" ] || return 0
-  # From the margin below the budget, the margin included (hooks-C4).
-  if [ "$words" -gt "$budget" ]; then
-    note "$rel is now $words words, over its $budget budget, so make gate G=check-claude-md will fail. Move a line to its single source and leave a link (docs/concepts/context-layering.md)."
-  elif [ "$words" -ge $((budget - margin)) ]; then
-    note "$rel is now $words/$budget words: the next fact added here must displace one to its single source. Check it with: make gate G=check-claude-md"
+  lines="$(wc -l < "$abs" 2>/dev/null | tr -d ' ')"
+  [ -n "$lines" ] || return 0
+  if [ "$lines" -gt "$limit" ]; then
+    note "$rel is now $lines lines, over its limit of $limit, so make gate G=check-context-layers will fail. Move a line to its single source and leave a link (docs/concepts/context-layering.md)."
+  elif [ "$lines" -ge $((limit - margin)) ]; then
+    note "$rel is now $lines/$limit lines: the next fact added here must displace one to its single source. Check it with: make gate G=check-context-layers"
   fi
 }
 

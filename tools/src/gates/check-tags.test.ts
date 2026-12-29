@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { isContextFile } from '../lib/context-docs.js';
 import { frontmatter } from '../lib/frontmatter.js';
 import { TYPES_FILE } from '../lib/published.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
@@ -80,7 +81,7 @@ describe('a clean tree', () => {
   });
 
   it('skips the context layers and the refused trees', async () => {
-    sb.write('docs/CLAUDE.md', '# Working in docs/\n');
+    sb.write('docs/AGENTS.md', '# Working in docs/\n');
     sb.write(`${FRONTMATTER_FREE[0]}2026-09-24-sweep.md`, '# A record\n');
     expect(scanSet(sb.dir)).toEqual(['docs/exercises/drills/three.md', 'docs/patterns/one.md', 'docs/patterns/two.md']);
     expectPass(await sb.run(spec));
@@ -372,9 +373,9 @@ describe('misuse and vacuous success', () => {
   });
 
   it('drops the files it reads but does not measure, as make validate-changed hands them over', async () => {
-    sb.write('docs/CLAUDE.md', '# Working in docs/\n');
+    sb.write('docs/AGENTS.md', '# Working in docs/\n');
     sb.write(`${FRONTMATTER_FREE[0]}2026-09-24-sweep.md`, '# A record\n');
-    const r = await sb.run(spec, ['docs/CLAUDE.md', `${FRONTMATTER_FREE[0]}2026-09-24-sweep.md`, 'docs/patterns/deleted.md', 'docs/patterns/one.md']);
+    const r = await sb.run(spec, ['docs/AGENTS.md', `${FRONTMATTER_FREE[0]}2026-09-24-sweep.md`, 'docs/patterns/deleted.md', 'docs/patterns/one.md']);
     expectPass(r);
     expect(r.out).toContain('1 pages, 0 exercises');
   });
@@ -431,7 +432,7 @@ describe('the real tree', () => {
       for (const e of fs.readdirSync(path.join(REPO_ROOT, rel), { withFileTypes: true })) {
         const child = `${rel}/${e.name}`;
         if (e.isDirectory()) walk(child);
-        else if (e.name.endsWith('.md') && e.name !== 'CLAUDE.md' && !FRONTMATTER_FREE.some((r) => child.startsWith(r))) pages += 1;
+        else if (e.name.endsWith('.md') && !isContextFile(e.name) && !FRONTMATTER_FREE.some((r) => child.startsWith(r))) pages += 1;
       }
     };
     walk('docs');

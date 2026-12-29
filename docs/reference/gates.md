@@ -35,8 +35,7 @@ Only the gates that read what your branch changed:
 make validate-changed
 ```
 
-The deterministic repairs, applied rather than reported — **Context layers** and **Page
-frontmatter**:
+The deterministic repairs, applied rather than reported — **Page frontmatter**:
 
 ```bash
 make fix
@@ -74,15 +73,15 @@ left to tell you.
 | [Workflow pins](#workflow-pins) | `make` · `validate.yml` | Every action a workflow uses is pinned to a 40-hex commit SHA with a version comment, and every container image to a tag and a digest, so a moved tag cannot change what CI runs. |
 | [Install policy](#install-policy) | `make` · `validate.yml` | Dependencies install with npm ci --ignore-scripts, every lockfile package with an install script is listed off in package.json allowScripts with the reason, and no .npmrc turns scripts back on. |
 | [Test colocation](#test-colocation) | `make` · `validate.yml` | Every module under tools/src and every hook under .claude/hooks has a test, or an allowlist entry that says why not. |
-| [Context layers](#context-layers) | `make` · `validate.yml` | Every governed top-level directory carries a CLAUDE.md within its budget, with a Don't heading and a repo link; the root stays within its budget; every layer link resolves; no layer copies a long root line; and no CLAUDE.md sits anywhere the allowlist does not excuse. |
+| [Context layers](#context-layers) | `make` · `validate.yml` | The root AGENTS.md has its L0 to L4 layer table and CLAUDE.md only points to it. Every governed directory and feature folder carries an AGENTS.md and a TODO.md in the house-rules shape, within the line limits of devkit.toml. Each file table and feature map matches the disk, every link resolves, no layer copies a long root line, and no context file sits anywhere else. |
 | [Command claims](#claims) | `make` · `validate.yml` | Every command in a shell-labelled fence of the top-level markdown, the pages under docs/ and the harness files still resolves: each make target is in the Makefile, each make gate G=<stem> names a gate or generator, each program path a runner runs is on disk. |
 | [Trap inbox cap](#inbox-cap) | `make` · `validate.yml` | docs/inbox.md keeps its exit ladder under the exact line "## When an entry leaves" and at most 20 entries, each a top-level bullet opening with a bold phrase and at most 8 lines long. |
 | [Harness shape](#harness-shape) | `make` · `validate.yml` | Every folder directly under .claude/ has a row in the one folder list, and every entry holds its type's shape: a skill's description carries a trigger and a boundary and its body the gap, numbered steps and a closing Done means list; an agent declares its tools and its reply shape, the two verifiers exactly Read, Glob and Grep; a rule carries its description and paths; a hook is executable, exits 0, prints nothing and finishes within its wired timeout on unreadable input, and is wired in .claude/settings.json. |
-| [Harness routes](#harness-routes) | `make` · `validate.yml` | Every harness file the folder list says to read routes to a live path: each repo-relative link resolves against the linking file, and a path untracked by design is named only beside the command that makes it exist — scratch space such as tmp/ never; every shell command a harness file or CLAUDE.md layer names (any line of a shell fence; a known program in an unlabelled fence or code span) is on permissions.allow or on the prompt-kept list with its reason; and no allow entry lets a write run with no prompt. |
+| [Harness routes](#harness-routes) | `make` · `validate.yml` | Every harness file the folder list says to read routes to a live path: each repo-relative link resolves against the linking file, and a path untracked by design is named only beside the command that makes it exist — scratch space such as tmp/ never; every shell command a harness file or context layer names (any line of a shell fence; a known program in an unlabelled fence or code span) is on permissions.allow or on the prompt-kept list with its reason; and no allow entry lets a write run with no prompt. |
 | [Page frontmatter](#frontmatter) | `make` · `validate.yml` | Every markdown file under docs/ opens with the block its regime asks for: a page declares title, description, area, owner, tags and status, each once and no key outside the page block, each value inside its closed list, its title equal to its H1 and its tags an inline list; status has no default, so a draft never passes for a finished page; an exercise only the exercise keys; and no file sits under docs/records/, because dated records are not kept. |
 | [Page shape](#docs-style) | `make` · `validate.yml` | Every published page keeps the page shape, PAGE-001 to PAGE-008 of docs/reference/page-rules.md but PAGE-007: an intro before the first H2, headings to H3, one H1, a description of at most 160 characters on one line, no raw URL in prose, and at most one Next steps footer, last, holding one link. |
 | [KB page shape](#kb-shape) | `make` · `validate.yml` | Every page keeps the KB's own rules, KB-001 to KB-020 of docs/reference/page-rules.md: it sits where its structure row says under a slug of its own, and a kind page's blocks, suffixes, section facts, ids, sketch languages, explain, description, selfcheck, examples, usecases, build and growth blocks and KB keys follow docs/data/content-model.json. |
-| [Docs map](#docs-map) | `make` · `validate.yml` | Every page under docs/ is one link from docs/README.md, or two through a hub it links, and every .md link on the map and on those hubs lands on a page that exists. Only the map and docs/CLAUDE.md are exempt. |
+| [Docs map](#docs-map) | `make` · `validate.yml` | Every page under docs/ is one link from docs/README.md, or two through a hub it links, and every .md link on the map and on those hubs lands on a page that exists. Only the map and the context files docs/AGENTS.md and docs/TODO.md are exempt. |
 | [Docs map in sync](#map-fresh) | `make` · `validate.yml` | The page table inside docs/README.md is the structure file's areas and pages in reading order, rendered by tools/src/gen/gen-map.ts, and cannot be hand-edited away from it. |
 | [Diagrams parse](#mermaid-parse) | `make` · `validate.yml` | Every mermaid fence in the markdown under docs/ parses with the mermaid the site build draws with, so a broken diagram fails in seconds here rather than as a placeholder a reader finds, or minutes into make site-build. |
 | [Repository links](#repo-links) | `make` · `validate.yml` | Every link in the repository's markdown leads somewhere: its file exists inside the repository, a fragment names a heading or an id of its markdown file, and a label that is only a path names the file the link goes to. Fences and code spans hold no links. |
@@ -208,11 +207,11 @@ A protected branch requires the change workflow's gate-holding jobs in
 
 ### <a id="context-layers"></a>Context layers
 
-- **Protects:** Every governed top-level directory carries a CLAUDE.md within its budget, with a Don't heading and a repo link; the root stays within its budget; every layer link resolves; no layer copies a long root line; and no CLAUDE.md sits anywhere the allowlist does not excuse.
+- **Protects:** The root AGENTS.md has its L0 to L4 layer table and CLAUDE.md only points to it. Every governed directory and feature folder carries an AGENTS.md and a TODO.md in the house-rules shape, within the line limits of devkit.toml. Each file table and feature map matches the disk, every link resolves, no layer copies a long root line, and no context file sits anywhere else.
 - **Runs:** `make` · `validate.yml` — step `Context layers`
 - **Needs:** `node`
-- **Run it:** `make gate G=check-claude-md`
-- **Fix:** Write the missing layer; move a fact out of an over-budget layer to its single source and leave a link; fix the dead link; delete the copied root line. make fix opens a missing heading, and only a person fills it.
+- **Run it:** `make gate G=check-context-layers`
+- **Fix:** Write the missing file or heading in the shape the finding names; add or delete the table row; move a fact out of a layer over its limit to its single source and leave a link; fix the dead link; delete the copied root line.
 - **Triage:** [docs/reference/triage.md#context-layers](triage.md#context-layers)
 
 ### <a id="claims"></a>Command claims
@@ -244,7 +243,7 @@ A protected branch requires the change workflow's gate-holding jobs in
 
 ### <a id="harness-routes"></a>Harness routes
 
-- **Protects:** Every harness file the folder list says to read routes to a live path: each repo-relative link resolves against the linking file, and a path untracked by design is named only beside the command that makes it exist — scratch space such as tmp/ never; every shell command a harness file or CLAUDE.md layer names (any line of a shell fence; a known program in an unlabelled fence or code span) is on permissions.allow or on the prompt-kept list with its reason; and no allow entry lets a write run with no prompt.
+- **Protects:** Every harness file the folder list says to read routes to a live path: each repo-relative link resolves against the linking file, and a path untracked by design is named only beside the command that makes it exist — scratch space such as tmp/ never; every shell command a harness file or context layer names (any line of a shell fence; a known program in an unlabelled fence or code span) is on permissions.allow or on the prompt-kept list with its reason; and no allow entry lets a write run with no prompt.
 - **Runs:** `make` · `validate.yml` — step `Harness routes`
 - **Needs:** `node`
 - **Run it:** `make gate G=check-harness-routes`
@@ -280,7 +279,7 @@ A protected branch requires the change workflow's gate-holding jobs in
 
 ### <a id="docs-map"></a>Docs map
 
-- **Protects:** Every page under docs/ is one link from docs/README.md, or two through a hub it links, and every .md link on the map and on those hubs lands on a page that exists. Only the map and docs/CLAUDE.md are exempt.
+- **Protects:** Every page under docs/ is one link from docs/README.md, or two through a hub it links, and every .md link on the map and on those hubs lands on a page that exists. Only the map and the context files docs/AGENTS.md and docs/TODO.md are exempt.
 - **Runs:** `make` · `validate.yml` — step `Docs map`
 - **Needs:** `node` · `git`
 - **Run it:** `make gate G=check-docs-map`

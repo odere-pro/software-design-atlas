@@ -8,7 +8,7 @@
  *
  * Every markdown file git lists under docs/ falls under exactly one regime:
  *
- *   layer              a CLAUDE.md. Its shape and budget are the context-layers
+ *   layer              a context file (AGENTS.md, TODO.md). Its shape is the context-layers
  *                      gate's; it carries no block, and this gate does not hold it.
  *   refused            a file under one of REFUSED_ROOTS (where dated records
  *                      used to sit). None is kept: a check's findings go to the
@@ -58,6 +58,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { isContextFile } from '../lib/context-docs.js';
 import { gitFiles, records, run } from '../lib/exec.js';
 import { frontmatter, frontmatterMany, listOf, type FmValue } from '../lib/frontmatter.js';
 import { main, UsageError, type GateContext, type GateSpec } from '../lib/gate.js';
@@ -85,7 +86,7 @@ export type Regime = 'layer' | 'refused' | 'exercise' | 'page';
 
 /** Which regime holds a file under the page tree. */
 export function regimeOf(file: string): Regime {
-  if (path.posix.basename(file) === 'CLAUDE.md') return 'layer';
+  if (isContextFile(file)) return 'layer';
   if (REFUSED_ROOTS.some((r) => file.startsWith(r))) return 'refused';
   if (file.startsWith(EXERCISES)) return 'exercise';
   return 'page';

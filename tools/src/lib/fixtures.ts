@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ALLOWLIST as LAYER_ALLOWLIST } from '../gates/check-claude-md.js';
+import { ALLOWLIST as LAYER_ALLOWLIST } from '../gates/check-context-layers.js';
 import { ALLOWLIST as HARNESS_ALLOWLIST, SETTINGS as HARNESS_SETTINGS_FILE } from '../gates/check-harness.js';
 import { CONTRACT, FILE as INBOX } from '../gates/check-inbox.js';
 import type { Verb } from '../gates/check-relations.js';
@@ -166,29 +166,50 @@ export function colocationTree(sb: Sandbox): void {
 // Context layers
 // ---------------------------------------------------------------------------
 
-/** A root layer the context-layers gate passes, routing to `docs/`. */
-export const ROOT_LAYER = '# Fixture root\n\nWhat is true everywhere, and links out for the rest.\n\nSee [docs](docs/CLAUDE.md).\n';
+const front = (kind: string, about: string): string =>
+  `---\ndescription: "${about}."\ntags: [${kind}, root]\ntimestamp: 2026-12-29T12:00:00Z\n---\n\n`;
 
-/**
- * A directory layer the gate passes — a title, one line on what the directory
- * is, a link back to the root and a `Don't` heading — or one missing the part
- * `omit` names.
- */
-export function layerText(dir: string, omit?: 'dont' | 'link'): string {
+export const LAYER_SETTINGS = 'roots = ["tools/src"]\ncode = [".ts"]\nmax_root_lines = 40\nmax_folder_lines = 30\n';
+
+export const POINTER_TEXT = `${front('agents', 'The pointer')}@AGENTS.md\n`;
+
+export const ROOT_LAYER = `${front('agents', 'The root')}# Fixture root
+
+See [docs](docs/AGENTS.md).
+
+## Context layers
+
+| Layer | What | Where | When |
+|---|---|---|---|
+| L0 | The rules | \`AGENTS.md\` | Always |
+| L1 | The house rules | The plugin | Always |
+| L2 | One folder | \`docs/AGENTS.md\` | Before a change |
+| L3 | The pages | \`docs/\` | On a question |
+| L4 | The skills | The plugin | On a procedure |
+`;
+
+export function layerText(dir: string, omit?: 'Why' | 'How' | 'bottom', extra = ''): string {
+  const name = dir.slice(dir.lastIndexOf('/') + 1);
+  const sections = ['Why', 'How'].filter((h) => h !== omit).map((h) => `## ${h}\n\nOne true thing.\n`);
+  return `${front('agents', `The rules of ${dir}`)}# ${name}\n\n${omit === 'bottom' ? '' : '**Bottom line:** What this folder is for.\n\n'}${sections.join('\n')}${extra}`;
+}
+
+export function todoText(dir: string, rows: readonly string[] = [], count = rows.length): string {
+  const name = dir.slice(dir.lastIndexOf('/') + 1);
   return (
-    `# Working in ${dir}/\n\nWhat this directory is for.\n` +
-    (omit === 'link' ? '' : '\nAuthority: [the root](../CLAUDE.md).\n') +
-    (omit === 'dont' ? '' : "\n## Don't\n\n- Don't guess.\n")
+    `${front('todo', `Open items of ${dir}`)}# TODO: ${name}\n\n**Bottom line:** ${count} open items. Remove an item when it is done.\n\n` +
+    `| Item | Why it is open | Who decides |\n|---|---|---|\n${rows.map((r) => `${r}\n`).join('')}`
   );
 }
 
-/**
- * A tree the context-layers gate passes: the root layer, one layer per
- * directory in `dirs`, and the empty placement allowlist.
- */
 export function layersTree(sb: Sandbox, dirs: readonly string[] = ['docs', 'scripts']): void {
-  sb.write('CLAUDE.md', ROOT_LAYER);
-  for (const d of dirs) sb.write(`${d}/CLAUDE.md`, layerText(d));
+  sb.write('devkit.toml', LAYER_SETTINGS);
+  sb.write('AGENTS.md', ROOT_LAYER);
+  sb.write('CLAUDE.md', POINTER_TEXT);
+  for (const d of dirs) {
+    sb.write(`${d}/AGENTS.md`, layerText(d));
+    sb.write(`${d}/TODO.md`, todoText(d));
+  }
   sb.write(LAYER_ALLOWLIST, allowlistJson());
 }
 
@@ -796,7 +817,7 @@ export function pagesTree(sb: Sandbox): void {
   sb.write(PAGE_ALPHA, pageText({ extra: ['aliases: [A]', 'solves: [one symptom, another symptom, a third symptom]'] }, KIND_BODY));
   sb.write(PAGE_THEME, pageText({ title: 'Tour', area: 'themes-data' }, THEME_BODY));
   sb.write(PAGE_GUIDE, pageText({ title: 'Guide', area: 'reference', tags: '[testing, readability]' }));
-  sb.write('docs/CLAUDE.md', '# Working in docs/\n\nA layer, not a page.\n');
+  sb.write('docs/AGENTS.md', '# docs\n\nA layer, not a page.\n');
 }
 
 /** The fixture docs map's path. */

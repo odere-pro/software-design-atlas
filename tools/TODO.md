@@ -1,0 +1,12 @@
+---
+description: "Open items of the tools folder."
+tags: [todo, tools]
+timestamp: 2026-12-29T16:40:00Z
+---
+
+# TODO: tools
+
+**Bottom line:** 0 open items. Remove an item when it is done.
+
+| Item | Why it is open | Who decides |
+|---|---|---|

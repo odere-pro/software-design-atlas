@@ -66,7 +66,7 @@ import { run } from '../lib/exec.js';
 import { frontmatterMany, type FmValue } from '../lib/frontmatter.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { readRules, ruleProblems } from '../lib/rules.js';
-import { outsideFences } from './check-claude-md.js';
+import { outsideFences } from '../lib/context-docs.js';
 
 export const CLAUDE = '.claude';
 

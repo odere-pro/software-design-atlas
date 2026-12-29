@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { IGNORE_LINES } from './gates/check-build-untracked.js';
-import { spec as layerGate } from './gates/check-claude-md.js';
+import { spec as layerGate } from './gates/check-context-layers.js';
 import { spec as shapeGate } from './gates/check-harness.js';
 import { programsOf } from './gates/check-gates-sync.js';
 import { ALLOWLIST } from './gates/check-test-colocation.js';
@@ -764,7 +764,7 @@ describe('kb.data', () => {
 describe('kb.harness', () => {
   /** The five harness gates (harness-C1): id, name and program. */
   const HARNESS = [
-    ['context-layers', 'Context layers', 'tools/src/gates/check-claude-md.ts'],
+    ['context-layers', 'Context layers', 'tools/src/gates/check-context-layers.ts'],
     ['harness-shape', 'Harness shape', 'tools/src/gates/check-harness.ts'],
     ['harness-routes', 'Harness routes', 'tools/src/gates/check-harness-routes.ts'],
     ['claims', 'Command claims', 'tools/src/gates/check-claims.ts'],
@@ -801,7 +801,7 @@ describe('kb.harness', () => {
     expect(r.out).toBe('');
     const lines = r.err.split('\n');
     const own = (id: string): string[] => lines.filter((l) => l.startsWith(`[${id}] FAIL `));
-    expect(own('context-layers')).toEqual(['[context-layers] FAIL tests/CLAUDE.md: governed directory tests/ has no context layer (see docs/concepts/context-layering.md)']);
+    expect(own('context-layers')).toEqual(['[context-layers] FAIL tests/AGENTS.md: governed directory tests/ has no context layer (see docs/concepts/context-layering.md)']);
     expect(own('harness-shape')).toEqual([expect.stringMatching(/^\[harness-shape\] FAIL \.claude\/stray: a folder under \.claude\/ with no row in the folder list/)]);
     expect(own('harness-routes')).toEqual([
       '[harness-routes] FAIL .claude/skills/widget/SKILL.md:17: dead link: (../../../docs/gone.md) resolves to docs/gone.md, which does not exist',
@@ -881,20 +881,17 @@ describe('kb.harness', () => {
     expect(alone.err.split('\n').filter((l) => l !== '')).toEqual([finding]);
   });
 
-  it('a 340-word directory layer: the advisory names 340 and 350, and the layer gate passes', async () => {
-    // The hook reads the budgets out of the layer gate, so the sandbox holds a
-    // copy — and tools/ is then a governed directory with its own layer.
-    layersTree(sb, ['docs', 'scripts', 'tools']);
-    sb.copyRepo('tools/src/gates/check-claude-md.ts');
+  it('a layer near its limit: the advisory names the count and the limit, and the layer gate passes', async () => {
+    layersTree(sb);
     const text = layerText('docs');
-    const have = text.split(/\s+/).filter((w) => w !== '').length;
-    sb.write('docs/CLAUDE.md', `${text}\n${'word\n'.repeat(340 - have)}`);
+    const have = text.split('\n').length - 1;
+    sb.write('docs/AGENTS.md', `${text}${'word\n'.repeat(28 - have)}`);
 
-    const payload = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: path.join(sb.dir, 'docs/CLAUDE.md') } });
+    const payload = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: path.join(sb.dir, 'docs/AGENTS.md') } });
     const hook = run('bash', [path.join(REPO_ROOT, '.claude/hooks/after-write.sh')], sb.dir, { CLAUDE_PROJECT_DIR: sb.dir }, payload);
     expect(hook.status).toBe(0);
     const note = (JSON.parse(hook.stdout) as { systemMessage: string }).systemMessage;
-    expect(note).toContain('340/350');
+    expect(note).toContain('28/30 lines');
 
     const gate = await capture(layerGate, [], sb.dir);
     expect(gate.status, gate.output).toBe(0);

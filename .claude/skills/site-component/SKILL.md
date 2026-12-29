@@ -39,7 +39,7 @@ The shared stylesheets have their own page here, read before the steps below:
 5. **Check its nested layer.**
 
    ```bash
-   make gate G=check-claude-md
+   make gate G=check-context-layers
    ```
 
 6. **Build and run the site gates.**
@@ -73,6 +73,6 @@ The rules a behaviour module keeps, whichever component it sits in:
 
 - Every file step 3 names exists, and the `CLAUDE.md` says something a person did not already
   know.
-- `make gate G=check-claude-md` and `make site-build` exit 0.
+- `make gate G=check-context-layers` and `make site-build` exit 0.
 - No stray `<style>`, inline script or unexplained dependency is in the diff.
 - No element carries both a class and a fact.

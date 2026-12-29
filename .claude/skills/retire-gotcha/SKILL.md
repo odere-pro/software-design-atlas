@@ -21,7 +21,7 @@ one leaves.
    first tier that honestly fits. Do not skip down because a lower tier is less work. A trap that
    fits no tier is two facts in one bullet: split it and route each half.
 3. **Land the home, with what that tier owes.** A gate owes the five pieces
-   [tools/CLAUDE.md](../../../tools/CLAUDE.md) lists, then `make gates`. A numbered rule owes a
+   [tools/AGENTS.md](../../../tools/AGENTS.md) lists, then `make gates`. A numbered rule owes a
    row with its own id and anchor. A layer line owes a displaced line when the layer is at its
    budget. A guard row owes a case in `tests/hooks/guard-commands.test.sh` proving the deny and
    the corrected form.
@@ -43,6 +43,6 @@ one leaves.
 
 - The entry is gone from `docs/inbox.md`, in the same commit as its new home.
 - `make gate G=check-inbox` exits 0 and its count dropped by one.
-- The home's own check passes: the new gate or test, `make gate G=check-claude-md` for a layer,
+- The home's own check passes: the new gate or test, `make gate G=check-context-layers` for a layer,
   `bash tests/run.sh` for a guard row.
 - The commit subject names the trap and where it went.

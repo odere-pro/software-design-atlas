@@ -39,7 +39,7 @@ red run already tells you where to read.
 | [Workflow pins](#workflow-pins) | `validate` | `make gate G=check-workflow-pins` |
 | [Install policy](#install-policy) | `validate` | `make gate G=check-install-policy` |
 | [Test colocation](#test-colocation) | `validate` | `make gate G=check-test-colocation` |
-| [Context layers](#context-layers) | `validate` | `make gate G=check-claude-md` |
+| [Context layers](#context-layers) | `validate` | `make gate G=check-context-layers` |
 | [Command claims](#command-claims) | `validate` | `make gate G=check-claims` |
 | [Trap inbox cap](#trap-inbox-cap) | `validate` | `make gate G=check-inbox` |
 | [Harness shape](#harness-shape) | `validate` | `make gate G=check-harness` |
@@ -226,29 +226,38 @@ red run already tells you where to read.
 
 ## Context layers
 
-- **`<dir>/CLAUDE.md: governed directory <dir>/ has no context layer`** — a top-level directory
-  appeared without its layer. Write one in the same change: what the directory is, its
-  conventions, a `Don't` heading and a link to the file that owns each detail. A directory that
-  honestly needs none goes in `EXEMPT` in `tools/src/gates/check-claude-md.ts`, with its reason.
-- **`<layer>: N words, budget B`** — the root or a directory layer holds a fact that belongs
-  elsewhere. Move it to its single source and leave a link; compressing the prose to fit is not
-  the fix. `docs/concepts/context-layering.md` says where facts go.
-- **`<layer>: dead link: (<written>) resolves to <path>, which does not exist`** — the file the
-  link routes to moved or went. Point the link at its new home, or delete the sentence with it.
-- **`<layer>: no "Don't" heading`**, **`no repo-relative link`** — the layer is missing a
-  required part. `make fix` opens the heading with a question under it; the finding stays until
-  a person answers it. A heading or link inside a code fence does not count.
-- **`<layer>: the "Don't" heading is empty`**, **`"<heading>" is empty`** — the heading holds
-  only blank lines and comments, such as the question `make fix` wrote. Write the answer under
-  it: one bullet per mistake actually made in the directory.
-- **`<layer>: line copied from the root layer`** — the same long line (`DUP_MIN_LEN` characters
-  or more) is in both files. Keep the copy in the file that owns the fact and link to it from the other.
-- **`<path>/CLAUDE.md: a layer belongs at the root, at the top of a governed directory …`** —
-  a layer sits off the governed set. Move its content into the directory's own layer, or, for a
-  generated file that must stay until its builder retires, add an entry with owner, since and
-  reason to `docs/data/allow/context-layers.json`.
+- **`<dir>/AGENTS.md: governed directory <dir>/ has no context layer`**, **`<dir>/TODO.md: … has no
+  list of open items`** — a folder appeared without its context files. Write both in the same
+  change, in the shape [context layering](../concepts/context-layering.md) shows. A top-level
+  directory that honestly needs none goes in `EXEMPT` in
+  `tools/src/gates/check-context-layers.ts`, with its reason.
+- **`no front matter block`**, **`the first heading is not …`**, **`no "## Why" heading`** and the
+  like — the file misses a part of the house-rules shape. The finding names the part.
+- **`<file> has no row in the file table`**, **`the file table names <file>, which does not
+  exist`** — the table under `## How` and the folder disagree. Add or delete the row. The
+  `feature map` findings are the same for the folders under a feature root.
+- **`the bottom line says N open items, the table has M`** — a `TODO.md` row came or went
+  without its count.
+- **`N lines, more than max_folder_lines L`** — the layer holds a fact that belongs elsewhere.
+  Move it to its single source and leave a link; compressing the prose to fit is not the fix. The
+  limits are in `devkit.toml`.
+- **`dead link: (<written>) resolves to <path>, which does not exist`** — the file the link routes
+  to moved or went. Point the link at its new home, or delete the sentence with it.
+- **`line copied from the root layer`** — the same long line (`DUP_MIN_LEN` characters or more) is
+  in both files. Keep the copy in the file that owns the fact and link to it from the other.
+- **`the Where path <path> does not exist`** — a row of the root's layer table names a path that
+  moved.
+- **`CLAUDE.md: is not the pointer to the root layer`**, **`only the root has a CLAUDE.md`** — the
+  rules live in `AGENTS.md`. Move the text there; the root `CLAUDE.md` keeps its front matter and
+  the line `@AGENTS.md`.
+- **`a context file belongs at the root, in a governed directory or in a feature folder …`** — move
+  the content into the folder's own layer, or add the folder's parent to `roots` in `devkit.toml`.
+  A file that must stay for a time gets an entry with owner, since and reason in
+  `docs/data/allow/context-layers.json`.
 - **`docs/data/allow/context-layers.json: entry "x" excuses nothing`** — the files it excused are
   gone. Delete the entry.
+- **`devkit.toml: is missing`**, **`has no readable one-line …`** — the gate reads its limits and
+  feature roots there, each on one line.
 - **`FAIL: no governed directory found`** — every top-level directory is dot-prefixed or exempt,
   so the gate ran outside the checkout or `EXEMPT` swallowed everything.
 - **`no layer governs: <path>`** (exit 2) — a narrowed run was handed a path under no layer, such
@@ -385,7 +394,7 @@ red run already tells you where to read.
   agreement; one that writes or runs what it is handed goes in `PROMPT_KEPT` in
   `tools/src/gates/check-harness-routes.ts` with its reason, and in the table in
   [working-in-this-repo.md](../concepts/working-in-this-repo.md#commands-that-keep-their-prompt).
-  The file is a skill, agent, rule or workflow, or a `CLAUDE.md` layer. A command is any line
+  The file is a skill, agent, rule or workflow, or a context layer (`AGENTS.md`). A command is any line
   of a `bash`, `sh`, `shell`, `zsh` or `console` fence, and a line of an unlabelled fence or a
   code span whose first word is a known program; other fences (`text`, `json`) are not read,
   nor is a heredoc body. A placeholder (`<name>`, `…`) ends the command, which then shows as

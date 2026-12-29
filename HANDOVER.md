@@ -316,6 +316,6 @@ every number is in "Numbers" above and in `plans/retrieval-quality.md`.
 
 Stage exact paths, never `git add -A`; the pre-commit hook judges the staged tree and is never
 bypassed; no pull requests, local `main` is fast-forwarded from the branch; every new module
-under `tools/src/` has a sibling test at the coverage floors; the root `CLAUDE.md`,
-`tools/CLAUDE.md` and `scripts/CLAUDE.md` are at their word caps, so a new fact goes in a page,
+under `tools/src/` has a sibling test at the coverage floors; the root `AGENTS.md`,
+`tools/AGENTS.md` and `scripts/AGENTS.md` have a line limit, so a new fact goes in a page,
 not a layer; a blind oracle case (58 to 157) is never the target of a `solves` or synonym edit.

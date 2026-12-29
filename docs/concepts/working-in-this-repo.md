@@ -11,7 +11,7 @@ status: stable
 
 More than one agent edits this repo at a time, and the files `make gen` writes are shared
 mutable state. Two mechanisms carry that, so the protocol a session follows is short:
-[the root layer](../../CLAUDE.md) states it, and this page says why each part exists.
+[the root layer](../../AGENTS.md) states it, and this page says why each part exists.
 
 ## Atomic writes
 
@@ -32,7 +32,7 @@ without the source that produced it, turning `main` red. Git runs it only once
 per clone.
 
 It runs when the staged change touches anything a gate reads — `docs/`, `tools/`, `site/`,
-`scripts/`, `tests/`, `.claude/`, `.githooks/`, the workflows, the Makefile, a `CLAUDE.md`, `README.md` or the
+`scripts/`, `tests/`, `.claude/`, `.githooks/`, the workflows, the Makefile, an `AGENTS.md` or a `TODO.md`, `README.md` or the
 package files — and runs the driver's `--changed` mode with the staged paths, so only the
 gates that scan them run. A staged deletion runs every gate, since what a deleted file breaks
 is somewhere else. The site-build gates never run there: they need a fresh build. The reader
@@ -99,7 +99,7 @@ The route gate, [check-harness-routes.ts](../../tools/src/gates/check-harness-ro
 holds both sides. It fails an allow entry that lets a write run with no prompt (`WRITES` in
 the same file: `rm`, `cp`, `mv`, `tee`, `curl`, `git commit`, `git push`, `node -e` and the
 rest), whether the entry names the write or a wildcard such as `git:*` reaches it. And it
-reads the commands every skill, agent, rule, workflow and `CLAUDE.md` layer names, and fails
+reads the commands every skill, agent, rule, workflow and context layer names, and fails
 one that neither the allow list nor the list below covers, because a session that follows it
 stops on a prompt nobody chose. It reads a line of a `bash`, `sh`, `shell`, `zsh` or
 `console` fence, whatever its first word; a line of an unlabelled fence or an inline code

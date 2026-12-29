@@ -300,14 +300,14 @@ describe('named commands (self-check-C10)', () => {
     expectPass(await sb.run(spec));
   });
 
-  it('reads the commands a CLAUDE.md layer names, at the root and in a folder', async () => {
+  it('reads the commands a context layer names, at the root and in a folder', async () => {
     harnessTree(sb);
-    sb.write('CLAUDE.md', '# Root\n\nRun `make all`.\n');
-    sb.write('tests/CLAUDE.md', '# Tests\n\n```bash\nrm -rf fixtures\n```\n');
-    expect(layerFiles(sb.dir)).toEqual(['CLAUDE.md', 'tests/CLAUDE.md']);
+    sb.write('AGENTS.md', '# Root\n\nRun `make all`.\n');
+    sb.write('tests/AGENTS.md', '# Tests\n\n```bash\nrm -rf fixtures\n```\n');
+    expect(layerFiles(sb.dir)).toEqual(['AGENTS.md', 'tests/AGENTS.md']);
     const r = await sb.run(spec);
     expectFail(r);
-    expect(findings(r.err)).toEqual([`[harness-routes] FAIL tests/CLAUDE.md:4: ${uncovered('rm -rf fixtures')}`]);
+    expect(findings(r.err)).toEqual([`[harness-routes] FAIL tests/AGENTS.md:4: ${uncovered('rm -rf fixtures')}`]);
   });
 
   it('fails an allow entry that lets a write run with no prompt, once per entry', async () => {

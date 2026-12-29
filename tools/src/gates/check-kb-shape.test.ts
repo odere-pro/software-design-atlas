@@ -659,7 +659,7 @@ describe('arguments and inputs', () => {
   it('narrows to named pages, holding a reference page to placement only', async () => {
     alpha(KIND_BODY, []);
     sb.write(PAGE_GUIDE, pageText({ title: 'Guide', area: 'reference', extra: ['solves: nope'] }, '## Loose\n\nNo block fact.\n'));
-    const r = await sb.run(spec, [PAGE_GUIDE, 'docs/CLAUDE.md']);
+    const r = await sb.run(spec, [PAGE_GUIDE, 'docs/AGENTS.md']);
     expectPass(r);
     expect(r.out).toContain('1 page(s) placed and named, 0 kind page(s)');
     expectFail(await sb.run(spec, [`./${PAGE_ALPHA}`]), 'no solves');
@@ -672,7 +672,7 @@ describe('arguments and inputs', () => {
     sb.write('docs/data/site-structure.json', structureJson({ caching: [PAGE_ALPHA, 'docs/patterns/caching/inbox.md'], 'themes-data': [PAGE_THEME], reference: [PAGE_GUIDE] }));
     sb.write('docs/README.md', pageText({ title: 'Docs map', area: 'reference' }));
     expectPass(await sb.run(spec));
-    const named = await sb.run(spec, ['docs/inbox.md', 'docs/README.md', 'docs/CLAUDE.md']);
+    const named = await sb.run(spec, ['docs/inbox.md', 'docs/README.md', 'docs/AGENTS.md']);
     expectPass(named);
     expect(named.out).toContain('0 page(s) placed and named, 0 kind page(s)');
   });

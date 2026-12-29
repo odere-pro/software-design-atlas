@@ -23,7 +23,7 @@
  *
  * A page is a markdown file git lists under the page tree, committed or not,
  * and on disk (docs-map-C6). Two are exempt (docs-map-C5): the map itself and
- * the page tree's own layer, `docs/CLAUDE.md`. A nested layer and a dated
+ * the page tree's own context files. A deeper one and a dated
  * record are pages here and need their link.
  *
  * Usage: check-docs-map   (no arguments; exit 1 on either direction)
@@ -45,10 +45,10 @@ export const MAP = 'docs/README.md';
 /** The page tree. */
 export const PAGE_TREE = 'docs/';
 
-/** The page tree's own layer: a context layer, not a page, and never mapped. */
-export const LAYER = 'docs/CLAUDE.md';
+/** The page tree's own context files: not pages, and never mapped. */
+export const CONTEXT = [`${PAGE_TREE}AGENTS.md`, `${PAGE_TREE}TODO.md`] as const;
 
-const EXEMPT: ReadonlySet<string> = new Set([MAP, LAYER]);
+const EXEMPT: ReadonlySet<string> = new Set([MAP, ...CONTEXT]);
 
 /** The `.md` files one file links to, repo-relative; none when the file is not there. */
 export function markdownLinksOf(root: string, file: string): string[] {

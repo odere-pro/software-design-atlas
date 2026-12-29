@@ -47,7 +47,7 @@ A trap that fits no tier is usually two facts in one bullet. Split it and route 
 - **A retired word passes every gate.** The owner retired `terminal` (say open or finished),
   but no `avoid` list in `docs/data/glossary.json` names it; the vocabulary gate already bans
   `mint` and `derive` in every form. Check new prose by hand:
-  `grep -rniE '\bterminal\b' CLAUDE.md docs .claude/rules`.
+  `grep -rniE '\bterminal\b' AGENTS.md docs .claude/rules`.
   Leaves when `terminal` joins a `house` term's `avoid` list.
 - **The block writers escape what the rules say they keep.** `kb.mjs production` and `wild`
   wrote `` \` `` around an inline-code name (`max.poll.interval.ms`) that markdown-authoring

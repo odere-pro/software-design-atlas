@@ -302,7 +302,7 @@ describe('the other regimes', () => {
 describe('arguments', () => {
   it('narrows to named pages, dropping a layer', async () => {
     sb.write(PAGE_GUIDE, pageText({ title: 'Guide', area: 'reference', owner: null }));
-    const r = await sb.run(spec, [`./${PAGE_ALPHA}`, 'docs/CLAUDE.md']);
+    const r = await sb.run(spec, [`./${PAGE_ALPHA}`, 'docs/AGENTS.md']);
     expectPass(r);
     expect(r.out).toContain('1 pages');
     expectFail(await sb.run(spec, [PAGE_GUIDE]), 'missing required key: owner');
@@ -346,7 +346,7 @@ describe('arguments', () => {
 
   it('fails a tree with no page under docs/', async () => {
     sb.rm('docs');
-    sb.write('docs/CLAUDE.md', '# A layer\n');
+    sb.write('docs/AGENTS.md', '# A layer\n');
     expectFail(await sb.run(spec), '[frontmatter] FAIL: no pages found under docs/');
   });
 });
@@ -423,8 +423,8 @@ describe('--fix', () => {
 
 describe('the helpers', () => {
   it('sorts a file into its regime', () => {
-    expect(regimeOf('docs/CLAUDE.md')).toBe('layer');
-    expect(regimeOf('docs/reference/CLAUDE.md')).toBe('layer');
+    expect(regimeOf('docs/AGENTS.md')).toBe('layer');
+    expect(regimeOf('docs/reference/TODO.md')).toBe('layer');
     expect(regimeOf('docs/records/2026-09-24-x.md')).toBe('refused');
     expect(regimeOf('docs/exercises/a/b.md')).toBe('exercise');
     expect(regimeOf('docs/inbox.md')).toBe('page');

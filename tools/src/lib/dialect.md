@@ -1,3 +1,9 @@
+---
+description: "The Markdown dialect of the knowledge base pages, rule by rule."
+tags: [reference, tools, lib]
+timestamp: 2026-12-29T16:40:00Z
+---
+
 # The markdown dialect — how a page under `docs/` is written
 
 Every page under `docs/` is written in this dialect, and every rule is numbered `D-nn` (or

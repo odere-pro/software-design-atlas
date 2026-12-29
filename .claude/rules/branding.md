@@ -1,6 +1,6 @@
 ---
 description: "The project's name and how to write it: Software Design Atlas in full first, the Atlas after, the KB as the plain noun; the old names kept out; the tools that keep the kb prefix; where the URLs, page titles and licence line come from. Use when writing anything a reader or an agent reads."
-paths: ["README.md", "CLAUDE.md", "docs/**", "site/**", ".claude/**", "tools/src/site/**", "package.json", "Makefile", ".github/**"]
+paths: ["README.md", "AGENTS.md", "docs/**", "site/**", ".claude/**", "tools/src/site/**", "package.json", "Makefile", ".github/**"]
 ---
 
 # Branding

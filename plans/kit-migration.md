@@ -7,9 +7,9 @@ plan) is not touched.
 
 ## Progress
 
-- [ ] P0 — Safety and baseline
-- [ ] P1 — Plugins, `devkit.toml`, three make targets
-- [ ] P2 — Context docs: `AGENTS.md` + `TODO.md`
+- [x] P0 — Safety and baseline
+- [x] P1 — Plugins, `devkit.toml`, three make targets
+- [x] P2 — Context docs: `AGENTS.md` + `TODO.md`
 - [ ] P3 U1 — Spike
 - [ ] P3 U2 — Shell
 - [ ] P3 U3 — Page parts
@@ -21,6 +21,24 @@ plan) is not touched.
 - [ ] P6 — History
 
 ## Baseline
+
+Measured on the untouched tree (`5bb1045`), 2026-12-29.
+
+| What | Value |
+| --- | --- |
+| Local gates | 57, of which 9 read the built site; all pass once the banned word in the untracked `PLAN.md` is changed |
+| Site build | 490 pages, 121 s in all, 10 s of it in Astro; `dist/` is 186 MB |
+| Site gates | 108 s, `site-axe` alone is 108 s |
+| Home page | 73,525 bytes of HTML, 10,701 gzipped |
+| Pattern page (`circuit-breaker`) | 234,834 bytes of HTML, 32,372 gzipped |
+| Hub (`creational`) | 47,507 bytes of HTML, 6,610 gzipped |
+| Main stylesheet | 80,171 bytes |
+| Pictures | 7 pages, 4 widths, 2 themes, in `~/Git/_backups/atlas-shots-2026-12-29` |
+
+- npm 11.17 does not link the `esbuild` command, because its install script is denied. A build then
+  stops with exit 127. Until U5 removes the bundle: `ln -s ../esbuild/bin/esbuild node_modules/.bin/esbuild`.
+- The whole `make validate` took 26 minutes under a load of 200 and six tests timed out. They pass
+  on a quiet machine, so time it again in P5.
 
 ## Context
 

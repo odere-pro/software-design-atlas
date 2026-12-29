@@ -39,7 +39,7 @@ Exactly these five answers, and stop:
 - **Why it is red** — the cause in this failure, not the general one. When the evidence you
   were handed cannot tell, say so and name what you would need to see.
 - **Repro** — the driver's run of that one gate alone, copy-pasteable: the row's `command`,
-  such as `make gate G=check-claude-md` (with `ARGS=--check` for a generator).
+  such as `make gate G=check-context-layers` (with `ARGS=--check` for a generator).
 - **Fix** — the row's `fix`, made concrete for this failure.
 
 ## Boundaries

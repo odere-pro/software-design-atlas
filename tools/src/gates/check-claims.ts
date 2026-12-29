@@ -11,8 +11,8 @@
  *
  *   read      every line of a fence labelled bash, sh, shell, zsh, console
  *             or shell-session, in the top-level markdown files, the pages
- *             under docs/ and the harness files (every CLAUDE.md and all
- *             markdown under .claude/). A leading `$ ` prompt is dropped; in a
+ *             under docs/ and the harness files (every AGENTS.md, TODO.md and
+ *             CLAUDE.md, and all markdown under .claude/). A leading `$ ` prompt is dropped; in a
  *             console or shell-session fence only a prompted line is a
  *             command, the rest is output. A command prefix — an assignment,
  *             env, sudo, time, nohup, nice, exec, command, xargs, with their
@@ -47,6 +47,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { isContextFile } from '../lib/context-docs.js';
 import { gitFiles } from '../lib/exec.js';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { isStamped } from '../lib/generated.js';
@@ -67,7 +68,7 @@ export function isClaimFile(file: string): boolean {
     !file.includes('/') ||
     file.startsWith('docs/') ||
     file.startsWith('.claude/') ||
-    path.posix.basename(file) === 'CLAUDE.md'
+    isContextFile(file)
   );
 }
 

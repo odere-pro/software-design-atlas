@@ -80,7 +80,7 @@ jobs:
 
       - name: Context layers
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: node_modules/.bin/tsx tools/src/gates/check-claude-md.ts
+        run: node_modules/.bin/tsx tools/src/gates/check-context-layers.ts
 
       - name: Command claims
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

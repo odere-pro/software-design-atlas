@@ -12,7 +12,7 @@ it and the claim gate holds the commands in shell fences; this sweep reads the r
 schedule `.github/workflows/docs-sweep.yml` keeps.
 
 1. **Enumerate.** Walk the map, `docs/README.md`, two levels deep, plus the top-level markdown
-   files and every directory's `CLAUDE.md`. Write down each page you skip, with its reason:
+   files and every folder's `AGENTS.md`. Write down each page you skip, with its reason:
    a generated reference page such as `docs/reference/gates.md`, whose freshness gate owns it.
    A generated marked block inside a page is skipped the same way; the rest of the page is
    swept.

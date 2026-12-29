@@ -69,8 +69,8 @@ describe('truth-sweep-O1', () => {
 });
 
 describe('what it reads', () => {
-  it('reads top-level markdown, pages under docs/, every CLAUDE.md and the harness markdown', async () => {
-    for (const f of ['NOTES.md', 'docs/a/b.md', 'tools/CLAUDE.md', '.claude/skills/x/SKILL.md', '.claude/rules/r.md']) {
+  it('reads top-level markdown, pages under docs/, every context file and the harness markdown', async () => {
+    for (const f of ['NOTES.md', 'docs/a/b.md', 'tools/AGENTS.md', '.claude/skills/x/SKILL.md', '.claude/rules/r.md']) {
       sb.write(f, fence('bash', ['make nope']));
     }
     const r = await sb.run(spec);
@@ -79,7 +79,7 @@ describe('what it reads', () => {
       '[claims] FAIL .claude/skills/x/SKILL.md',
       '[claims] FAIL NOTES.md',
       '[claims] FAIL docs/a/b.md',
-      '[claims] FAIL tools/CLAUDE.md',
+      '[claims] FAIL tools/AGENTS.md',
     ]);
   });
 

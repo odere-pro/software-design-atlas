@@ -10,7 +10,7 @@
  *                plain writer cannot; a link in a cost note is one it can),
  *                and one KB-014 rejects is refused and left as it was
  *   the           every `kb.mjs` command the instructions type — the skills,
- *   instructions  agents and rules under .claude/, every CLAUDE.md, the README
+ *   instructions  agents and rules under .claude/, every context file, the README
  *                 and the concept and reference pages — parses under the
  *                 argument rules v2 refuses a typo with, and one writer of each
  *                 kind runs on the tree and reads back
@@ -21,6 +21,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { isContextFile } from '../lib/context-docs.js';
 import { gitFiles } from '../lib/exec.js';
 import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 import { deriveElements, parseKb, type Nodes, type Paragraph } from '../lib/kb-attrs.js';
@@ -226,10 +227,10 @@ describe('what the instructions type', () => {
     );
   }
 
-  /** The files that tell a reader what to run: all of .claude/, every CLAUDE.md, the README and the concept and reference pages. */
+  /** The files that tell a reader what to run: all of .claude/, every context file, the README and the concept and reference pages. */
   function instructionFiles(): string[] {
     return gitFiles(REPO, ['*.md']).filter(
-      (f) => f.startsWith('.claude/') || f.split('/').pop() === 'CLAUDE.md' || f === 'README.md' || /^docs\/(concepts|reference)\/[^/]+\.md$/.test(f),
+      (f) => f.startsWith('.claude/') || isContextFile(f) || f === 'README.md' || /^docs\/(concepts|reference)\/[^/]+\.md$/.test(f),
     );
   }
 
@@ -281,7 +282,7 @@ describe('what the instructions type', () => {
     'types only commands kb.mjs carries, never a retired one, and every call parses under the strict argument rules',
     () => {
       const files = instructionFiles();
-      expect(files).toEqual(expect.arrayContaining(['CLAUDE.md', 'README.md', 'tools/CLAUDE.md', 'scripts/CLAUDE.md', '.claude/skills/sys-design/SKILL.md', 'docs/concepts/skill-routing.md']));
+      expect(files).toEqual(expect.arrayContaining(['AGENTS.md', 'README.md', 'tools/AGENTS.md', 'scripts/AGENTS.md', '.claude/skills/sys-design/SKILL.md', 'docs/concepts/skill-routing.md']));
       const calls = files.flatMap((f) => callsIn(f, fs.readFileSync(path.join(REPO, f), 'utf8')));
       expect(calls.length).toBeGreaterThan(300);
       expect(calls.filter((c) => c.verb in RETIRED).map((c) => c.line)).toEqual([]);

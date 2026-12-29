@@ -25,12 +25,12 @@
 set -euo pipefail
 
 # Only what a registered gate reads can make one fail: the pages and data files, the tools and
-# site workspaces, the harness text (every CLAUDE.md, README.md and `.claude/`), the tests, the
+# site workspaces, the harness text (every AGENTS.md and TODO.md, README.md and `.claude/`), the tests, the
 # workflows, the Makefile and the package files. A change to anything else commits unchecked.
 # The list is read whole before it is searched: `git diff … | grep -q` under pipefail fails when
 # grep stops at its first match while git is still writing a long list, and a large commit
 # would then skip the check.
-RELEVANT='^(docs/|tools/|site/|scripts/|tests/|\.claude/|\.github/|\.githooks/|Makefile$|README\.md$|package(-lock)?\.json$)|(^|/)CLAUDE\.md$'
+RELEVANT='^(docs/|tools/|site/|scripts/|tests/|\.claude/|\.github/|\.githooks/|Makefile$|README\.md$|package(-lock)?\.json$)|devkit\.toml$|(^|/)(AGENTS|CLAUDE|TODO)\.md$'
 changed="$(git diff --cached --name-only --diff-filter=ACMRD)"
 if ! grep -qE "$RELEVANT" <<<"$changed"; then
   exit 0

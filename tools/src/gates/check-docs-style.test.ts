@@ -110,7 +110,7 @@ describe('the measured set', () => {
 
   it('knows a shaped page', () => {
     expect(shaped('docs/reference/page-rules.md')).toBe(true);
-    expect(shaped('docs/CLAUDE.md')).toBe(false);
+    expect(shaped('docs/AGENTS.md')).toBe(false);
     expect(shaped('docs/records/2026-09-24-x.md')).toBe(false);
     expect(shaped('docs/exercises/a.md')).toBe(false);
     expect(shaped('site/src/content/docs/a.mdx')).toBe(true);
@@ -122,7 +122,7 @@ describe('the measured set', () => {
 describe('arguments', () => {
   it('narrows to named pages and skips one it does not measure', async () => {
     sb.write('docs/records/2026-09-24-x.md', '# One\n# Two\n');
-    const r = await sb.run(spec, [PAGE_GUIDE, 'docs/records/2026-09-24-x.md', 'docs/CLAUDE.md']);
+    const r = await sb.run(spec, [PAGE_GUIDE, 'docs/records/2026-09-24-x.md', 'docs/AGENTS.md']);
     expectPass(r);
     expect(r.out).toContain('1 page(s)');
   });

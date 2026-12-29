@@ -23,7 +23,7 @@ import { ROOT, judge, line, loadCases, readPage } from '../check.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SKILL = '.claude/skills/kb-hazard-blocks'
 const SCRIPT = `${SKILL}/scripts/hazard_page.py`
-const PARTS = ['docs', 'scripts', 'tools', '.claude', 'package.json', 'CLAUDE.md']
+const PARTS = ['docs', 'scripts', 'tools', '.claude', 'package.json', 'CLAUDE.md', 'AGENTS.md', 'devkit.toml']
 const RANK = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 }
 
 const die = m => { console.error(`case.mjs: ${m}`); process.exit(2) }

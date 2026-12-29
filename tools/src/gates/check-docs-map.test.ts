@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAP_PAGE, mappedTree, mapText as mapPage, PAGE_ALPHA, PAGE_GUIDE, PAGE_THEME, structureJson } from '../lib/fixtures.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
 import { spec as frontmatterGate } from './check-doc-frontmatter.js';
-import { isHub, LAYER, MAP, markdownLinksOf, spec } from './check-docs-map.js';
+import { CONTEXT, isHub, MAP, markdownLinksOf, spec } from './check-docs-map.js';
 import { spec as shapeGate } from './check-docs-style.js';
 
 let sb: Sandbox;
@@ -40,7 +40,7 @@ function scenarioTree(): void {
   sb.write(PAGE_A, '# A\n');
   sb.write(PAGE_B, '# B\n');
   sb.write(PAGE_C, '# C\n');
-  sb.write(LAYER, '# Working in docs/\n');
+  for (const f of CONTEXT) sb.write(f, '# docs\n');
 }
 
 it('docs-map-O1: C is the one finding; deleting A, then B, gives one finding each, on the map and the hub; the layer never appears', async () => {
@@ -64,7 +64,7 @@ it('docs-map-O1: C is the one finding; deleting A, then B, gives one finding eac
   expectFail(noB);
   expect(findings(noB.err)).toEqual([`[docs-map] FAIL ${HUB}: links ${PAGE_B}, which does not exist`]);
 
-  for (const r of [unlinked, noA, noB]) expect(r.err).not.toContain(LAYER);
+  for (const r of [unlinked, noA, noB]) for (const f of CONTEXT) expect(r.err).not.toContain(f);
 });
 
 /**
@@ -196,11 +196,11 @@ describe('the map gate', () => {
   it('a nested layer and a loose working file are pages: each needs its link', async () => {
     sb.write(MAP, mapText('[A](reference/a.md)'));
     sb.write(PAGE_A, '# A\n');
-    sb.write('docs/reference/CLAUDE.md', '# Reference layer\n');
+    sb.write('docs/reference/AGENTS.md', '# Reference layer\n');
     sb.write('docs/notes/sweep.md', '# Sweep\n');
     const r = await sb.run(spec);
-    expect(findings(r.err).map((l) => l.split(':')[0])).toEqual(['[docs-map] FAIL docs/notes/sweep.md', '[docs-map] FAIL docs/reference/CLAUDE.md']);
-    sb.write(MAP, mapText('[A](reference/a.md) · [layer](reference/CLAUDE.md) · [sweep](notes/sweep.md)'));
+    expect(findings(r.err).map((l) => l.split(':')[0])).toEqual(['[docs-map] FAIL docs/notes/sweep.md', '[docs-map] FAIL docs/reference/AGENTS.md']);
+    sb.write(MAP, mapText('[A](reference/a.md) · [layer](reference/AGENTS.md) · [sweep](notes/sweep.md)'));
     expectPass(await sb.run(spec));
   });
 

@@ -24,7 +24,7 @@
  *              starts with, so a tool's own folder under `tmp/` answers to
  *              its tool, not to `tmp/`. One finding per prefix per file, at
  *              its first mention.
- *   commands   every shell command a harness file or a CLAUDE.md layer
+ *   commands   every shell command a harness file or a context layer
  *              names (a line of a shell or unlabelled fence, or a code span;
  *              tools/src/lib/permissions.ts says how one is read) is covered
  *              by a `Bash(…)` entry of `permissions.allow` in
@@ -35,7 +35,7 @@
  *              unreadable settings file allows nothing (the shape gate says
  *              what is wrong with it). One finding per command per file, at
  *              its first mention. The layers are read for commands only:
- *              their links and paths have the CLAUDE.md gate.
+ *              their links and paths have the context-layers gate.
  *   allow list no `Bash(…)` entry lets a command in `WRITES` below run with
  *              no prompt, by starting with it or by a wildcard that reaches
  *              it: the allow list holds read-only and repo-script commands,
@@ -55,7 +55,8 @@ import path from 'node:path';
 import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { linkTargets, resolveTarget } from '../lib/links.js';
 import { bashAllows, coverOf, namedCommands, reachedWrite } from '../lib/permissions.js';
-import { findLayers, outsideFences } from './check-claude-md.js';
+import { outsideFences } from '../lib/context-docs.js';
+import { findLayers } from './check-context-layers.js';
 import { CLAUDE, CLAUDE_DIRS, claudeDirs } from './check-harness.js';
 import { SETTINGS } from './check-harness.js';
 
@@ -205,7 +206,7 @@ export function withoutCodeSpans(text: string): string {
   return text.replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length));
 }
 
-/** The CLAUDE.md layers read for the commands they name, repo-relative and sorted. */
+/** The context layers read for the commands they name, repo-relative and sorted. */
 export function layerFiles(root: string): string[] {
   return findLayers(root);
 }

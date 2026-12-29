@@ -11,7 +11,7 @@ status: stable
 
 Every recurring job in this repo has one skill that owns it. A skill loads when its
 description matches the request, so this page is the map a person reads; the precedence
-rules that override the generic agents are in [the root layer](../../CLAUDE.md).
+rules that override the generic agents are in [the root layer](../../AGENTS.md).
 
 ## Changing the KB
 
@@ -85,7 +85,7 @@ handoff when the conversation concludes somewhere else.
 ## Read-only agents
 
 **Five agents keep the corpus out of the main context and change nothing**, because a page costs
-about 4k tokens ([the root layer](../../CLAUDE.md) gives the figure) and a conversation
+about 4k tokens ([the root layer](../../AGENTS.md) gives the figure) and a conversation
 holds several:
 `kb-scout` (one question → a cited brief), `kb-page-analyst` (one page → a discussion pack),
 `kb-persona-reviewer` (one page, read as one reader → anchored findings; as the synthesizer,
@@ -96,7 +96,7 @@ Scouting agents open with `kb.mjs brief <query>`, which returns find hits, the g
 theme's decide table and the top hits' neighbours in one call. **sys-design** is the
 conductor that drives them through a full design — interview → requirements →
 entities/API → HLD → component zoom-ups → critique → stack (see Routing precedence in
-[the root layer](../../CLAUDE.md): in this repo these replace the generic agents rather
+[the root layer](../../AGENTS.md): in this repo these replace the generic agents rather
 than competing with them).
 
 **Two verifiers read out of the caller's context and hold only Read, Glob and Grep**, so no

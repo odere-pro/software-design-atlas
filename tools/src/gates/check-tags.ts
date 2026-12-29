@@ -37,6 +37,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { Allowlist, readAllowlist } from '../lib/allowlist.js';
+import { isContextFile } from '../lib/context-docs.js';
 import { gitFiles } from '../lib/exec.js';
 import { frontmatterMany, listOf, type FmValue } from '../lib/frontmatter.js';
 import { main, UsageError, type GateContext, type GateSpec } from '../lib/gate.js';
@@ -243,7 +244,7 @@ export function tagFindings(value: FmValue | undefined, cls: PageClass, lookup: 
 // ---------------------------------------------------------------------------
 export function scanSet(root: string): string[] {
   return gitFiles(root, ['docs/*.md', 'docs/**/*.md']).filter(
-    (f) => path.basename(f) !== 'CLAUDE.md' && !FRONTMATTER_FREE.some((r) => f.startsWith(r)),
+    (f) => !isContextFile(f) && !FRONTMATTER_FREE.some((r) => f.startsWith(r)),
   );
 }
 
@@ -336,7 +337,7 @@ export const spec: GateSpec = {
     const known = new Set(all);
     const dropped = (f: string): boolean =>
       dataFiles.has(f) ||
-      (f.startsWith('docs/') && f.endsWith('.md') && !known.has(f) && (path.basename(f) === 'CLAUDE.md' || FRONTMATTER_FREE.some((r) => f.startsWith(r)) || !fs.existsSync(path.join(ctx.root, f))));
+      (f.startsWith('docs/') && f.endsWith('.md') && !known.has(f) && (isContextFile(f) || FRONTMATTER_FREE.some((r) => f.startsWith(r)) || !fs.existsSync(path.join(ctx.root, f))));
     const namedPages = named.filter((f) => !dropped(f));
     const strays = namedPages.filter((f) => !known.has(f));
     if (strays.length > 0) throw new UsageError(`not a page this gate governs: ${strays.join(', ')}`);

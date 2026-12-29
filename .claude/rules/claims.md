@@ -7,7 +7,7 @@ paths: ["Makefile", "scripts/*.mjs", "scripts/*.sh", "tools/src/**", ".github/wo
 
 **Question:** which claims does this change break?
 
-The pages, the top-level markdown files and the harness files (every `CLAUDE.md`, the rules,
+The pages, the top-level markdown files and the harness files (every `AGENTS.md` and `TODO.md`, the rules,
 skills and agents) name commands, flags, paths, gates, generators, workflow steps and counts.
 Each is a statement about this tree that a reader acts on, and it goes stale the moment the
 thing it names moves. The change that moves it is the only cheap moment to fix it.
