@@ -51,7 +51,8 @@ endef
 
 .PHONY: help check gen kb install tools-test validate validate-changed fix gate gates map glossary synonyms tools-reference products \
         prerequisites taxonomy relations tours site-deps site-build site-compile site-test \
-        site-clean site-rebuild site-dev site-open site-shots site-e2e site-e2e-repeat verify rag rag-sync rag-fetch rag-publish rag-eval rag-golden rag-bench rag-probe rag-ready mcp mcp-dev mcp-inspect mcp-eval http
+        site-clean site-rebuild site-dev site-open site-shots site-e2e site-e2e-repeat verify rag rag-sync rag-fetch rag-publish rag-eval rag-golden rag-bench rag-probe rag-ready mcp mcp-dev mcp-inspect mcp-eval http \
+        devkit-check site-kit-audit ste
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -145,6 +146,26 @@ relations: $(NODE_STAMP) ## Splice every page's relationships block from docs/da
 
 tours: $(NODE_STAMP) ## Splice the theme tours and member fluency blocks from docs/data/learning-paths.json
 	@$(TSX) tools/src/gen/gen-tours.ts
+
+# The owner's plugin checks, read from the two marketplaces on this machine. They are no gate and
+# never run in make validate or CI, because a runner has no plugin. Point HOUSE_RULES or ASTRO_KIT
+# at another checkout to use it. The Python must be 3.11 or newer.
+HOUSE_RULES ?= $(HOME)/Git/agentic-dev-kit/plugins/house-rules
+ASTRO_KIT ?= $(HOME)/.claude/plugins/marketplaces/ui-components-marketplace/plugins/astro-kit
+
+devkit-check: ## Check the context docs with the house-rules plugin: structure, front matter, context layers
+	@[ -d "$(HOUSE_RULES)/src" ] || { echo "no house-rules plugin at $(HOUSE_RULES): set HOUSE_RULES" >&2; exit 2; }
+	@PYTHONPATH="$(HOUSE_RULES)/src" python3 -m devkit_context check
+
+site-kit-audit: ## Check the site against the component kit with the astro-kit plugin: facts, then audit
+	@[ -d "$(ASTRO_KIT)/src" ] || { echo "no astro-kit plugin at $(ASTRO_KIT): set ASTRO_KIT" >&2; exit 2; }
+	@facts=0; PYTHONPATH="$(ASTRO_KIT)/src" python3 -m ui_astro.facts --root site || facts=$$?; \
+	PYTHONPATH="$(ASTRO_KIT)/src" python3 -m ui_astro.audit --root site && exit $$facts
+
+ste: ## Check one file for Simplified Technical English with the house-rules plugin: make ste FILE=site/AGENTS.md
+	@[ -n "$(FILE)" ] || { echo 'usage: make ste FILE=<markdown or source file>' >&2; exit 2; }
+	@[ -d "$(HOUSE_RULES)/src" ] || { echo "no house-rules plugin at $(HOUSE_RULES): set HOUSE_RULES" >&2; exit 2; }
+	@PYTHONPATH="$(HOUSE_RULES)/src" python3 -m devkit_lints.ste_check "$(FILE)"
 
 # ---- site/ workspace: Astro + Starlight, built from docs/ into site/dist/ -----------------
 # The build command (spec kb.site.build-command): lint over the whole workspace, the unit

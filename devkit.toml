@@ -1,0 +1,28 @@
+[project]
+apps = ["site"]
+
+[lints]
+skip = ["dist", ".astro", "coverage", "worktrees"]
+ste_level = 1
+ste_glossary = ["AGENTS", "AI", "API", "CI", "CLI", "CSS", "HTML", "HTTP", "ID", "JSON", "KB", "MCP", "RAG", "README", "SVG", "TODO", "UI", "URL"]
+code_comments = "ban"
+
+[structure]
+roots = ["site/src/components", "tools/src"]
+tests = "off"
+code = [".ts", ".astro", ".css", ".mjs"]
+file_table = true
+feature_map = true
+
+[frontmatter]
+kinds = ["agents", "todo", "readme", "changelog", "adr", "spec", "design", "plan", "runbook", "eval", "record", "generated", "reference"]
+scopes = ["root", "docs", "scripts", "site", "tests", "tools"]
+exempt = ["**/SKILL.md", "**/agents/*.md", "**/commands/*.md", ".github/pull_request_template.md", "docs/**", "plans/**", ".claude/**"]
+
+[context]
+max_root_lines = 120
+max_folder_lines = 80
+max_pack_lines = 600
+
+[verify]
+full = "make validate"
