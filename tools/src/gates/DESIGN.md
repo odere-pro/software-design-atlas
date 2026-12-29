@@ -165,6 +165,7 @@ The site gates and `check-context-layers.ts` have no section here. What a gate p
 - A page with no case file is not a finding. The summary gives the count of the pages that have one.
 - A fault in a case is a finding and not a crash: a bad import, a lost promise, a late timer or a `process.exit`.
 - The files run one after the other, because each run replaces the process listeners and `console`.
+- The gate waits only for the timers that started during the cases of a file. Do not count all timers. If a timer of another owner ends first, the wait stops too early, and the next page gets the fault.
 
 ## Test homes: `check-test-colocation.ts`
 

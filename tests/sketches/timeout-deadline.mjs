@@ -17,6 +17,7 @@ export default [
       assert.equal(await callWithin(async () => 'ok'), 'ok')
       await assert.rejects(callWithin(() => sleep(1200)), /deadline exceeded/)
       within(assert, start, 400, 900)
+      await sleep(5)
       let called = false
       await assert.rejects(callWithin(async () => { called = true }), /deadline exceeded/)
       assert.equal(called, false)

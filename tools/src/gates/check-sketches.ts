@@ -1,4 +1,5 @@
 import nodeAssert from 'node:assert/strict';
+import { createHook } from 'node:async_hooks';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -91,11 +92,31 @@ function hold(stray: Stray): () => void {
   };
 }
 
-const timers = (): number => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+interface CaseTimers {
+  drain(): Promise<void>;
+  stop(): void;
+}
 
-async function drain(baseline: number): Promise<void> {
-  const end = performance.now() + DRAIN_MS;
-  while (timers() > baseline && performance.now() < end) await sleep(5);
+function watchTimers(): CaseTimers {
+  const open = new Map<number, NodeJS.Timeout>();
+  let watching = true;
+  const hook = createHook({
+    init(id, type, _trigger, resource) {
+      if (watching && type === 'Timeout') open.set(id, resource as NodeJS.Timeout);
+    },
+    destroy(id) {
+      open.delete(id);
+    },
+  }).enable();
+  const pending = (): boolean => [...open.values()].some((timer) => timer.hasRef());
+  return {
+    async drain() {
+      watching = false;
+      const end = performance.now() + DRAIN_MS;
+      while (pending() && performance.now() < end) await sleep(5);
+    },
+    stop: () => void hook.disable(),
+  };
 }
 
 async function runCase(code: string, c: Case, stray: Stray): Promise<void> {
@@ -187,12 +208,13 @@ export const spec: GateSpec = {
         report: (e) => ctx.fail(file, `something failed outside any running case: ${why(e)}`),
       };
       const release = hold(stray);
+      const timers = watchTimers();
       try {
-        const baseline = timers();
         await check(file, stray);
         await tick();
-        await drain(baseline);
+        await timers.drain();
       } finally {
+        timers.stop();
         release();
       }
     }

@@ -98,6 +98,14 @@ describe('check-sketches', () => {
     expect(r.err).toBe(`[sketches] FAIL ${CASES}: something failed outside any running case: later`);
   });
 
+  it('waits for the timer of a case when a timer of another owner ends first', async () => {
+    const late = "setTimeout(() => { throw new Error('later') }, 60); return";
+    const other = setTimeout(() => {}, 20);
+    const r = await hold(SUM, ADD.replace('return', late));
+    clearTimeout(other);
+    expectFail(r, 'something failed outside any running case: later');
+  });
+
   it('does not wait for ever on a timer a case leaves behind', async () => {
     expectPass(await hold('() => { globalThis.leftover = setInterval(() => {}, 1000) }'));
     clearInterval((globalThis as { leftover?: NodeJS.Timeout }).leftover);

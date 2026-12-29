@@ -68,4 +68,5 @@ timestamp: 2026-12-29T17:20:00Z
 - **`console.log` prints nothing in a case.** Use `console.error` while you write one.
 - **A stand-in records what it got.** It never opens the port, the host or the path that the page names.
 - **SQLite stands in for PostgreSQL where the two agree.** Examples are `ON CONFLICT … DO NOTHING RETURNING` and a rollback. It runs one transaction at a time, so row locks, `SKIP LOCKED` and row policies stay untested.
+- **After a real deadline, sleep for 5 ms before you assert that it is spent.** A Node timer can fire up to 1 ms before the time of `performance.now()`.
 - **A clock in a stand-in moves only when the sketch sleeps**, so no case waits for real time.

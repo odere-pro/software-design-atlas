@@ -14,7 +14,8 @@ timestamp: 2026-12-29T21:30:00Z
 - **One red gate never hides the next.** The `if:` of each step asks only if the setup succeeded, so one run gives each finding.
 - **`id: setup` is on the last setup step.** Each gate step reads its outcome. Do not move the id.
 - **The problem matcher** changes each finding line into a note on its file and line.
-- **The `site` job is separate**, because it installs Chromium and builds each page. The gates of the `validate` job do not wait for it.
+- **The `site` job is separate**, because it builds each page. The gates of the `validate` job do not wait for it.
+- **The two jobs install Chromium.** A build of the site draws each diagram in it, and the test suite in the `validate` job builds a small site.
 - **Each site gate reads `steps.build.outcome`**, so no gate judges a site that did not build.
 - **`KB_REQUIRE_BROWSER` makes the two browser gates fail** when the runner has no Chromium. Without it, they skip.
 - **The flows of the reader run last.** Playwright starts a server over `site/dist` on a loopback port.
