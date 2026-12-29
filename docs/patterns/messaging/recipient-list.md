@@ -1,0 +1,306 @@
+---
+title: Recipient List
+description: "Sends each message to a computed set of channels — not one, and not all"
+area: messaging
+owner: Oleksandr Derechei
+tags: [messaging, decoupling, error-handling]
+status: stable
+aliases: [dynamic recipient list, multicast routing, selective fan-out]
+solves: ["the same order event has to reach billing, fulfilment and the audit log, and the list is different per customer", "my publisher hardcodes which services get a copy, so onboarding a consumer is a deploy", "two rules both match and I need the message to go to both, not just the first", "I need to fan out to a computed set of destinations, not to everyone subscribed"]
+asks: ["How do I work out, for every message, which several services should receive a copy of it?", What is the messaging approach called where a rules table picks several destinations for each message?, "How can my program send each notice to only the few places that need it, which change every time?", "Critical alerts go to pager, chat and log, but warnings skip the pager; how do we dispatch per-message copies?"]
+---
+
+# Recipient List
+
+Computes, per message, the set of channels that message belongs on, and sends a copy to each — so adding a destination changes the list, not the sender.
+
+## What it is
+<!--meta block=description-->
+
+A recipient list computes, for each message, the set of channels it belongs on and sends a copy to each. The list is data, such as a rules table, a subscription registry or a field on the message, so adding a destination changes that data and not the producer. It sits between a router, which picks one channel, and a broadcast to everyone.
+
+## Explained
+<!--meta block=explain-->
+
+The dispatcher builds each message's list of destinations from rules, a registry or a field in the message. It then sends one copy to each destination on the list, so a message costs one send per destination. Choose it only when the set of destinations really varies per message. If each message goes to exactly one place, a [router](content-based-router.md) says so more plainly. If every subscriber always gets every message, a topic does the job.
+
+- **Partial delivery.** Some recipients hold the message and others do not. Record an outcome per recipient and retry only the failures.
+- **Duplicates.** A retry sends a second copy to recipients that already succeeded, so make every consumer safe to run twice.
+- **Empty list.** An empty list drops the message silently. Send that case to a dead-letter channel (a side queue) and alert on its rate.
+- **Slow recipient.** Sequential sends make latency the sum of the list. Send in parallel with a cap; latency then follows the slowest.
+
+**Example.** An alert system gets 1,000 alerts a minute. Every alert goes to the log, warnings and critical alerts go to chat, and critical alerts go to the pager. With 100 warnings and 20 critical, that is 1,000 + 120 + 20 = 1,140 copies a minute. The pager service goes down. Replaying the whole list for each failed critical alert would send its log and chat copies again, 3 deliveries for 1 needed. Recording an outcome per recipient retries only the pager, so chat sees no duplicates, as long as those outcomes are stored durably.
+
+## How it works
+<!--meta block=structure-->
+
+```mermaid caption="How does one event reach three services the sender has never heard of? Steps 3 and 4 compute the list from data that lives outside the code, so onboarding a fourth service is a row in the rules rather than a release of the order service. Steps 5 to 7 are the same send repeated — and each one can fail on its own."
+flowchart LR
+    Prod["Order Service"]
+    In[("Order events channel")]
+    subgraph Disp["Recipient list — one message, N sends"]
+        Calc["Compute recipients"]
+        Send["Send one copy each"]
+    end
+    Rules[("Destination rules")]
+    Billing["Billing"]:::ext
+    Fulfil["Fulfilment"]:::ext
+    Audit["Audit log"]:::ext
+    Prod -->|"1 publish order.placed"| In
+    In -->|"2 consume"| Calc
+    Calc -->|"3 read destinations"| Rules
+    Calc -->|"4 list for this message"| Send
+    Send -->|"5 copy"| Billing
+    Send -->|"6 copy"| Fulfil
+    Send -->|"7 copy"| Audit
+    classDef ext stroke-dasharray:4 4
+```
+
+```mermaid caption="What does a half-delivered message leave behind? Billing and the audit log have acted, fulfilment has not, and nobody but the dispatcher knows — which is why the outcome is recorded per recipient and the retry goes to fulfilment alone. Replay the whole list instead and billing sees the order twice."
+sequenceDiagram
+    autonumber
+    participant D as Dispatcher
+    participant B as Billing
+    participant F as Fulfilment
+    participant A as Audit log
+    D->>D: compute list = billing, fulfilment, audit
+    D->>B: send copy
+    B-->>D: ack
+    D->>F: send copy
+    F--xD: no ack
+    D->>A: send copy
+    A-->>D: ack
+    Note over D,F: two recipients hold the message, one does not
+    D->>F: retry this recipient alone
+```
+
+## Variations
+<!--meta block=variations-->
+
+- **Static list** — Destinations come from a configuration entry an operator edits, so the whole routing decision is one reviewable file. Every new consumer costs a config change and a reload.
+- **[Content-Based Router](./content-based-router.md) rules per destination** — Each destination carries a predicate over the message, and every destination whose predicate passes gets a copy. The rule evaluation is the router's, with first-match-wins dropped.
+- **List looked up in a registry** — The list is resolved at send time from a directory, a subscription table or a service registry. Participants join and leave by writing to that store, so neither side redeploys — and a stale or unreachable registry now decides who gets your messages.
+- **List carried in the message** — The message names its own destinations in a header, and the dispatcher computes nothing. The decision moves to whoever created the message, which suits a workflow that already knows its route and shows the route in a trace. The dispatcher must still check each named destination against an allow-list, or any producer can address any destination.
+- **Failure policy: stop early or try all** — The dispatcher either stops at the first failed send and lets redelivery repeat the earlier sends, or it tries every recipient and records each outcome. The first keeps the dispatcher stateless but duplicates whenever an earlier send went out. The second cuts duplicates only while its recorded outcomes survive a crash, and it makes the dispatcher hold per-recipient state.
+
+## Trade-offs
+<!--meta block=tradeoffs-->
+
+### Pros
+<!--meta polarity=pro-->
+
+- **Destinations are data**, so onboarding a consumer is a config or registry change instead of a producer release.
+- **The set can differ per** message, so one customer's event reaches three systems and the next customer's reaches one, with no branching in the sender.
+- **Consumers receive only what was addressed** to them, so none carries a filter. The predicate moves into the list, where it is maintained once.
+- **With a static list or rule table, who receives what lives in one place**, so the decision is testable and auditable as a unit.
+
+### Cons
+<!--meta polarity=con-->
+
+- **Partial delivery is the defining problem**: the dispatcher is the only party that knows which recipients hold the message, so it must record an outcome for each.
+- **The list is state someone maintains** and can get wrong — and a list that computes to empty drops the message with no error anywhere. Send the empty case to a [Dead Letter Channel](./dead-letter-channel.md) and alert on its rate.
+- **A retry delivers a second copy** to recipients that already succeeded, whether it replays the list or the broker redelivers the input. Make every consumer [idempotent](./idempotency.md) before the first duplicate arrives.
+- **Debugging means reconstructing the list** for one specific message, which a static topology never asks of you. Log the computed list against the message's [correlation identifier](./correlation-identifier.md).
+- **Dispatch cost grows with the list**: send sequentially and latency becomes the sum of every recipient, so one slow consumer sets the pace for all of them.
+
+## When to use it
+<!--meta block=usage-->
+
+### Reach for it when
+<!--meta polarity=when-->
+
+- **The destinations differ from message to message** and follow from data — the customer, the order type, a subscription table.
+- **More than one rule can match** the same message and every match must get a copy, not just the first.
+- **You want to add a consumer** without redeploying the producer, and without handing that consumer every message either.
+
+### Avoid when
+<!--meta polarity=avoid-->
+
+- **Every consumer wants every message** — [publish-subscribe](./pubsub.md) is simpler, and the broker owns the delivery problem for you.
+- **Exactly one destination should act on the message** — that is a router, and N-way delivery only buys you a partial-failure problem you did not have.
+- **You need the recipients' answers back** — that is [Scatter-Gather](./scatter-gather.md), which adds a correlated gather on top of the dispatch.
+- **The list would run to hundreds of entries** — push that breadth to a topic whose subscriptions carry the filters, rather than making one component send hundreds of copies.
+
+## Examples
+<!--meta block=examples-->
+
+### Good
+<!--meta polarity=good-->
+
+- **Alert routing by severity** — Every alert goes to the log, warnings and critical alerts also go to chat, and critical alerts also go to the pager. One rule table decides all three, so the producer never branches. When the pager is down, you retry only the pager copy, because each outcome is recorded durably. A crash between a send and its record still resends that copy, so keep consumers idempotent.
+
+  ```typescript
+  const rules = [
+    { channel: "log",   match: (a: Alert) => true },
+    { channel: "chat",  match: (a: Alert) => a.level !== "info" },
+    { channel: "pager", match: (a: Alert) => a.level === "critical" },
+  ];
+  const recipients = rules.filter(r => r.match(alert)).map(r => r.channel);
+  if (recipients.length === 0) return deadLetter.send(alert);
+  for (const ch of recipients) {
+    if (await outcomes.delivered(alert.id, ch)) continue; // skip the copies that landed
+    await send(ch, alert);
+    await outcomes.record(alert.id, ch);
+  }
+  ```
+
+- **A new consumer joins through a registry row** — An order event reaches the systems listed for its order type in a subscription table. A new consumer joins by adding a row, so the producer ships no release. Treat a failed registry lookup like an empty list: send the message to the [dead-letter channel](dead-letter-channel.md) and alert on its rate.
+
+- **The computed list logged against the correlation identifier** — A team reports that one event never reached their service. The dispatcher logged each computed list against the message's correlation identifier, so one lookup shows the service was not on the list: a rule-table fix, not a hand replay of the rules.
+
+- **A route carried in the message, checked against an allow-list** — A workflow already knows its route, so it writes the destinations into a header and the dispatcher computes nothing. The dispatcher still checks each named destination against an allow-list, so no producer can address any channel it likes.
+
+### Bad
+<!--meta polarity=bad-->
+
+- **A list that always names every consumer** — Your list names all five consumers for every message. You now own partial delivery, retries and duplicates for a job a [publish-subscribe](pubsub.md) topic does with the broker carrying delivery. Use the topic.
+- **Many copies where one handler should act** — Each message should be handled by exactly one consumer, yet the dispatcher keeps every matching rule. When two rules match, two consumers act on the same message. Use a [message router](message-router.md), which sends to exactly one destination.
+- **Replaying the whole list on one failure** — The pager fails for one critical alert, and the dispatcher resends to the log, chat and the pager. That is 3 deliveries for 1 needed, and chat shows the alert twice. Record an outcome per recipient and retry the failures alone.
+- **An empty list with no fallback** — A rule-table edit leaves a new message type matching no destination. The list computes to empty, the dispatcher sends nothing, and no error appears anywhere. Route the empty case to a [dead-letter channel](dead-letter-channel.md) and alert on its rate, so a bad rule shows up as a spike instead of as lost messages.
+
+## Use cases
+<!--meta block=usecases-->
+
+- **Destinations that follow from the message's data** — Each message needs a different set of channels, worked out from the customer, the order type or a subscription table. One event reaches three systems and the next reaches one, with no branching in the sender.
+- **Several rules matching the same message** — More than one rule can match, and every match must get a copy. You keep a [content-based router](content-based-router.md)'s predicates but drop first-match-wins.
+- **Adding consumers without a producer release** — Teams keep adding consumers that each want a slice of the traffic. Each joins through a config entry or a registry row, so the producer does not redeploy.
+- **Routing you must test and audit** — You must show who receives which messages. A static list or rule table keeps that decision in one place, so you test and audit it as a unit.
+- **Collecting replies from several recipients** — You need answers back from several recipients. A recipient list does the scatter half; the gather half that correlates the answers belongs to [Scatter-Gather](scatter-gather.md). The list alone returns nothing.
+
+## Code sketch
+<!--meta block=sketch-->
+
+```typescript summary="TypeScript — compute the recipients, then collect an outcome per recipient"
+type Channel = "billing" | "fulfilment" | "audit" | "eu-tax";
+interface OrderPlaced { orderId: string; region: "US" | "EU"; total: number }
+// The list is data: one predicate per destination, and EVERY match gets a copy.
+const rules: { channel: Channel; wants: (o: OrderPlaced) => boolean }[] = [
+  { channel: "billing", wants: () => true },
+  { channel: "fulfilment", wants: (o) => o.total > 0 },
+  { channel: "audit", wants: (o) => o.total >= 10_000 },
+  { channel: "eu-tax", wants: (o) => o.region === "EU" },
+];
+const recipientsFor = (o: OrderPlaced): Channel[] =>
+  rules.filter((r) => r.wants(o)).map((r) => r.channel);
+
+type Outcome = { channel: Channel; ok: boolean; error?: unknown };
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("send timed out")), ms))]);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function dispatch(order: OrderPlaced, timeoutMs: number, maxAttempts: number, backoffMs: number): Promise<Outcome[]> {
+  const recipients = recipientsFor(order);
+  if (recipients.length === 0) {  // an empty list is a message nobody will ever see
+    await deadLetter.publish(order, "no recipient matched");
+    alertOnEmptyList(order.orderId); // alert on the rate, never a silent no-op
+    return [];
+  }
+  // per call only: a crash then broker redelivery replays the whole list unless outcomes are stored durably
+  const outcomes = new Map<Channel, Outcome>();
+  let pending = recipients;
+  for (let attempt = 1; attempt <= maxAttempts && pending.length > 0; attempt++) {
+    if (attempt > 1) await sleep(backoffMs * 2 ** (attempt - 2)); // back off so a briefly down recipient recovers
+    // one failed send must not hide the others; a long list also needs an in-flight cap, left out here
+    const settled = await Promise.allSettled(pending.map((c) => withTimeout(channels[c].publish(order), timeoutMs)));
+    settled.forEach((r, i) => outcomes.set(pending[i], {
+      channel: pending[i], ok: r.status === "fulfilled",
+      error: r.status === "rejected" ? r.reason : undefined,
+    }));
+    pending = pending.filter((c) => !outcomes.get(c)!.ok); // retry only what failed
+  }
+  for (const c of pending) await deadLetter.publish(order, `recipient ${c} still failing`); // per recipient
+  return [...outcomes.values()];
+}
+```
+
+## In the wild
+<!--meta block=wild-->
+
+- **Apache Camel** — current in 4.x; `recipientList()` computes the endpoints per exchange from an expression and sends a copy to each. {#wild-camel}
+- **Spring Integration** — recipients editable at runtime since 4.1; `RecipientListRouter` sends to every channel whose `selector-expression` evaluates true. {#wild-spring-integration}
+- **Amazon EventBridge** — 2019; every rule whose event pattern matches sends the event on to its targets, up to five per rule. {#wild-eventbridge}
+- **Apache NiFi** — current in 2.x; `RouteOnAttribute` with Route to Property name sends a copy to every relationship whose expression is true. {#wild-nifi}
+
+## Operating it
+<!--meta block=production-->
+
+### Tuning knobs
+<!--meta polarity=knob-->
+
+- **Dispatch concurrency** — Whether copies go out sequentially or in parallel, how many sends are in flight at once, and a timeout on each send. Cap in-flight sends at what the most rate-limited recipient accepts.
+- **Failure policy** — Stop at the first failed send or attempt every recipient and collect outcomes; the choice decides whether the broker or the dispatcher owns the retry.
+- **Per-recipient retry and dead-letter policy** — How many times one recipient is retried and where its copy goes when the retries run out. Work out attempts and backoff from the slowest recipient's p99 latency and how long the input channel can wait; a single shared policy lets the slowest recipient set the budget for all of them.
+- **List source and refresh** — Where the list comes from — inline config, a rule table, a registry read per message — and how often a cached copy of it is refreshed.
+
+### Signals to watch
+<!--meta polarity=signal-->
+
+- **Computed list size per message** — How many sends each message costs. Alert when its p95 passes the baseline you measured for that message type.
+- **Per-recipient delivery failure rate** — Broken out by destination, because an aggregate rate hides one recipient failing while the rest succeed.
+- **Empty-list rate** — Messages for which the computation matched nothing; they are delivered nowhere and raise no error on their own.
+- **Dispatch latency per message** — Grows with list length under sequential sending (the sum of all sends) and tracks the slowest recipient under parallel sending.
+
+### Failure modes under load
+<!--meta polarity=failure-->
+
+- **Partial delivery** — Some recipients acknowledged and some did not, so downstream systems disagree about the message.
+- **Silent empty list** — A rule change or a stale registry narrows the computation to nothing, and those messages disappear with no failure recorded anywhere.
+- **Duplicate delivery on retry** — A non-idempotent consumer applies the message twice when a retry re-sends to a recipient that already succeeded.
+- **One slow recipient stalls the dispatch** — Under sequential sending every other recipient waits behind the slowest, and the input channel backs up behind them.
+- **List source unavailable** — A registry or rule store read per message is a dependency that can stop routing entirely when it goes down.
+
+### Readiness checklist
+<!--meta polarity=check-->
+
+- Every consumer is idempotent — a retried dispatch delivers duplicates to recipients that already succeeded
+- An empty computed list goes to a dead-letter channel and is alerted on, never treated as a no-op
+- Delivery outcome is recorded per recipient, so a retry can target only the recipients that failed
+- The computed list is logged with the message correlation id, so one message path can be reconstructed
+- The list source has defined behaviour when it is unreachable — fail the dispatch or fall back to a cached list, never silently narrow it
+
+## Where it shows up
+<!--meta block=fluency-->
+
+<!-- fluency:start -->
+
+<!-- GENERATED by gen-tours from docs/data/learning-paths.json. Do not edit this block. -->
+
+- [Message Flow](../../themes/message-flow.md) — Deliver each message to every channel on a list that you keep as data. {#fluency-message-flow}
+
+<!-- fluency:end -->
+
+## How it relates
+<!--meta block=relationships-->
+
+<!-- relationships:start -->
+
+<!-- GENERATED by gen-relations from docs/data/relations.json. Do not edit this block. -->
+
+**Combines with**
+
+- [Scatter-Gather](./scatter-gather.md) — The scatter half can dispatch through a recipient list the router controls
+- [Splitter](./splitter.md) — A splitter feeds each fragment to the step that decides where that fragment goes
+- [Dead Letter Channel](./dead-letter-channel.md) — A list that computes to empty goes here instead of vanishing.
+- [Correlation Identifier](./correlation-identifier.md) — Log the computed list against the correlation id
+- [Wire Tap](./wire-tap.md) — A tap adds a discardable side copy to the list
+
+**Variant of**
+
+- [Message Router](./message-router.md) — Same dispatch decision, but N destinations instead of exactly one
+
+**Requires**
+
+- [Idempotency](./idempotency.md) — Retries re-send copies, so every consumer must be idempotent
+
+**Often confused with**
+
+- [Content-Based Router](./content-based-router.md) — A content-based router picks the first matching rule; a recipient list takes every match
+- [Fan-Out](./fan-out.md) — Fan-out copies to every consumer; a recipient list copies to a computed subset
+- [Publish-Subscribe](./pubsub.md) — The topic holds the subscriber set; the sender names no recipient.
+- [Routing Slip](./routing-slip.md) — A routing slip sends one message through an ordered chain of steps, each forwarding to the next; a recipient list sends a copy to every recipient at once.
+
+**Implemented by**
+
+- [Messaging & Eventing](../../capabilities/messaging.md) — Integration platforms and the Camel library ship the step that sends a message to a computed list of recipients as a ready-made building block.
+
+<!-- relationships:end -->

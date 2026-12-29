@@ -1,0 +1,281 @@
+---
+title: Content Enricher
+description: Adds missing data to a message from another source before it moves on
+area: messaging
+owner: Oleksandr Derechei
+tags: [messaging, decoupling, transformation]
+status: stable
+aliases: [message enricher, data enrichment, enrichment step, header enricher, enrich message]
+solves: [The next step needs the customer name and tier but the message only carries an id, Every consumer calls the same lookup service to fill in fields the sender left out, Adding a field to every message means changing every producer that sends it, Ten services each fetch the same reference data and break together when its source changes]
+asks: ["How do I fill in customer details on a queued event once, before several downstream consumers read it?", What is the pipeline step called that looks up extra fields by id and passes along a fuller event?, A note arrives with only a number on it; how can a middle step add the person's details?, Where should a cached reference-data join sit between two channels when the producer publishes thin events and cannot be changed?]
+---
+
+# Content Enricher
+
+Adds the data a message is missing, such as a customer profile or a price, by looking it up from another source before the message moves on.
+
+## What it is
+<!--meta block=description-->
+
+A message often carries only an id or a few fields, while the next step needs the full customer, price or address. Without a dedicated step, every consumer calls the lookup itself, so each one couples to the data source and repeats the call. A **content enricher** is a filter that reads the message, fetches the missing data from a resource, merges it in and forwards the larger message. Consumers then never learn where the data lives.
+
+## Explained
+<!--meta block=explain-->
+
+A content enricher is a step between two channels that adds missing data to a message. It reads a key from the message, such as a customer id, looks that key up in a database, a service or a cache, merges the result in and forwards the fuller message. Choose it over a lookup inside each consumer when several consumers need the same data and you want one place that knows the source. Choose [event-carried state transfer](./event-carried-state-transfer.md) instead (the producer puts the data in the event itself) when it can do so at no cost.
+
+- **An extra call on every message.** Latency and source load grow with traffic; cache hot keys and batch lookups.
+- **Stale or missing data.** A cache serves old values and a source can fail; set a lifetime and a default or dead-letter (side channel) rule.
+- **A new dependency.** A down source stops the flow; use a timeout and move failed messages aside.
+
+**Example.** Orders arrive at 3,000 a minute with a customer id only, and the fraud check needs country and tier. The enricher calls the customer service, which takes 40 ms, so each order is 40 ms slower and the service takes 3,000 calls a minute. A cache with a 10-minute lifetime and a 95% hit rate cuts that to 150 calls a minute. The cost is staleness: a customer upgraded 3 minutes ago shows the old tier for up to 7 more minutes. The fraud check can live with that. A check that needs a fresh tier would shorten the lifetime, and calls would rise toward 3,000 a minute.
+
+## How it works
+<!--meta block=structure-->
+
+```mermaid caption="Who knows where the customer data lives? Only the enricher. Steps 3 and 4 are the one lookup, so the consumer at step 6 receives a complete message and the source can change without touching it."
+flowchart LR
+    Prod["Order service"]:::ext
+    In[("Order channel")]
+    subgraph EN["Enricher"]
+        Step["Read key, merge result"]
+        Cache[("Cache")]
+    end
+    Src[("Customer service or database")]:::ext
+    Out[("Enriched channel")]
+    Cons["Fraud check"]:::ext
+    Prod -->|"1 order with customer id only"| In
+    In -->|"2 receive"| Step
+    Step -->|"3 look up the id"| Cache
+    Step -->|"4 on a miss, ask the source"| Src
+    Step -->|"5 forward the fuller message"| Out
+    Out -->|"6 deliver"| Cons
+    classDef ext stroke-dasharray:4 4
+```
+
+```mermaid caption="What happens when the source is slow or down? The enricher bounds its wait. A timeout turns an open-ended stall into one message sent to the dead-letter channel, and the rest of the stream keeps moving."
+sequenceDiagram
+    autonumber
+    participant E as Enricher
+    participant S as Source
+    participant O as Out channel
+    participant D as Dead-letter channel
+    E->>S: look up customer c-17
+    S-->>E: profile
+    E->>O: order plus profile
+    E->>S: look up customer c-18
+    Note over E,S: no answer within the timeout
+    E->>D: order c-18, enrichment failed
+```
+
+The enricher needs a **key** in the incoming message, such as a customer id, and an agreed rule for merging the result: which fields it adds, and which existing field wins on a clash. The source can be a database table, another service or a cache. An enricher that rewrites existing fields has become a [message translator](./message-translator.md), and one that decides where to send the message has become a [content-based router](./content-based-router.md).
+
+The lookup sits on the path of every message, so fast sources and cached hot keys keep flow latency low. A slow or failing source needs a defined policy: retry, send a default, or move the message aside.
+
+## Variations
+<!--meta block=variations-->
+
+- **Lookup enricher** — Reads a key from the message and fetches the extra fields from a database or service. The common case, and the one whose cost is a call per message.
+- **Self-contained enricher** — Adds data that needs no external source: a timestamp, the host name, a trace id. It costs nothing on the hot path, and it is a common way to add headers.
+- **Cached enricher** — Keeps recent lookups in memory so repeated keys skip the source. It cuts calls sharply for hot keys, and it makes stale data a possibility you must price.
+- **Batch enricher** — Collects a group of messages, asks the source for all their keys in one request and merges the answers back. It trades a little latency for far fewer calls.
+- **Enrich at the producer** — The sender includes the data in the message itself, as [event-carried state transfer](./event-carried-state-transfer.md) does. No lookup is needed at read time, and the producer takes on the job of knowing the data.
+- **Local-replica enricher** — Keeps a replicated copy of the reference data beside the enricher, so each lookup is local. The cost is keeping the copy fresh.
+
+## Trade-offs
+<!--meta block=tradeoffs-->
+
+### Pros
+<!--meta polarity=pro-->
+
+- **One place knows the data source** — consumers stay unaware of where the customer or price data lives.
+- **Producers stay small** — they send an id and need no access to the data the consumers want.
+- **The lookup is written once** — ten consumers no longer repeat the same call, so a source change touches one component.
+- **Consumers receive complete messages** — each step can run on the message alone, without a second round trip.
+
+### Cons
+<!--meta polarity=con-->
+
+- **Every message waits for one more call**, and the source sees as many calls as messages. Cache hot keys and batch.
+- **The source becomes a dependency** of the whole flow. Guard the call with a timeout and route failures to a [dead-letter channel](./dead-letter-channel.md).
+- **Cached data goes stale**, so a consumer can act on a value that has already changed. Set a lifetime from how fast the field changes.
+- **The message grows**, which raises broker and network cost. Add only the fields consumers use.
+- **A merge rule hides coupling** — consumers come to depend on enriched fields. Version the enriched schema as you would any other contract.
+- **Replays re-enrich with current data**, so output can differ from the first run, and a message moved aside loses its place in the key's order. Store the enriched output if exact replay matters.
+
+## When to use it
+<!--meta block=usage-->
+
+### Reach for it when
+<!--meta polarity=when-->
+
+- **A downstream step needs data the producer does not have**, and the data lives in one known place.
+- **Several consumers need the same extra fields**, so each one calling the source would repeat work and spread coupling.
+- **The producer should stay ignorant of the consumers' needs**, so adding a consumer never means changing the sender.
+
+### Avoid when
+<!--meta polarity=avoid-->
+
+- **The producer already has the data** and sending it costs little, so carry it in the message and skip the lookup.
+- **Only one consumer needs the data**, and it can look it up itself with no loss.
+- **The source cannot take the extra load or latency**, and no cache can hide it.
+
+## Examples
+<!--meta block=examples-->
+
+### Good
+<!--meta polarity=good-->
+
+- **A cached customer lookup for the fraud check** — Orders arrive at 3,000 a minute with a customer id only, and the fraud check needs country and tier. Put a [cache](../caching/cache-aside.md) with a 10-minute lifetime in front of the customer service. A 95% hit rate cuts source calls to 150 a minute. You pay in staleness: a tier changed 3 minutes ago stays old for up to 7 more, which the fraud check accepts.
+
+- **One enricher in front of ten consumers** — Ten consumers each call the customer service for every order. Move that call into one [filter](../architecture/pipe-filter.md) ahead of them. The lookup is now written once, so a change in the customer service touches one component instead of ten. The producer keeps sending only an id, and adding an eleventh consumer changes nothing upstream.
+
+- **A guarded lookup that moves failures aside** — Wrap the source call in a timeout and send a failed message to a [dead-letter channel](dead-letter-channel.md), so a down service does not block later orders. Moved orders wait unenriched until replayed and lose their place in the key's order, so check that consumers accept out-of-sequence messages.
+
+  ```typescript
+  // Enrich one order; a slow or failed lookup moves it aside.
+  async function enrich(order: Order): Promise<void> {
+    try {
+      // 200 ms is a placeholder; set it from the source's measured latency.
+      const c = await customers.get(order.customerId, AbortSignal.timeout(200));
+      await out.send({ ...order, country: c.country, tier: c.tier });
+    } catch (err) {
+      await deadLetter.send({ order, reason: String(err) });
+    }
+  }
+  ```
+
+- **Batched lookups for a busy stream** — Collect a group of messages, ask the source for all their keys in one request, and merge each answer back into its message. The source takes one call per group instead of one per message. Each message waits while its group fills, so cap both the group size and the wait, and send a partial group when the wait runs out.
+
+### Bad
+<!--meta polarity=bad-->
+
+- **Looking up data the producer already had** — The producer holds the customer's country, but sends only the id, and an enricher fetches the country back. Every message now pays a lookup, and the source becomes a dependency of the whole flow. Carry the field in the message instead, as [event-carried state transfer](event-carried-state-transfer.md) does, and skip the extra step.
+- **An enricher for a single consumer** — Only one consumer needs the extra fields, yet you add a separate enricher in front of it. You gain a component to run and a hop on every message, and nothing is shared. Let that consumer look the data up itself, and add an enricher when a second consumer needs the same fields.
+- **Every field added just in case** — You merge the whole customer record into each order, though consumers read two fields. The larger message raises broker and network cost on every hop. Add only the fields consumers use, and version the enriched schema like any other contract.
+- **A replay that rewrites history** — You replay last week's orders, and the enricher looks each customer up again with today's data. A customer who changed tier since then gets the new tier, so the replay disagrees with the first run. Store the enriched output when exact replay matters, rather than enriching again.
+
+## Use cases
+<!--meta block=usecases-->
+
+- **Order events that carry only an id** — Your order events hold a customer id, and the fraud, shipping and email steps all need the customer's country or address. One enricher fetches those fields once, so the three steps never call the customer service themselves.
+- **A sender you cannot or should not change** — The producer has no access to the reference data, or must stay ignorant of what consumers need. An enricher between the channels adds the data, so a new consumer with new needs never means a change to the sender.
+- **Stamping headers on every message** — Each message needs a timestamp, the host name or a trace id. An enricher adds them with no external source, so the step makes no remote call and cannot stall on a slow or down source.
+- **Joining events against local reference data** — Events flow through a stream processor that keeps a local copy of a reference table. Each event is enriched from that copy with no remote call.
+- **Fetching a large payload back after a claim check** — A producer stores a large payload and sends only a reference, as in a [claim check](claim-check.md). An enricher at the far end fetches the payload and merges it back, so the consumer receives a complete message.
+
+## Code sketch
+<!--meta block=sketch-->
+
+```typescript summary="TypeScript — look up the customer with a cache and a timeout, or dead-letter the message"
+interface Order { orderId: string; customerId: string }
+interface EnrichedOrder extends Order { country: string; tier: string }
+interface Customer { country: string; tier: string }
+
+const TTL_MS = 10 * 60_000; // cache lifetime; also cap the map size
+const cache = new Map<string, { value: Customer; expires: number }>();
+
+async function enrich(order: Order): Promise<EnrichedOrder> {
+  const hit = cache.get(order.customerId);
+  let customer = hit && hit.expires > Date.now() ? hit.value : undefined;
+
+  if (!customer) {
+    customer = await withTimeout(customers.get(order.customerId), 200); // bound the wait
+    cache.set(order.customerId, { value: customer, expires: Date.now() + TTL_MS });
+  }
+  return { ...order, country: customer.country, tier: customer.tier };
+}
+
+async function handle(order: Order) {
+  try {
+    await outChannel.send(await enrich(order));
+  } catch {
+    await deadLetter.send(order); // park it for inspection or a redrive; the stream keeps moving
+  }
+}
+```
+
+## In the wild
+<!--meta block=wild-->
+
+- **Apache Camel enrich and pollEnrich** — Camel 4; enrich() merges an endpoint's reply through an AggregationStrategy, and pollEnrich() polls a file or queue. {#wild-camel-enrich}
+- **Spring Integration enricher** — Since 2.1; the enricher sets payload properties from a sub-flow reply, and the header enricher adds headers. {#wild-spring-integration-enricher}
+- **Kafka Streams stream-table join** — GlobalKTable since 0.10.2 (2017); a KStream join with a KTable or GlobalKTable adds table fields to each event. {#wild-kafka-streams-join}
+- **Amazon EventBridge Pipes** — generally available December 2022; Lambda, Step Functions or an API enriches, and its response replaces the event, so return the merged message. {#wild-eventbridge-pipes}
+
+## Operating it
+<!--meta block=production-->
+
+### Tuning knobs
+<!--meta polarity=knob-->
+
+- **Lookup timeout** — How long to wait for the source. Too long stalls the flow behind one slow call; too short sends healthy messages to the dead-letter channel. Start near the p99 lookup latency plus a margin, and keep it below the flow's latency budget.
+- **Cache lifetime and size** — How long a looked-up value is reused and how many are kept. Sets the staleness window against the load on the source. Start from the longest age a consumer can tolerate for the fastest-changing field.
+- **Failure policy** — Whether a failed lookup retries, sends a default value or moves the message aside. The default value must be safe for every consumer.
+- **Batch size** — How many keys one lookup request carries, for a batch enricher. Larger batches cut calls and add waiting.
+
+### Signals to watch
+<!--meta polarity=signal-->
+
+- **Lookup latency, tail** — p99 of the call to the source. Every cache miss adds it to flow latency.
+- **Cache hit ratio** — Share of messages answered without calling the source. A fall means new keys or a lifetime too short.
+- **Lookup error and timeout rate** — Share of lookups that failed or timed out. Those messages go to the dead-letter channel or take a default, which the next signal counts.
+- **Messages enriched with a default** — A count of messages sent on with fallback values. A rise means consumers are quietly acting on guesses.
+
+### Failure modes under load
+<!--meta polarity=failure-->
+
+- **Source outage stops the flow** — With no timeout or fallback, every message waits on the source and the queue behind the enricher grows.
+- **Stale cache** — A value changes at the source and consumers keep acting on the old one until the lifetime ends.
+- **Expiry burst** — Many hot keys expire together and the source takes a spike of lookups at once. Add random jitter to each expiry, and refresh hot keys before they expire.
+- **Lookup per item on a batch** — One large message split into thousands of items makes thousands of calls to the source.
+
+### Readiness checklist
+<!--meta polarity=check-->
+
+- The merge rule names which fields are added and which side wins on a clash
+- Every lookup has a timeout
+- A failed lookup has a defined outcome that is safe for every consumer
+- The cache lifetime is chosen from how fast each field changes
+- The enriched message schema is versioned like any other contract
+
+## Where it shows up
+<!--meta block=fluency-->
+
+<!-- fluency:start -->
+
+<!-- GENERATED by gen-tours from docs/data/learning-paths.json. Do not edit this block. -->
+
+- [Message Flow](../../themes/message-flow.md) — Add missing data to a message by fetching it from another source in flight. {#fluency-message-flow}
+
+<!-- fluency:end -->
+
+## How it relates
+<!--meta block=relationships-->
+
+<!-- relationships:start -->
+
+<!-- GENERATED by gen-relations from docs/data/relations.json. Do not edit this block. -->
+
+**Combines with**
+
+- [Claim Check](./claim-check.md) — Fetches the missing data and merges it into the message
+- [Cache-Aside](../caching/cache-aside.md) — The lookup an enricher repeats for every message is a natural fit for a cache in front of the data source
+- [Pipe-and-Filter](../architecture/pipe-filter.md) — Is one filter in the pipeline, taking a message in and passing a larger one on
+- [Dead Letter Channel](./dead-letter-channel.md) — A message whose lookup fails or times out goes to the dead-letter channel instead of stalling the flow
+- [Message Encoding](./message-encoding.md) — The enriched message's schema is versioned like any other contract
+
+**Alternative to**
+
+- [Event-Carried State Transfer](./event-carried-state-transfer.md) — Looks up the missing data in flight, so the event stays small
+
+**Often confused with**
+
+- [Message Translator](./message-translator.md) — Adds data the message does not carry, fetched from another source
+- [Content-Based Router](./content-based-router.md) — Enricher adds data to the message; it never chooses where the message goes
+
+**Implemented by**
+
+- [Messaging & Eventing](../../capabilities/messaging.md) — Integration platforms and the Camel library ship the step that adds data to a message in flight as a ready-made building block.
+
+<!-- relationships:end -->
