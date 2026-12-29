@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { KbError, KbUsageError } from '../kb/corpus.js';
+import type { Caller } from '../kb/ops.js';
 import { writeRecordFixture } from '../lib/fixtures.js';
 import { LOCK_HELD, ReindexRefusal } from '../rag/reindex.js';
 import { makeSandbox, type Sandbox } from '../lib/sandbox.js';
@@ -573,6 +574,37 @@ describe('the security checks', () => {
       release();
       expect((await Promise.all(first)).map((a) => a.status)).toEqual(Array.from({ length: MAX_IN_FLIGHT }, () => 200));
       expect((await post(s.port, 'atlas_find', { q: 'x' })).status).toBe(200);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it('drops the read calls of clients that have gone and gives their slots back, and lets a write run on', async () => {
+    const slow = new Atlas(sb.dir, { ATLAS_RAG_STORE: 'file:tmp/none.json' }, () => undefined);
+    const heard: { name: string; signal: AbortSignal }[] = [];
+    vi.spyOn(slow, 'call').mockImplementation((params, caller) => {
+      const { signal } = caller as Caller;
+      heard.push({ name: (params as { name: string }).name, signal });
+      return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ content: [{ type: 'text', text: 'dropped' }] })));
+    });
+    const auth = { authorization: 'Bearer t' };
+    const s = await start({ token: 't' }, slow);
+    const sent = (target: string, body: unknown): http.ClientRequest => {
+      const req = http.request({ host: '127.0.0.1', port: s.port, method: 'POST', path: target, headers: { ...JSON_TYPE, ...auth }, agent: false });
+      req.on('error', () => undefined);
+      req.end(JSON.stringify(body));
+      return req;
+    };
+    try {
+      const write = sent('/tools/atlas_reindex', {});
+      const reads = [sent('/tools/atlas_find', { q: 'x' }), sent('/tools/atlas_find', { q: 'y' }), sent('/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'atlas_find', arguments: { q: 'z' } } })];
+      await vi.waitFor(() => expect(heard).toHaveLength(MAX_IN_FLIGHT));
+      for (const r of [write, ...reads]) r.destroy();
+      await vi.waitFor(() => expect(heard.filter((h) => h.signal.aborted).map((h) => h.name)).toEqual(['atlas_find', 'atlas_find', 'atlas_find']));
+      const next = sent('/tools/atlas_find', { q: 'w' });
+      await vi.waitFor(() => expect(heard).toHaveLength(MAX_IN_FLIGHT + 1));
+      next.destroy();
+      expect(heard.find((h) => h.name === 'atlas_reindex')?.signal.aborted).toBe(false);
     } finally {
       await s.close();
     }

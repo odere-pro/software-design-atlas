@@ -13,7 +13,8 @@ import { ragOf } from '../rag/rag.js';
 import { fileStore } from '../rag/store.js';
 import { sync } from '../rag/sync.js';
 
-import { main, quietOnClose, run } from './cli.js';
+import { parseArgs } from './args.js';
+import { main, quietOnClose, run, Session } from './cli.js';
 import { Corpus } from './corpus.js';
 import { today } from './data.js';
 import { BRIEF_MATCHES, BRIEF_MAX, FIND_LIMIT, FIND_MAX, publishedOps } from './ops.js';
@@ -532,6 +533,17 @@ describe('ls and find listings', () => {
     expect(JSON.parse((await kb(root, 'find', '--band', 'messaging', '--json')).out)).toHaveLength(1);
     expect(await kb(root, 'find')).toEqual({ code: 2, out: '', err: 'missing argument "q"' });
     expect((await kb(root, 'find', '', '--tag', 'messaging')).out).toBe((await kb(root, 'find', '--tag', 'messaging')).out);
+  });
+});
+
+describe('candidates', () => {
+  it('reads the pages once for a corpus, however many calls list it', () => {
+    const corpus = new Corpus(root);
+    const first = new Session(corpus, parseArgs([])).candidates();
+    expect(first.some((n) => n.hasExample === true)).toBe(true);
+    const text = vi.spyOn(corpus, 'text');
+    expect(new Session(corpus, parseArgs([])).candidates()).toEqual(first);
+    expect(text).not.toHaveBeenCalled();
   });
 });
 

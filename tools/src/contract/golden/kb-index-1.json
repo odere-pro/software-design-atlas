@@ -7,7 +7,7 @@
   "properties": {
     "$schema": { "type": "string", "const": "https://odere-pro.github.io/software-design-atlas/schema/kb-index-1.json", "description": "The address of this schema, so a reader that holds the index can fetch what its keys mean." },
     "contract": { "type": "string", "const": "kb-index/1", "description": "The contract and its major version: `kb-index/1`. A reader that knows only this one refuses any other value." },
-    "generator": { "type": "string", "description": "The program that wrote the file: tools/src/site/site-portable.ts." },
+    "generator": { "type": "string", "description": "The program that wrote the file: tools/src/site/site-publish.ts." },
     "pages": { "type": "array", "items": { "$ref": "#/$defs/page" }, "description": "Every built page, the home page first, then by area in structure order, then by route." }
   },
   "required": ["$schema", "contract", "generator", "pages"],

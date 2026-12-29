@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { CLI_OUTPUT_SCHEMAS, CONTRACTS, contractSchemas, SCHEMA_BASES, schemaDir, schemaUrl } from '../contract/contract.js';
-import { writeKbFixture, writeRecordFixture } from '../lib/fixtures.js';
+import { REAL_TREE_TIMEOUT, writeKbFixture, writeRecordFixture } from '../lib/fixtures.js';
 import { formatFinding, readSchemaDir, type JsonSchema, type SchemaSet } from '../lib/json-schema.js';
 import { fingerprint } from '../lib/kb-record.js';
 import { makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
@@ -1289,7 +1289,7 @@ describe('the fingerprint the kb-record/1 schema describes', () => {
     }
   });
 
-  it('is also the one the real tree’s records carry, for the first and the middle page of every kind', { timeout: 300_000 }, async () => {
+  it('is also the one the real tree’s records carry, for the first and the middle page of every kind', { timeout: REAL_TREE_TIMEOUT }, async () => {
     const real = new Corpus(REPO_ROOT);
     const rows = JSON.parse((await runAt(real, 'ls', '--json')).out) as { id: string; kind: string }[];
     const ids = KIND_SEQ.flatMap((kind) => {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -121,7 +122,7 @@ async function matchOf(temp: string, storeArg: string, name: string, embedder: s
 
 async function install(file: string, root: string, storeArg: string, body: Uint8Array, name: string, embedder: string, fingerprint: string): Promise<string | null> {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temp = `${file}.download`;
+  const temp = `${file}.${randomUUID()}.download`;
   try {
     fs.writeFileSync(temp, body);
     const problem = await matchOf(temp, storeArg, name, embedder, fingerprint);

@@ -13,6 +13,8 @@ timestamp: 2026-12-29T17:00:00Z
 - `Change` collects the files of one command. It parses each changed page again and refuses a fault that the page did not have before.
 - `commit` writes each new text to a temporary file first. It renames them only when all are written. A failure in the renames puts back what was replaced.
 - `commit` removes each temporary file, because a stray file beside a page reads as a page.
+- `put` also takes the text that the command read. `commit` compares it with the file and refuses the write when another command changed the file. Without that, 8 `link` commands at the same time all say "written" and keep 1 edge.
+- The compare and the renames run under a lock of the tree, `writeLockOf`. The lock is in the temporary folder of the system, because a stray file in the tree is a fault for some gates.
 - A page with a generator stamp and a data file with a generated note belong to their generator. A writer refuses the two.
 - A malformed value is a `KbUsageError` (exit 2): no JSON, a wrong shape, an id that is not an id. A value that the rules refuse is a `KbError` (exit 1): an unknown tag, a second edge, a block shape.
 

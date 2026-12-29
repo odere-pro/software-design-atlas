@@ -27,7 +27,8 @@ export interface RagStore {
   digest(): Promise<string | null>;
   setDigest(digest: string | null): Promise<void>;
   state(): Promise<Map<string, string>>;
-  upsert(docs: readonly StoredDoc[]): Promise<void>;
+  upsert(docs: readonly StoredDoc[], opts?: { readonly more?: boolean }): Promise<void>;
+  flush(): Promise<void>;
   remove(ids: readonly string[]): Promise<void>;
   vectors(): Promise<StoredVector[]>;
   close(): Promise<void>;
@@ -120,10 +121,16 @@ function load(file: string, label: string): StoreFile {
   };
 }
 
+const HELD_SHARE = 0.25;
+
 export function fileStore(file: string, label: string = file): RagStore {
   let cache: StoreFile | null = null;
   const data = (): StoreFile => (cache ??= load(file, label));
+  let held = 0;
+  let written = 0;
   const save = (): void => {
+    held = 0;
+    written = Object.keys(data().docs).length;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${String(process.pid)}.tmp`;
     fs.writeFileSync(tmp, `${JSON.stringify(data())}\n`);
@@ -148,10 +155,14 @@ export function fileStore(file: string, label: string = file): RagStore {
       save();
     },
     state: async () => new Map(Object.entries(data().docs).map(([id, d]) => [id, d.sha256])),
-    async upsert(docs) {
+    async upsert(docs, opts = {}) {
       const { docs: all } = data();
       for (const d of docs) all[d.row.doc] = { sha256: d.row.sha256, row: d.row, vector: d.vector };
-      save();
+      held += docs.length;
+      if (opts.more !== true || held > written * HELD_SHARE) save();
+    },
+    async flush() {
+      if (held > 0) save();
     },
     async remove(ids) {
       const { docs: all } = data();
@@ -259,6 +270,7 @@ export function sqliteStore(file: string, label: string = file): RagStore {
         for (const doc of docs) put.run(doc.row.doc, doc.row.sha256, JSON.stringify(doc.row), toBlob(doc.vector), doc.vector.length);
       });
     },
+    flush: async () => undefined,
     async remove(ids) {
       transaction((d) => {
         const drop = prep(d, 'DELETE FROM docs WHERE id = ?');

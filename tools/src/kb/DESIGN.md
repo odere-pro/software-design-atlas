@@ -27,6 +27,7 @@ timestamp: 2026-12-29T17:00:00Z
 - Help is read before the flags are checked, so `--help` and `-h` are never unknown.
 - The command line reads the arguments in `own` in its own way. With a filter, `find` needs no query. With `--all`, `record` takes no id. `resolve` also takes paths and URLs.
 - `run` writes only through `io`, so a test runs it in the process. A run with no `env` reads no store, so a gate that calls `run` stays on the keyword lane.
+- `catalogNode` keeps the facts of each page in the corpus. A scan of all pages costs about 55 ms, and a server lists them for most calls.
 - The hybrid lane is imported only when a call needs it. A call that reads no store thus never loads the modules of the store.
 - A filter that no page can match is an error that names the possible values. An empty answer reads as "the Atlas has nothing about it".
 - `record --all` builds all records before it prints the first one. A page that the record cannot hold then leaves stdout empty.

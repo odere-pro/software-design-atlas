@@ -96,7 +96,7 @@ export class Session {
 
   catalogNode(page: Page): CatalogNode {
     const m = this.corpus.meta(page.slug);
-    const facts = quickFacts(this.corpus.text(page.slug));
+    const facts = this.corpus.cached(`facts:${page.slug}`, () => quickFacts(this.corpus.text(page.slug)));
     return {
       id: page.slug,
       name: m.title,

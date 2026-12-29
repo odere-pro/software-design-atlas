@@ -146,6 +146,24 @@ describe('fileStore', () => {
     expect(fs.readdirSync(path.dirname(file))).toEqual(['store.json']);
   });
 
+  it('holds small batches back when told more follow, and writes them on flush, once', async () => {
+    const file = path.join(sb.dir, 'tmp/held.json');
+    const ids = (): string[] => Object.keys((JSON.parse(fs.readFileSync(file, 'utf8')) as { docs: object }).docs);
+    const store = fileStore(file);
+    await store.reset('hash');
+    const doc = (id: string) => ({ row: row(id, 'h'), body: '', vector: [1] });
+    await store.upsert(['a/1', 'a/2', 'a/3', 'a/4', 'a/5'].map(doc), { more: true });
+    expect(ids()).toHaveLength(5);
+    await store.upsert([doc('a/6')], { more: true });
+    expect(ids()).toHaveLength(5);
+    expect((await store.state()).size).toBe(6);
+    await store.flush();
+    expect(ids()).toHaveLength(6);
+    const { mtimeMs } = fs.statSync(file);
+    await store.flush();
+    expect(fs.statSync(file).mtimeMs).toBe(mtimeMs);
+  });
+
   it('refuses a file that is not JSON or not a store, and leaves it as it was', async () => {
     sb.write('bad.json', '{ not json');
     await expect(fileStore(path.join(sb.dir, 'bad.json')).state()).rejects.toThrow(StoreError);

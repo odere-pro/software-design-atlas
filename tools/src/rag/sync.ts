@@ -115,7 +115,10 @@ export async function sync(o: SyncOptions): Promise<SyncResult> {
   }
 
   if ((todo.length > 0 || gone.length > 0) && (await o.store.fingerprint()) !== null) await o.store.setFingerprint(null);
-  if (!sameModel) await o.store.reset(o.embedder.name);
+  if (!sameModel) {
+    await o.store.reset(o.embedder.name);
+    if (o.digest !== undefined && o.digest !== null) await o.store.setDigest(o.digest);
+  }
   const batches = Math.ceil(todo.length / o.batch);
   for (let b = 0; b < batches; b += 1) {
     const slice = todo.slice(b * o.batch, (b + 1) * o.batch);
@@ -123,8 +126,9 @@ export async function sync(o: SyncOptions): Promise<SyncResult> {
       o.signal?.throwIfAborted();
       const vectors = await o.embedder.embed(slice.map((t) => t.doc.body), 'document', o.signal);
       if (vectors.length !== slice.length) throw new Error(`${o.embedder.name} returned ${String(vectors.length)} vectors for ${String(slice.length)} texts`);
-      await o.store.upsert(slice.map((t, i): StoredDoc => ({ row: t.doc.row, body: t.doc.body, vector: vectors[i] as number[] })));
+      await o.store.upsert(slice.map((t, i): StoredDoc => ({ row: t.doc.row, body: t.doc.body, vector: vectors[i] as number[] })), { more: b + 1 < batches });
     } catch (e) {
+      await o.store.flush();
       return { counts, failure: `batch ${String(b + 1)} of ${String(batches)} failed: ${messageOf(e)}` };
     }
     for (const t of slice) counts[t.isNew ? 'added' : 'changed'] += 1;

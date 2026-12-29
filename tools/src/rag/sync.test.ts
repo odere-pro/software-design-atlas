@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Corpus } from '../kb/corpus.js';
 import { writeRecordFixture } from '../lib/fixtures.js';
@@ -10,7 +10,7 @@ import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from 
 import { hashEmbedder, type Embedder } from './embed.js';
 import { DOCS_FILE, HEADER_FILE, ragOf, type RagRow, type RagSet } from './rag.js';
 import { fileStore } from './store.js';
-import { bodyOf, pageOfDoc, rateClause, readTree, spec, sync } from './sync.js';
+import { bodyOf, pageOfDoc, rateClause, readTree, spec, sync, type TreeDoc } from './sync.js';
 
 const RAG = 'site/dist/rag';
 const STORE = 'tmp/rag.json';
@@ -140,6 +140,40 @@ describe('rag-sync', () => {
     expect((await run(null)).counts.unchanged).toBe(total);
     expect((await run()).counts.unchanged).toBe(total);
     expect(await store.digest()).toBe('d2');
+  });
+
+  it('records the build before the first vector, so a rerun after an interruption never mixes two builds', async () => {
+    const tree = readTree(path.join(sb.dir, RAG));
+    const store = fileStore(path.join(sb.dir, STORE));
+    const build = (n: number, batches: number): Embedder => {
+      let calls = 0;
+      return { name: 'm', embed: async (texts) => ((calls += 1) > batches ? Promise.reject(new Error('down')) : texts.map(() => [n])) };
+    };
+    const base = { docs: tree.docs, store, batch: 10, dryRun: false };
+    expect((await sync({ ...base, embedder: build(1, 1), digest: 'one' })).failure).toContain('down');
+    expect(await store.digest()).toBe('one');
+    expect((await sync({ ...base, embedder: build(2, Infinity), digest: 'two' })).failure).toBeNull();
+    expect(await store.digest()).toBe('two');
+    expect(new Set(Object.values(stored().docs).map((d) => d.vector[0]))).toEqual(new Set([2]));
+  });
+
+  it('writes a file store a few times its size over a sync of many batches, not once for each batch', async () => {
+    const [one] = readTree(path.join(sb.dir, RAG)).docs as [TreeDoc];
+    const docs = Array.from({ length: 600 }, (_, i): TreeDoc => ({ row: { ...one.row, doc: `breaker/${String(i)}` }, body: one.body }));
+    const real = fs.writeFileSync.bind(fs);
+    let bytes = 0;
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementation((file, data, options) => {
+      bytes += String(data).length;
+      real(file, data, options);
+    });
+    try {
+      const store = fileStore(path.join(sb.dir, STORE));
+      expect((await sync({ docs, store, embedder: hashEmbedder, batch: 5, dryRun: false })).failure).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(Object.keys(stored().docs)).toHaveLength(600);
+    expect(bytes / sb.read(STORE).length).toBeLessThan(8);
   });
 
   it('scopes a sync to pages: another page\'s stored documents are neither gone nor counted', async () => {

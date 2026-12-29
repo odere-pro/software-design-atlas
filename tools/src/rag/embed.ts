@@ -161,6 +161,7 @@ export async function postJson(name: string, url: string, body: unknown, signal:
         body: JSON.stringify(body),
         signal: AbortSignal.any([AbortSignal.timeout(t.timeoutMs), ...(signal === undefined ? [] : [signal])]),
       });
+      text = await res.text();
     } catch (e) {
       signal?.throwIfAborted();
       const timedOut = e instanceof Error && e.name === 'TimeoutError';
@@ -168,7 +169,6 @@ export async function postJson(name: string, url: string, body: unknown, signal:
       res = null;
       continue;
     }
-    text = await res.text();
     if (res.ok) break;
     failure = new EmbedError('http', `${name}: HTTP ${String(res.status)} from ${url}${after}: ${text.slice(0, ERROR_BODY_CHARS)}`, res.status);
     if (!retryable(res.status)) break;

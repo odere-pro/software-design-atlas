@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeSandbox, type Sandbox } from '../lib/sandbox.js';
-import { isLockHeld, LOCK_HELD, LOCK_STALE_MS, lockFileOf, lockStore, ReindexRefusal, takeLock } from './lock.js';
+import { GUARD_STALE_MS, isLockHeld, LOCK_BEAT_MS, LOCK_HELD, LOCK_STALE_MS, lockFileOf, lockStore, ReindexRefusal, takeLock } from './lock.js';
 
 const LOCK = 'tmp/rag.json.lock';
 const MINE = `${String(process.pid)}\n`;
@@ -80,6 +80,53 @@ describe('takeLock', () => {
     take(() => Date.now() + LOCK_STALE_MS + 60_000);
     expect(sb.read(LOCK)).toBe(MINE);
     noTemp();
+  });
+
+  it('leaves a stale lock to the process that took it over first', () => {
+    sb.write(LOCK, '4242\n');
+    vi.spyOn(process, 'kill').mockImplementationOnce(() => {
+      sb.write(LOCK, `${String(process.ppid)}\n`);
+      throw coded('ESRCH');
+    });
+    expect(refusal()).toContain(`(pid ${String(process.ppid)})`);
+    expect(sb.read(LOCK)).toBe(`${String(process.ppid)}\n`);
+    noTemp();
+  });
+
+  it('refuses while another process is taking the stale lock over, and drops a guard that one left behind', () => {
+    const dead = (): void => {
+      sb.write(LOCK, '4242\n');
+      sb.write(`${LOCK}.takeover`, '4243\n');
+    };
+    vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw coded('ESRCH');
+    });
+    dead();
+    refusal();
+    expect(sb.read(LOCK)).toBe('4242\n');
+    take(() => Date.now() + GUARD_STALE_MS + 1000);
+    expect(sb.read(LOCK)).toBe(MINE);
+    noTemp();
+  });
+
+  it('keeps a lock young while its holder runs, however long that is, and stops once it is let go', () => {
+    vi.useFakeTimers();
+    try {
+      const release = take();
+      const file = path.join(sb.dir, LOCK);
+      vi.advanceTimersByTime(3 * LOCK_STALE_MS);
+      expect(Date.now() - fs.statSync(file).mtimeMs).toBeLessThanOrEqual(LOCK_BEAT_MS);
+      expect(() => take(Date.now)).toThrow(LOCK_HELD);
+      sb.write(LOCK, '1\n');
+      const { mtimeMs } = fs.statSync(file);
+      vi.advanceTimersByTime(LOCK_BEAT_MS);
+      expect(fs.statSync(file).mtimeMs).toBe(mtimeMs);
+      sb.write(LOCK, MINE);
+      release();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('holds a lock whose pid is not yet written, or is not a pid, until it ages', () => {

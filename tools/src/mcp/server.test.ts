@@ -972,7 +972,7 @@ describe('serve and main, in-process', () => {
       const done = serve(['--root', own.dir], { stdin, stdout: out.stream, stderr: err.stream }, { ATLAS_RAG_STORE: 'file:tmp/flight.json', ATLAS_RAG_EMBED: 'ollama:m' });
       const lines = (): Record<string, unknown>[] => out.text().split('\n').filter((l) => l !== '').map((l) => JSON.parse(l) as Record<string, unknown>);
       stdin.write(`${request(1, 'tools/call', { name: 'atlas_reindex', arguments: {}, _meta: { progressToken: 'r' } })}\n`);
-      await vi.waitFor(() => expect(asked).toHaveLength(1), { timeout: 20_000 });
+      await vi.waitFor(() => expect(asked).toHaveLength(1), { timeout: 120_000 });
       stdin.write(`${request(2, 'ping')}\n`);
       await vi.waitFor(() => expect(lines()).toEqual([{ jsonrpc: '2.0', id: 2, result: {} }]));
       let next = 0;
@@ -981,7 +981,7 @@ describe('serve and main, in-process', () => {
           for (; next < asked.length; next += 1) (asked[next] as { answer(): void }).answer();
           expect(lines().at(-1)).toMatchObject({ id: 1 });
         },
-        { timeout: 20_000 },
+        { timeout: 120_000 },
       );
       const reindexed = (lines().at(-1) as { result: ToolResult }).result.structuredContent as { added: number; fresh: boolean };
       expect(reindexed.fresh).toBe(true);
@@ -991,7 +991,7 @@ describe('serve and main, in-process', () => {
 
       const before = asked.length;
       stdin.write(`${callLine(3, 'atlas_find', { q: 'threads hang dependency' })}\n`);
-      await vi.waitFor(() => expect(asked).toHaveLength(before + 1), { timeout: 20_000 });
+      await vi.waitFor(() => expect(asked).toHaveLength(before + 1), { timeout: 120_000 });
       stdin.end(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 3 } })}\n`);
       expect(await done).toBe(0);
       expect(asked.at(-1)?.signal.aborted).toBe(true);
@@ -1001,7 +1001,7 @@ describe('serve and main, in-process', () => {
       restore();
       own.cleanup();
     }
-  }, 60_000);
+  }, REAL_TREE_TIMEOUT);
 
   it('writes a fallback to the given stderr, and an Atlas built without one to the process\'s', async () => {
     const stdin = new PassThrough();

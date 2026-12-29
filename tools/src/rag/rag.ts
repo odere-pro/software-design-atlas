@@ -8,7 +8,7 @@ import { yamlInlineList, yamlScalar } from '../lib/frontmatter.js';
 import type { GroupFact } from '../lib/kb-attrs.js';
 import { clicksIn, serialize, type Block, type BodyNode, type Flow, type GroupNode, type HeadingNode, type Inline, type ListNode, type TableNode } from '../lib/kb-record.js';
 import { mapLinkTargets, splitTarget } from '../lib/links.js';
-import { rewriteTarget } from '../site/gen-site-docs.js';
+import { rewriteTarget } from '../lib/link-target.js';
 import { PUBLIC_ROOT } from '../site/site-output.js';
 
 export const RAG_DIR = 'rag';

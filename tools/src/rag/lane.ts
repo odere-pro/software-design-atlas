@@ -60,6 +60,16 @@ export interface Vectors {
   readonly hashes: ReadonlyMap<string, string>;
 }
 
+type OnEmbedder = (embedder: Embedder, asked: QueryCache) => void;
+
+interface Loading {
+  readonly store: string;
+  readonly stamp: string;
+  readonly vectors: Promise<Vectors>;
+  readonly waiting: OnEmbedder[];
+  opened: { readonly embedder: Embedder; readonly asked: QueryCache } | null;
+}
+
 export interface StoreInfo {
   readonly path: string;
   readonly embedder: string;
@@ -86,11 +96,12 @@ export type Ranked =
   | { readonly lane: 'keyword'; readonly store: StoreInfo | null; readonly fallback: string; readonly settings: null; readonly pages: null };
 
 export function storeStampOf(file: string): string {
-  const one = (f: string): string => {
+  const one = (f: string): { size: number; stamp: string } | null => {
     const st = fs.statSync(f, { throwIfNoEntry: false });
-    return st === undefined ? '-' : `${String(st.size)}:${String(st.mtimeMs)}`;
+    return st === undefined ? null : { size: st.size, stamp: `${String(st.size)}:${String(st.mtimeMs)}` };
   };
-  return `${one(file)}|${one(`${file}-wal`)}`;
+  const wal = one(`${file}-wal`);
+  return `${one(file)?.stamp ?? '-'}|${wal === null || wal.size === 0 ? '-' : wal.stamp}`;
 }
 
 export class HybridLane {
@@ -101,8 +112,9 @@ export class HybridLane {
   readonly #reindex: Reindex | undefined;
   readonly #queryCacheMax: number;
   #vectors: Vectors | null = null;
+  #loading: Loading | null = null;
   #set: { readonly corpus: Corpus; readonly set: RagSet } | null = null;
-  #cut: { readonly corpus: Corpus; readonly cut: Cut } | null = null;
+  #cut: { readonly corpus: Corpus; readonly cut: Promise<Cut> } | null = null;
   #stale: { readonly vectors: Vectors; readonly corpus: Corpus; readonly pages: readonly string[] } | null = null;
   readonly #queries = new Map<string, readonly number[]>();
   #loads = 0;
@@ -128,10 +140,38 @@ export class HybridLane {
     return this.storeArg() === null ? 'keyword' : 'hybrid';
   }
 
-  async vectors(storeArg: string, onEmbedder?: (embedder: Embedder, asked: QueryCache) => void): Promise<Vectors> {
+  async vectors(storeArg: string, onEmbedder?: OnEmbedder): Promise<Vectors> {
     const stamp = await stage(FAILED.storeSetting, () => storeStampOf(storeFileOf(storeArg, this.root)));
     const kept = this.#vectors;
     if (kept !== null && kept.store === storeArg && kept.stamp === stamp) return kept;
+    const under = this.#loading;
+    if (under !== null && under.store === storeArg && under.stamp === stamp) {
+      if (onEmbedder !== undefined) {
+        if (under.opened === null) under.waiting.push(onEmbedder);
+        else onEmbedder(under.opened.embedder, under.opened.asked);
+      }
+      return under.vectors;
+    }
+    const waiting = onEmbedder === undefined ? [] : [onEmbedder];
+    const loading: Loading = {
+      store: storeArg,
+      stamp,
+      waiting,
+      opened: null,
+      vectors: this.#load(storeArg, stamp, (embedder, asked) => {
+        loading.opened = { embedder, asked };
+        for (const tell of waiting) tell(embedder, asked);
+      }),
+    };
+    this.#loading = loading;
+    try {
+      return await loading.vectors;
+    } finally {
+      if (this.#loading === loading) this.#loading = null;
+    }
+  }
+
+  async #load(storeArg: string, stamp: string, onEmbedder: OnEmbedder): Promise<Vectors> {
     const store = openStore(storeArg, this.root);
     try {
       const named = await stage(FAILED.storeUnreadable, () => checkRecorded(store, this.env['ATLAS_RAG_EMBED'] ?? null));
@@ -144,14 +184,15 @@ export class HybridLane {
       const digest = await stage(FAILED.storeUnreadable, () => store.digest());
       const asked = new QueryCache(this.root, this.env, embedder.name, digest);
       this.#queries.clear();
-      onEmbedder?.(embedder, asked);
+      onEmbedder(embedder, asked);
       const built = await stage(FAILED.storeUnreadable, () => checkRecorded(store, embedder));
       if (!built.ok) throw new LaneFailure(FAILED.otherEmbedder, `${storeArg} holds ${recorded} vectors at digest ${String(built.recorded)}, and the live model is at ${String(built.live)}`);
+      const reread = this.#vectors !== null;
       const stored = await stage(FAILED.storeUnreadable, () => store.vectors());
       const fingerprint = await stage(FAILED.storeUnreadable, () => store.fingerprint());
       this.#vectors = { store: storeArg, stamp, embedder, asked, stored, fingerprint, hashes: new Map(stored.map((s) => [s.id, s.row.sha256])) };
       this.#loads += 1;
-      if (kept !== null) this.#log(`${storeArg} changed on disk; read ${String(stored.length)} vectors again`);
+      if (reread) this.#log(`${storeArg} changed on disk; read ${String(stored.length)} vectors again`);
       return this.#vectors;
     } finally {
       await store.close();
@@ -167,8 +208,16 @@ export class HybridLane {
   }
 
   async cut(corpus: Corpus): Promise<Cut> {
-    if (this.#cut === null || this.#cut.corpus !== corpus) this.#cut = { corpus, cut: await keptCut(corpus, (from) => this.#setOf(corpus, from)) };
-    return this.#cut.cut;
+    const kept = this.#cut;
+    if (kept !== null && kept.corpus === corpus) return kept.cut;
+    const made = { corpus, cut: keptCut(corpus, (from) => this.#setOf(corpus, from)) };
+    this.#cut = made;
+    try {
+      return await made.cut;
+    } catch (e) {
+      if (this.#cut === made) this.#cut = null;
+      throw e;
+    }
   }
 
   async storeInfo(v: Vectors, corpus: Corpus): Promise<StoreInfo> {

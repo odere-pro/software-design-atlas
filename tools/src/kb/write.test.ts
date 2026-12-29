@@ -16,7 +16,7 @@ import { Corpus, type Page } from './corpus.js';
 import { splitFrontmatter } from './edit.js';
 import { parsePage } from './page.js';
 import { flagsOf, usageLine } from './spec.js';
-import { Change, commonHeading, placeNew, withProfile } from './write.js';
+import { Change, commonHeading, placeNew, withProfile, writeLockOf } from './write.js';
 
 const TODAY = '2026-09-28';
 const BREAKER = 'docs/patterns/distributed/resilience/breaker.md';
@@ -369,6 +369,47 @@ describe('link', () => {
       fs.chmodSync(dir, 0o755);
     }
     expect(sb.snapshot()).toEqual(before);
+  });
+
+  it('refuses a write over a file another command changed after this one read it, keeps the other one\'s edge, and lands on a rerun', async () => {
+    const theirs = { a: 'queue', verb: 'combines-with', b: 'breaker', note_a: 'theirs', note_b: 'theirs' };
+    const argv = ['link', 'retry', 'combines-with', 'queue', '--note', 'mine'];
+    const real = fs.readFileSync.bind(fs);
+    let raced = false;
+    const spy = vi.spyOn(fs, 'readFileSync').mockImplementation(((file: fs.PathOrFileDescriptor, options: BufferEncoding) => {
+      const text = real(file, options);
+      if (!raced && String(file) === path.join(root, RELATIONS)) {
+        raced = true;
+        const now = JSON.parse(String(text)) as RelationsFile;
+        fs.writeFileSync(path.join(root, RELATIONS), JSON.stringify({ ...now, relations: [...now.relations, theirs] }));
+      }
+      return text;
+    }) as typeof fs.readFileSync);
+    let said: string;
+    try {
+      said = await fails(...argv);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(said).toBe(`${RELATIONS} changed while this command ran, so nothing was written; run it again`);
+    expect(json<RelationsFile>(RELATIONS).relations.at(-1)).toEqual(theirs);
+    expect(read(RETRY)).not.toContain('mine');
+    await ok(...argv);
+    expect(json<RelationsFile>(RELATIONS).relations.slice(-2).map((r) => r.note_a)).toEqual(['theirs', 'mine']);
+  });
+
+  it('writes under a lock of the tree: a write waits for the one that holds it, then says who does', () => {
+    const change = new Change(root);
+    change.put('docs/fresh.json', '{}');
+    fs.writeFileSync(writeLockOf(root), `${String(process.pid)}\n`);
+    try {
+      expect(() => change.commit(30)).toThrow(/^another kb\.mjs write holds .*\.lock \(pid \d+\), so nothing was written; run it again$/);
+      expect(fs.existsSync(path.join(root, 'docs/fresh.json'))).toBe(false);
+    } finally {
+      fs.rmSync(writeLockOf(root));
+    }
+    expect(change.commit()).toBe(1);
+    expect(fs.existsSync(writeLockOf(root))).toBe(false);
   });
 
   it('creates the folders a new file needs, and removes them again when the write fails', () => {

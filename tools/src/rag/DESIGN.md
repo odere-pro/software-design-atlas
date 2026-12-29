@@ -26,7 +26,7 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 
 ### How a document is written
 
-- A link points where the published page points, as `gen-site-docs.ts` writes it. The bytes of a document never depend on `SITE_URL`.
+- A link points where the published page points, as `rewriteTarget` of `tools/src/lib/link-target.ts` writes it. The bytes of a document never depend on `SITE_URL`.
 - A fence is one backtick longer than the longest run inside it.
 - `renderDoc` does not use `printFrontmatter`. That function promises a block that reads back as written, and a null or a number does not.
 - `ragOf` refuses two documents with one id or one path, because a sync uses the two as keys. It sorts by code unit, so the order is the same on each machine.
@@ -54,6 +54,7 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 - `keepAliveOf` answers null for `server`. The request then has no `keep_alive`, and the value of the server holds.
 - A host is read as Ollama reads it: with no scheme it is http, and with no port it is 11434.
 - A request is tried again after each delay of `RETRY_DELAYS_MS` when there is no answer, a timeout, a 429 or a 5xx. Another 4xx fails at once, because the server refuses it each time.
+- An answer whose body stops early counts as no answer, so it is tried again.
 - `LEAST_TIMEOUT_MS` is the lowest value of `ATLAS_EMBED_TIMEOUT_MS`. A shorter wait stops each batch.
 - `ollamaDigest` sends one request and never tries again. The digest guards a comparison and is not worth the wait. `/api/show` has no digest, so the function reads the model list.
 - `otherDigest` is true only when the two digests are known and differ. A server that reports none proves nothing.
@@ -65,6 +66,7 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 ## The store, `store.ts`
 
 - A store keeps the vector, the row of `docs.jsonl`, the name of the embedder, the digest of the model and the fingerprint of the corpus. It never decides what is stale: the sync compares the hashes.
+- `fileStore` writes its whole file each time. While `more` batches follow, it waits until the new documents pass `HELD_SHARE` of the written ones. A sync of 13,927 documents thus writes 191 megabytes and not 3,488. A process that is killed can lose the documents that wait.
 - A null fingerprint says that a sync is part done.
 - No adapter keeps the body. The hash of the row says which body the vector came from.
 - The `file` adapter writes the whole file through a temporary file and a rename. A crash leaves the last complete write.
@@ -87,6 +89,9 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 - A lock whose pid is not written yet counts as held until it is stale by age.
 - A stale lock is replaced by a rename, never removed and made again. No taker thus sees an empty path.
 - A lock that disappears while it is read is tried again `LOCK_TRIES` times.
+- `takeOver` works under a guard file, `<lock>.takeover`, and looks at the lock again there. Without the guard, two processes can both take one stale lock.
+- The guard is held for less than a millisecond. A guard older than `GUARD_STALE_MS` belongs to a dead process, so the next taker removes it.
+- The holder sets the time of its lock each `LOCK_BEAT_MS`. A sync that runs longer than `LOCK_STALE_MS` thus keeps its lock.
 - Only a lock that still holds the pid of this process is removed at the end.
 
 ## The sync, `sync.ts`
@@ -96,6 +101,8 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 - A store with vectors of another embedder, or of another build of the same model, is reset first. All its documents then count as changed.
 - The run sets the fingerprint to null before its first write. Only a finished run sets it to the fingerprint of the corpus. A run that stopped thus never claims to be fresh.
 - The batches before a failed one stay in the store, so the next run embeds only the rest.
+- The digest goes into the store directly after `reset`, before the first vector. If it goes in last, a rerun after an interruption can mix the vectors of two builds.
+- The sync tells `upsert` that `more` batches follow, and it calls `flush` when a batch fails.
 - With `pages`, a document of another page is not removed and not counted.
 - The summary gives the documents in a second, so a slow embedder shows before the next full run.
 
@@ -113,7 +120,7 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 - The two programs use one function, `assetName`, so they cannot disagree about the name. The fingerprint in the name joins the store with the corpus of the site.
 - The fetch does not trust the network. Each request has a timeout. The size limit holds on `content-length` and again on the bytes, so a false header does not help.
 - The body must match the sha256 file before it is written. Nothing without a check is opened as a database.
-- The body goes to `<store>.download` first. It replaces the store only when it records the correct embedder, fingerprint and digest. A failed fetch thus leaves the store that was there.
+- The body goes to a temporary file with a random name first, so two fetches never share one. It replaces the store only when it records the correct embedder, fingerprint and digest. A failed fetch thus leaves the store that was there.
 - The temporary file is always removed. A store that does not match answers from another corpus or another model.
 - `publish.ts` uploads nothing. The workflow does that.
 
@@ -125,6 +132,9 @@ The module builds the contract `kb-rag/1` from the page records and from nothing
 - The vectors stay in memory until the store file or its write-ahead log changes. A SQLite write goes to the log first, so the main file alone can look unchanged.
 - The embedder gets the question before the vectors are read, and the two run at the same time. A store that fails first leaves the failure of the embedder unheard, so `early.catch` stops an unhandled rejection.
 - The cut and the stale pages stay while the corpus object is the same.
+- Calls that arrive together share one load of the vectors and one cut. Each load holds about 228 megabytes at 4,096 dimensions. A call that joins a load still embeds its own question at the same time.
+- A load that fails fails for each call that shares it. The next call loads again.
+- `storeStampOf` reads an empty write-ahead log as no log. Each reader makes an empty one while it is open, and that is no change of the store.
 - `ATLAS_RAG_REINDEX=auto` first brings the stale pages level, up to `AUTO_REINDEX_MAX` documents. One edited page costs about a second. A larger change waits for an explicit reindex.
 - `loads` counts the reads that walk each document. The MCP server compares it to know when to compact its heap.
 - When the reranker fails, the order stays as it was. A search is worth more than the step that improves it.

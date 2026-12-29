@@ -43,6 +43,8 @@ function stub(routes: Record<string, { status: number; body: string | Uint8Array
   }) as typeof fetch;
 }
 
+const downloads = (): string[] => fs.readdirSync(sb.dir, { recursive: true, encoding: 'utf8' }).filter((n) => n.includes('.download'));
+
 const sha = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
 
 const asset = (body: Uint8Array, sum: string = `${sha(body)}  ${NAME}\n`) => ({
@@ -86,7 +88,7 @@ describe('rag-fetch trust', () => {
     const r = await got({ [`${RELEASE}/${NAME}`]: { status: 200, body: b }, [`${RELEASE}/${NAME}.sha256`]: { status: 404, body: '' } });
     expectFail(r, `${NAME} has no checksum beside it`);
     expect(sb.exists('tmp/rag.sqlite')).toBe(false);
-    expect(sb.exists('tmp/rag.sqlite.download')).toBe(false);
+    expect(downloads()).toEqual([]);
   });
 
   it('refuses a checksum file that cannot be fetched', async () => {
@@ -107,7 +109,7 @@ describe('rag-fetch trust', () => {
     expectFail(r, 'does not hash to the sha256 beside it');
     expect(r.err).not.toContain(sb.dir);
     expect(sb.exists('tmp/rag.sqlite')).toBe(false);
-    expect(sb.exists('tmp/rag.sqlite.download')).toBe(false);
+    expect(downloads()).toEqual([]);
   });
 
   it('refuses a content-length over the cap before reading the body', async () => {
@@ -158,9 +160,7 @@ describe('rag-fetch', () => {
     const r = await capture(specOf(f), ARGS, sb.dir);
     expectPass(r);
     expect(r.out).toContain(NAME);
-    expect(sb.exists('tmp/rag.sqlite')).toBe(true);
-    expect(sb.exists('tmp/rag.sqlite.download')).toBe(false);
-    expect(sb.exists('tmp/rag.sqlite.lock')).toBe(false);
+    expect(fs.readdirSync(`${sb.dir}/tmp`)).toEqual(['rag.sqlite']);
   });
 
   it('leaves the store as it was while another reindex holds its lock, and removes the download', async () => {
@@ -171,7 +171,7 @@ describe('rag-fetch', () => {
     expectFail(r, `${LOCK_HELD}tmp/rag.sqlite.lock (pid ${String(process.pid)}); try again when it finishes`);
     expect(sb.read('tmp/rag.sqlite')).toBe('old');
     expect(sb.read('tmp/rag.sqlite.lock')).toBe(`${String(process.pid)}\n`);
-    expect(sb.exists('tmp/rag.sqlite.download')).toBe(false);
+    expect(downloads()).toEqual([]);
   });
 
   it('lets an error taking the lock other than a held lock through, and removes the download', async () => {
@@ -180,7 +180,14 @@ describe('rag-fetch', () => {
     const f = stub({ ...goodHeader, ...asset(await storeBytes(EMBED, FP)) });
     await expect(capture(specOf(f), ARGS, sb.dir)).rejects.toThrow(/ELOOP/);
     expect(sb.read('tmp/rag.sqlite')).toBe('old');
-    expect(sb.exists('tmp/rag.sqlite.download')).toBe(false);
+    expect(downloads()).toEqual([]);
+  });
+
+  it('lets two fetches of one store run at once, each with its own download', async () => {
+    const f = stub({ ...goodHeader, ...asset(await storeBytes(EMBED, FP)) });
+    const both = await Promise.all([capture(specOf(f), ARGS, sb.dir), capture(specOf(f), ARGS, sb.dir)]);
+    both.forEach((r) => expectPass(r));
+    expect(fs.readdirSync(`${sb.dir}/tmp`)).toEqual(['rag.sqlite']);
   });
 
   it('replaces a store already there', async () => {

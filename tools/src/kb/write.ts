@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { frontmatter, printFrontmatter } from '../lib/frontmatter.js';
@@ -28,6 +30,7 @@ import {
   type WildInput,
 } from './blocks.js';
 import { DATA, KbError, KbUsageError, readJsonFile, type Kind, type Page } from './corpus.js';
+import { ReindexRefusal, takeLock } from '../rag/lock.js';
 import { dataBytes, readData } from './data.js';
 import { blockSpans, eolOf, fmShapeProblem, putBlock, refuseStamped, rewriteFrontmatter, splitFrontmatter, type FmChange } from './edit.js';
 import { collapse, inlineMd, plainTokens } from './inline.js';
@@ -44,23 +47,61 @@ export interface WriteOptions {
   readonly today: string;
 }
 
+export const WRITE_WAIT_MS = 10_000;
+
+const WRITE_POLL_MS = 10;
+
+export function writeLockOf(root: string): string {
+  return path.join(os.tmpdir(), `kb-write-${createHash('sha256').update(fs.realpathSync(root)).digest('hex').slice(0, 16)}.lock`);
+}
+
+function lockWrites(root: string, waitMs: number): () => void {
+  const file = writeLockOf(root);
+  const until = performance.now() + waitMs;
+  const nap = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+  for (;;) {
+    try {
+      return takeLock(file, file);
+    } catch (e) {
+      if (!(e instanceof ReindexRefusal)) throw e;
+      if (performance.now() >= until) {
+        const holder = /\(pid .*?\)/.exec(e.message)?.[0] as string;
+        throw new KbError(`another kb.mjs write holds ${file} ${holder}, so nothing was written; run it again`);
+      }
+      Atomics.wait(nap, 0, 0, WRITE_POLL_MS);
+    }
+  }
+}
+
 export class Change {
   readonly root: string;
   readonly files = new Map<string, string>();
+  readonly #read = new Map<string, string | null>();
 
   constructor(root: string) {
     this.root = root;
   }
 
-  put(rel: string, text: string): void {
+  put(rel: string, text: string, read?: string | null): void {
     this.files.set(rel, text);
+    if (read !== undefined) this.#read.set(rel, read);
   }
 
-  commit(): number {
+  commit(waitMs: number = WRITE_WAIT_MS): number {
+    const release = lockWrites(this.root, waitMs);
+    try {
+      return this.#write();
+    } finally {
+      release();
+    }
+  }
+
+  #write(): number {
     const writes: { abs: string; text: string; old: string | null; tmp: string }[] = [];
     for (const [rel, text] of this.files) {
       const abs = path.join(this.root, rel);
       const old = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+      if (this.#read.has(rel) && this.#read.get(rel) !== old) throw new KbError(`${rel} changed while this command ran, so nothing was written; run it again`);
       if (old === text) continue;
       if (rel.endsWith('.md')) {
         const had = new Set(old === null ? [] : parsePage(old).problems.map((p) => p.message));
@@ -225,7 +266,7 @@ function cmdSet(s: Session, io: Io): number {
   const raw = frontmatter(s.corpus.root, page.source, { raw: true });
   const out = rewriteFrontmatter(raw, changes, eolOf(fm)) + body;
   const change = new Change(s.corpus.root);
-  change.put(page.source, out);
+  change.put(page.source, out, source);
   const wrote = change.commit();
   io.out(`${page.slug}: ${touched.join(' ')}${wrote === 0 ? ' (unchanged)' : ''}`);
   return 0;
@@ -316,9 +357,9 @@ function cmdLink(s: Session, io: Io, opts: WriteOptions): number {
   const next: RelationsFile = { ...data.value, relations: [...data.value.relations, record] };
   const change = new Change(s.corpus.root);
   const { bySlug } = pageRefs(s);
-  change.put(DATA.relations, dataBytes(data, next, opts.today));
-  change.put(from.source, withRelations(s, from, fromText, next, bySlug));
-  change.put(to.source, withRelations(s, to, toText, next, bySlug));
+  change.put(DATA.relations, dataBytes(data, next, opts.today), data.current);
+  change.put(from.source, withRelations(s, from, fromText, next, bySlug), fromText);
+  change.put(to.source, withRelations(s, to, toText, next, bySlug), toText);
   change.commit();
   io.out(`${from.slug} —[${verb}]→ ${to.slug} written to ${DATA.relations}, and both pages' relationships blocks rendered from it. ${REBUILD}`);
   return 0;
@@ -355,9 +396,9 @@ function cmdUnlink(s: Session, io: Io, opts: WriteOptions): number {
   if (Object.keys(pins).length === 0) delete (next as { group_order?: unknown }).group_order;
   const change = new Change(s.corpus.root);
   const { bySlug } = pageRefs(s);
-  change.put(DATA.relations, dataBytes(data, next, opts.today));
-  change.put(a.source, withRelations(s, a, aText, next, bySlug));
-  change.put(b.source, withRelations(s, b, bText, next, bySlug));
+  change.put(DATA.relations, dataBytes(data, next, opts.today), data.current);
+  change.put(a.source, withRelations(s, a, aText, next, bySlug), aText);
+  change.put(b.source, withRelations(s, b, bText, next, bySlug), bText);
   change.commit();
   for (const [page, other] of [
     [a, b],
@@ -382,7 +423,7 @@ function putPageBlock(s: Session, page: Page, text: string, name: string, lines:
 
 function commitPage(s: Session, page: Page, text: string): number {
   const change = new Change(s.corpus.root);
-  change.put(page.source, text);
+  change.put(page.source, text, s.corpus.text(page.slug));
   return change.commit();
 }
 
@@ -652,7 +693,7 @@ function cmdNew(s: Session, io: Io, opts: WriteOptions): number {
   const at = rawOrder === null ? area.pages.length : Math.min(Number(rawOrder) - 1, area.pages.length);
   const areas = structure.value.areas.map((a) => (a.id === area.id ? { ...a, pages: [...a.pages.slice(0, at), row, ...a.pages.slice(at)] } : a));
   const change = new Change(s.corpus.root);
-  change.put(DATA.structure, dataBytes(structure, { ...structure.value, areas }, opts.today));
+  change.put(DATA.structure, dataBytes(structure, { ...structure.value, areas }, opts.today), structure.current);
 
   const self: PageRef = { slug: id, route, source, title };
   const { bySlug, byRoute } = pageRefs(s, [self]);
@@ -661,7 +702,7 @@ function cmdNew(s: Session, io: Io, opts: WriteOptions): number {
     const paths = readData<LearningPaths>(s.corpus.root, DATA.paths);
     const order = areas.flatMap((a) => a.pages).filter((p) => p.source.split('/')[1] === kind.folder).map((p) => p.slug);
     lp = withProfile(paths.value, order, id, { id, label: title, stages: [] });
-    change.put(DATA.paths, dataBytes(paths, lp, opts.today));
+    change.put(DATA.paths, dataBytes(paths, lp, opts.today), paths.current);
   }
   const relations = s.corpus.relations;
   const fm = printFrontmatter([
@@ -689,6 +730,7 @@ function cmdNew(s: Session, io: Io, opts: WriteOptions): number {
           ? renderRelations(id, relations, { verbs: s.corpus.model.verbs, relOrder: s.corpus.model.relOrder, pages: bySlug })
           : renderTour(id, lp as LearningPaths, { pages: byRoute }),
     }),
+    null,
   );
   change.commit();
   io.out(`${source} written, with its row in ${DATA.structure}${kind.id === 'theme' ? ` and its profile in ${DATA.paths}` : ''}. Next:`);

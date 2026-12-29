@@ -370,6 +370,19 @@ describe('retries and the timeout', () => {
     await expect(embedderOf('ollama:m', {}).embed(['x'])).rejects.toThrow(/^ollama:m: HTTP 500 from http:\/\/localhost:11434\/api\/embed after 4 tries: .*overloaded/);
   });
 
+  it('retries an answer whose body breaks off, and names the server when each one does', async () => {
+    const broken = (): Response => new Response(new ReadableStream({ start: (c) => c.error(new TypeError('terminated')) }));
+    let n = 0;
+    vi.stubGlobal('fetch', () => {
+      n += 1;
+      return Promise.resolve(n < 3 ? broken() : json({ embeddings: [[1]] }));
+    });
+    expect(await embedderOf('ollama:m', {}).embed(['x'])).toEqual([[1]]);
+    expect(slept).toEqual([1000, 2000]);
+    vi.stubGlobal('fetch', () => Promise.resolve(broken()));
+    await expect(embedderOf('ollama:m', {}).embed(['x'])).rejects.toMatchObject({ kind: 'unreachable', message: 'ollama:m: http://localhost:11434/api/embed did not answer: terminated after 4 tries' });
+  });
+
   it('fails at once on a 4xx other than 429', async () => {
     const asked = network(() => json({ error: 'bad input' }, 400));
     await expect(embedderOf('ollama:m', {}).embed(['x'])).rejects.toThrow(/^ollama:m: HTTP 400 from http:\/\/localhost:11434\/api\/embed: .*bad input/);

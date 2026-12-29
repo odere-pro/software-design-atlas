@@ -474,6 +474,49 @@ describe('the default lane and the retrieval set', () => {
     expect(other.fingerprint).toBe(one.fingerprint);
   });
 
+  it('shares one load and one cut between calls that arrive together, each question still embedded', async () => {
+    const { lane, lines } = logged({ ATLAS_RAG_STORE: `file:${STORE}` });
+    const s = session();
+    const answers = await Promise.all(['retry', 'queue', 'storm', 'breaker'].map((q) => lane.rank(q, s, 3)));
+    expect(answers.map((a) => a.lane)).toEqual(['hybrid', 'hybrid', 'hybrid', 'hybrid']);
+    expect(lane.loads).toBe(2);
+    expect(lines).toEqual([]);
+    const alone = hybrid(await logged({ ATLAS_RAG_STORE: `file:${STORE}` }).lane.rank('storm', session(), 3));
+    expect(hybrid(answers[2] as Ranked).pages.map((p) => p.node.id)).toEqual(alone.pages.map((p) => p.node.id));
+  });
+
+  it('gives the embedder at once to a call that joins a load whose embedder is open', async () => {
+    const { lane } = logged({});
+    const told: string[] = [];
+    let late: Promise<unknown> = Promise.resolve();
+    const first = await lane.vectors(`file:${STORE}`, () => {
+      late = lane.vectors(`file:${STORE}`, (embedder) => told.push(embedder.name));
+    });
+    expect(await late).toBe(first);
+    expect(told).toEqual([hashEmbedder.name]);
+    expect(lane.loads).toBe(1);
+  });
+
+  it('fails every call that shared a failed load, and loads again for the next', async () => {
+    const LATER = 'tmp/later.json';
+    const { lane } = logged({ ATLAS_RAG_STORE: `file:${LATER}` });
+    const failed = await Promise.all([lane.rank('retry', session(), 3), lane.rank('queue', session(), 3)]);
+    expect(failed.map((a) => a.fallback)).toEqual([failedText(FAILED.storeEmpty), failedText(FAILED.storeEmpty)]);
+    await sync({ docs: treeDocs(), store: fileStore(path.join(root, LATER)), embedder: hashEmbedder, batch: 64, dryRun: false, fingerprint });
+    hybrid(await lane.rank('retry', session(), 3));
+  });
+
+  it('makes a cut again after one that failed', async () => {
+    const { lane } = logged({});
+    const corpus = new Corpus(root);
+    const spy = vi.spyOn(corpus, 'cached').mockImplementationOnce(() => {
+      throw new Error('EMFILE');
+    });
+    await expect(lane.cut(corpus)).rejects.toThrow('EMFILE');
+    spy.mockRestore();
+    expect((await lane.cut(corpus)).fingerprint).toBe(fingerprint);
+  });
+
   it('counts each load that walks every document: a retrieval set cut, a store read, and nothing it kept', async () => {
     const { lane } = logged({ ATLAS_RAG_STORE: `file:${STORE}` });
     expect(lane.loads).toBe(0);
@@ -511,6 +554,8 @@ describe('storeStampOf', () => {
     expect(storeStampOf(file)).toBe('-|-');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, 'x');
+    expect(storeStampOf(file)).toMatch(/^1:[\d.]+\|-$/);
+    fs.writeFileSync(`${file}-wal`, '');
     expect(storeStampOf(file)).toMatch(/^1:[\d.]+\|-$/);
     fs.writeFileSync(`${file}-wal`, 'yy');
     expect(storeStampOf(file)).toMatch(/^1:[\d.]+\|2:[\d.]+$/);

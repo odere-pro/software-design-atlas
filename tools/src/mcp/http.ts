@@ -5,7 +5,7 @@ import type { Writable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 
 import { CONTRACTS } from '../contract/contract.js';
-import { textOf } from '../kb/ops.js';
+import { textOf, type Caller } from '../kb/ops.js';
 import { isObject } from '../lib/data-json.js';
 
 import { ERR, failureOf, INTERNAL_ERROR, LateCall, messageOf, refusalOf, RpcError } from './errors.js';
@@ -344,19 +344,30 @@ function within<T>(call: Promise<T>, ms: number): Promise<T | 'late'> {
   return Promise.race([call, late]).finally(() => clearTimeout(timer));
 }
 
+function callerOf(res: http.ServerResponse, writes: boolean): Caller {
+  const gone = new AbortController();
+  if (!writes) {
+    res.once('close', () => {
+      if (!res.writableFinished) gone.abort(new Error('the client went away'));
+    });
+  }
+  return { signal: gone.signal, progress: null };
+}
+
 interface Dispatch {
   readonly atlas: Atlas;
   readonly slots: Slots;
   readonly reindexMs: number;
   readonly log: (line: string) => void;
   readonly r: Responder;
+  readonly callerFor: (writes: boolean) => Caller;
 }
 
 async function dispatch(tool: Tool, args: unknown, d: Dispatch): Promise<void> {
   const { name } = tool;
   if (d.slots.full()) return busy(d.r);
   try {
-    const call = d.slots.hold(d.atlas.call({ name, arguments: args }));
+    const call = d.slots.hold(d.atlas.call({ name, arguments: args }, d.callerFor(tool.op.writes)));
     const r = tool.op.writes ? await within(call, d.reindexMs) : await call;
     if (r === 'late') return d.r.fail([503, ERR.internal, new LateCall(name, d.reindexMs).message]);
     if (tool.op.writes && r.isError === true && refusalOf(textOf(r)).kind === 'locked') return d.r.send(409, r);
@@ -382,7 +393,7 @@ async function serveMcp(text: string, d: Dispatch, opts: HttpOptions): Promise<v
       status = 429;
       throw new RpcError(ERR.internal, BUSY);
     }
-    const call = slots.hold(atlas.handle(method, params));
+    const call = slots.hold(atlas.handle(method, params, d.callerFor(tool?.op.writes === true)));
     const answer = tool?.op.writes === true ? await within(call, d.reindexMs) : await call;
     if (answer === 'late') throw new LateCall((tool as Tool).name, d.reindexMs);
     return answer;
@@ -414,7 +425,7 @@ export function createHandler(atlas: Atlas, opts: HttpOptions): http.RequestList
     const route = routeOf(ask.method, ask.pathname);
     if ('failure' in route) return r.fail(route.failure, route.headers);
     if ('page' in route) return servePage(route.page, ask, atlas, opts, r);
-    const d: Dispatch = { atlas, slots, reindexMs, log: opts.log, r };
+    const d: Dispatch = { atlas, slots, reindexMs, log: opts.log, r, callerFor: (writes) => callerOf(res, writes) };
     if ('mcp' in route) {
       if (speaksMcp(ask, r)) void readText(ask, r).then((text) => (text === null ? undefined : serveMcp(text, d, opts)));
       return;

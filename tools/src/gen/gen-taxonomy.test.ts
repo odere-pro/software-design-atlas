@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spec as jsonSpec } from '../gates/check-json.js';
 import { spec as structureSpec } from '../gates/check-site-structure.js';
 import { ALLOWLIST, spec as tagsSpec } from '../gates/check-tags.js';
+import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 import type { GateSpec } from '../lib/gate.js';
 import { fileStamp } from '../lib/generated.js';
 import { matches } from '../lib/glob.js';
@@ -264,7 +265,7 @@ describe('data-O1', () => {
     const mod = (await import(pathToFileURL(path.join(REPO_ROOT, program as string)).href)) as { spec: GateSpec };
     const r = await capture(mod.spec, argv, REPO_ROOT);
     expect(r.status, `${id}: ${r.output}`).toBe(0);
-  }, 300_000);
+  }, REAL_TREE_TIMEOUT);
 
   it('each reference page opens with its stamp', () => {
     const stamped = fs
@@ -282,5 +283,5 @@ describe('data-O1', () => {
       expect((m as RegExpExecArray)[2], f).toBe(source);
       expect(fs.existsSync(path.join(REPO_ROOT, (m as RegExpExecArray)[1] as string)), f).toBe(true);
     }
-  });
+  }, REAL_TREE_TIMEOUT);
 });

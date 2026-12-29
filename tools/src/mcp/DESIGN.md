@@ -43,7 +43,7 @@ timestamp: 2026-12-29T17:00:00Z
 - `MAX_OPEN` limits the requests with no answer before the server reads another line.
 - When a write throws, the server ends the input, and the read loop throws the error on.
 - A client can use one id two times. The later request then owns the id in `open`, so the earlier one must not delete it.
-- One message over HTTP (`handleMessage`) cannot be cancelled and reports no progress.
+- One message over HTTP (`handleMessage`) reports no progress, and no notification can cancel it. The end of its connection does (`callerOf`).
 
 ## The MCP server, `server.ts`
 
@@ -99,6 +99,8 @@ A browser on the same machine can reach this server, so these rules hold:
 - After the cap, `readBody` reads the rest and drops it. A socket that closes with unread bytes resets the connection. The client can then lose the 413. `tooLarge` waits for the end of the body or for `LINGER_MS`. It then sends the answer and closes the socket.
 - A call holds a slot from its start to its end. A client that still sends its body holds none. The server counts the slots again after the body arrived, because other calls can take them in that time.
 - A reindex that got 503 runs on to its end. It holds its slot and the lock of the store until then.
+- `callerOf` aborts a read when its connection closes before the answer. Without that, calls that nobody waits for hold all slots until the embedder times out.
+- `callerOf` never aborts a write, because a reindex that stops leaves the store behind the corpus.
 - `Slots.hold` releases on success and on failure, so its own chain never rejects. The caller waits for the call itself.
 - `SIGINT` and `SIGTERM` close idle connections at once and busy ones after `SHUTDOWN_GRACE_MS`.
 
