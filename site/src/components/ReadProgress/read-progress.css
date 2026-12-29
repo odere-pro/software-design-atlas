@@ -1,0 +1,45 @@
+/*
+ * ReadProgress.astro — the reading-progress bar.
+ *
+ * A scroll timeline drives it: the bar's own animation runs from an empty line
+ * to a full one as the page scrolls from its top to its end. A browser without
+ * scroll timelines draws nothing, since a bar that never moved would say the
+ * page is unread at every point of it.
+ *
+ * The bar sits right under the header, and below 72rem under the "On this
+ * page" bar as well, whose height is zero where it does not show.
+ */
+.kb-read-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .kb-read-progress {
+    display: block;
+    position: fixed;
+    inset-block-start: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height, 0rem));
+    inset-inline: 0;
+    z-index: calc(var(--sl-z-index-toc) - 1);
+    block-size: 2px;
+    background: var(--sl-color-accent);
+    transform-origin: 0 50%;
+    animation: kb-read-progress linear both;
+    animation-timeline: scroll(root block);
+    pointer-events: none;
+  }
+  [dir='rtl'] .kb-read-progress {
+    transform-origin: 100% 50%;
+  }
+}
+@keyframes kb-read-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media print {
+  .kb-read-progress {
+    display: none;
+  }
+}

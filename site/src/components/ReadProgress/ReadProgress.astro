@@ -1,0 +1,10 @@
+---
+// How much of the page has scrolled past: a thin bar under the header, on a
+// page long enough to need one. PageTitle renders it on a page, never on a hub.
+//
+// The browser fills it from the scroll position (read-progress.css), so there
+// is no script and nothing is stored. It repeats what the scrollbar says, so it
+// is hidden from a screen reader. Chrome, and skip-marked.
+---
+
+<div class="kb-read-progress" data-kb-skip aria-hidden="true"></div>

@@ -1,0 +1,36 @@
+/* Breadcrumbs.astro — the trail above every title. */
+.kb-breadcrumbs {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  margin-bottom: 0.5rem;
+}
+.kb-crumb-sep {
+  margin: 0 0.4rem;
+}
+.kb-breadcrumbs a {
+  color: var(--sl-color-gray-3);
+  text-decoration: none;
+}
+.kb-breadcrumbs a:hover {
+  color: var(--sl-color-text-accent);
+  text-decoration: underline;
+}
+.kb-breadcrumbs [aria-current='page'] {
+  color: var(--sl-color-gray-2);
+  font-weight: 500;
+}
+
+/*
+ * The trail shows at every width. Below 76rem the navigation is a drawer rather
+ * than a pinned tree (`../../styles/layout.css`), so the trail is the one thing
+ * on the page that says where it sits, and the one step back to its hub.
+ *
+ * On a phone the last crumb goes: it is the title, which stands in large type
+ * right under it, and without it most trails hold one line. The separator
+ * before it goes with it.
+ */
+@media (width < 50rem) {
+  .kb-crumb:has(> [aria-current='page']) {
+    display: none;
+  }
+}
