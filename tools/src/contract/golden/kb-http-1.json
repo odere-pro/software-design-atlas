@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odere-pro.github.io/software-design-atlas/schema/kb-http-1.json",
+  "title": "The HTTP surface of the Atlas (kb-http/1)",
+  "description": "What the Atlas HTTP server (tools/src/mcp/http.ts) promises a client, contract kb-http/1. Each answer has one definition under $defs: check a value against #/$defs/<name>. `info` is `GET /`, which names this contract and the tool contract; `health` is `GET /healthz`; `toolsList` is `GET /tools`, the kb-mcp/1 `tools/list` result; `toolResult` is what `POST /tools/<name>` and `GET /tools/<name>` answer, status 200, or 422 with `isError: true` when the knowledge base refuses the call; `error` is every other status that is not 2xx, with a JSON-RPC error code. `POST /mcp` speaks the Model Context Protocol itself, contract kb-mcp/1 over Streamable HTTP: its messages are that protocol's, so none is defined here, and it answers `error` only for what stops a request before its message is read. Every body is JSON, `application/json; charset=utf-8`. Keys come in the order this file lists them. Adding a route, a key or an error code stays in kb-http/1, so ignore what you do not know; renaming or removing one, retyping a key or changing what a status means would be kb-http/2, published beside this file.",
+  "$defs": {
+    "info": {
+      "description": "`GET /`: the server's name, the version of the workspace it ships in, the contract of its routes, the contract of its tools and the routes it serves.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "software-design-atlas",
+          "description": "The server's name, the MCP server's own."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "The version of the package.json at the repo root, as major.minor.patch."
+        },
+        "contract": {
+          "type": "string",
+          "const": "kb-http/1",
+          "description": "The contract of the routes and its major version. A client that knows only this one refuses any other value."
+        },
+        "tools": {
+          "type": "string",
+          "const": "kb-mcp/1",
+          "description": "The contract of the tools the routes call: their names, arguments and the `atlas_find` envelope."
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "string",
+            "pattern": "^(GET|POST) /",
+            "description": "One route, as `<method> <path>`; `<name>` stands for a tool's name."
+          },
+          "description": "Every route the server answers."
+        }
+      },
+      "required": ["name", "version", "contract", "tools", "routes"]
+    },
+    "health": {
+      "description": "`GET /healthz`: the server is up and reads its knowledge base.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true,
+          "description": "Always true; a server that cannot answer does not answer at all."
+        }
+      },
+      "required": ["ok"]
+    },
+    "toolsList": {
+      "description": "`GET /tools`: the `tools/list` result of kb-mcp/1, unchanged.",
+      "$ref": "kb-mcp-1.json#/$defs/toolsList"
+    },
+    "toolResult": {
+      "description": "A tool call's answer, the MCP `ToolResult` unchanged: status 200, or 422 with `isError: true` when the knowledge base refuses the call, such as an unknown id. The text is what the tool answers over MCP; for `atlas_find` it is the kb-mcp/1 envelope as JSON text.",
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "text",
+                "description": "Every item is text."
+              },
+              "text": {
+                "type": "string",
+                "description": "The tool's answer, or the knowledge base's message when it refused the call."
+              }
+            },
+            "required": ["type", "text"],
+            "description": "One item of the answer."
+          },
+          "description": "The answer, one text item."
+        },
+        "isError": {
+          "type": "boolean",
+          "const": true,
+          "description": "There, and true, only when the knowledge base refused the call; the status is then 422."
+        }
+      },
+      "required": ["content"]
+    },
+    "error": {
+      "description": "Every status but 200, 204 and 422: 400, 401, 403, 404, 405, 413, 414, 415, 429 or 500. The object is the JSON-RPC error object, so a client of both surfaces reads one shape.",
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "integer",
+              "enum": [-32700, -32600, -32601, -32602, -32603],
+              "description": "The JSON-RPC code: -32700 a body that is not JSON, -32600 a request the server refuses before any tool sees it, -32601 an unknown route or tool or a method the route does not take, -32602 arguments that do not fit the tool, -32603 a crash or a server at its limit of calls."
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What went wrong, in words; a crash says only `internal error`."
+            }
+          },
+          "required": ["code", "message"],
+          "description": "The error."
+        }
+      },
+      "required": ["error"]
+    }
+  }
+}

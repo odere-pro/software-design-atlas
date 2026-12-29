@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odere-pro.github.io/software-design-atlas/schema/kb-rag-1.json",
+  "title": "The retrieval corpus of the site (kb-rag/1)",
+  "description": "The knowledge base cut into small markdown documents for retrieval, contract kb-rag/1, served under rag/. This file's root describes rag/rag.json, the header: how many pages and documents there are, how many pages of each kind, and one fingerprint of them all. `#/$defs/row` describes one line of rag/docs.jsonl, the manifest, one row per document in path order; `#/$defs/frontmatter` describes the YAML frontmatter every document opens with. Every key is always there: null or [] where it does not apply. Keys come in the order this file lists them, and two builds of the same pages are byte for byte equal: there is no clock and no commit hash. Adding a key stays in kb-rag/1, so ignore keys you do not know; renaming, removing or retyping a key, or changing an order, would be kb-rag/2, published beside this file. HASHES: a document's `sha256` hashes its body below the frontmatter, its `page_sha256` is the `source.sha256` of the page's kb-record/1 record, and the header's `fingerprint` is the SHA-256 of every row's `sha256` in path order, so it changes exactly when a document does. A sync reads the manifest, compares each `doc` and `sha256` with what its store holds, and writes only what differs. CITES: a document's `cite` lists the elements it carries as `<page id>#<element id>@<fp>`, which `kb.mjs resolve` checks later.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "const": "https://odere-pro.github.io/software-design-atlas/schema/kb-rag-1.json", "description": "The address of this schema, so a reader that holds the header can fetch what its keys mean." },
+    "contract": { "type": "string", "const": "kb-rag/1", "description": "The contract and its major version: `kb-rag/1`. A reader that knows only this one refuses any other value." },
+    "pages": { "type": "integer", "minimum": 0, "description": "How many pages of the knowledge base the corpus was cut from." },
+    "documents": { "type": "integer", "minimum": 0, "description": "How many documents the corpus holds: the rows of docs.jsonl." },
+    "kinds": {
+      "type": "object",
+      "description": "How many pages of each kind the corpus was cut from, by kind, in the order of the content model's kinds, every kind present and a kind with no page counting 0.",
+      "properties": {
+        "pattern": { "type": "integer", "minimum": 0, "description": "How many pattern pages." },
+        "hazard": { "type": "integer", "minimum": 0, "description": "How many hazard pages." },
+        "theme": { "type": "integer", "minimum": 0, "description": "How many theme pages." },
+        "principle": { "type": "integer", "minimum": 0, "description": "How many principle pages." },
+        "design": { "type": "integer", "minimum": 0, "description": "How many design case studies." },
+        "capability": { "type": "integer", "minimum": 0, "description": "How many cloud capability pages." },
+        "comparison": { "type": "integer", "minimum": 0, "description": "How many product comparison pages." }
+      },
+      "additionalProperties": false
+    },
+    "fingerprint": { "$ref": "#/$defs/sha256", "description": "The SHA-256 of every row's `sha256`, in path order: it changes exactly when a document does." }
+  },
+  "required": ["$schema", "contract", "pages", "documents", "kinds", "fingerprint"],
+  "$defs": {
+    "id": {
+      "description": "A page id: lower-case letters and digits in words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "kind": {
+      "description": "The seven kinds of page.",
+      "type": "string",
+      "enum": ["pattern", "hazard", "theme", "principle", "design", "capability", "comparison"]
+    },
+    "doc": {
+      "description": "A document id: the page id, then the block, then the part or element when the block is split, joined by slashes, such as circuit-breaker/tradeoffs/con.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)?$"
+    },
+    "path": {
+      "description": "Where a document sits under rag/: the page's folder, then the document's own name and .md.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)+\\.md$"
+    },
+    "sha256": {
+      "description": "A SHA-256 as 64 lower-case hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cite": {
+      "description": "An element citation: `<page id>#<element id>`, and `@<fp>` when the element has a fingerprint.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+#[a-z0-9-]+(@[0-9a-f]{8})?$"
+    },
+    "fact": {
+      "description": "The section fact a group of the block carries: polarity (pro, con, when, avoid, …) or requirement (fr, nfr).",
+      "type": "string",
+      "enum": ["polarity", "requirement"]
+    },
+    "row": {
+      "description": "One line of docs.jsonl: one document, what it is cut from and its hashes.",
+      "type": "object",
+      "properties": {
+        "doc": { "$ref": "#/$defs/doc", "description": "The document's id." },
+        "path": { "$ref": "#/$defs/path", "description": "The document's file under rag/." },
+        "page": { "$ref": "#/$defs/id", "description": "The id of the page the document is cut from." },
+        "title": { "type": "string", "description": "The page's title." },
+        "kind": { "$ref": "#/$defs/kind", "description": "The page's kind." },
+        "band": { "type": "string", "description": "For a pattern, the area directly under patterns; for any other page, the kind itself." },
+        "group": { "type": "string", "description": "For a pattern, the area that lists it; for any other page, the kind itself." },
+        "block": { "type": ["string", "null"], "description": "The block the document is cut from; null on a document that stands for the whole page: its card, its summary or one of its questions." },
+        "part": { "type": ["string", "null"], "description": "The group or section of the block the document holds, such as con or dive-2; null when it holds the whole block." },
+        "fact": {
+          "anyOf": [{ "$ref": "#/$defs/fact" }, { "type": "null" }],
+          "description": "The section fact `part` is a value of; null when the part is no such group."
+        },
+        "element": { "type": ["string", "null"], "description": "The id of the element the document holds, such as a ### section; null when it holds no single element." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "The page's tags, in the order its frontmatter lists them; [] when it has none." },
+        "tokens": { "type": "integer", "minimum": 0, "description": "An estimate of the document's size in tokens, its characters over four, for budgeting." },
+        "sha256": { "$ref": "#/$defs/sha256", "description": "The SHA-256 of the document's body below its frontmatter." },
+        "page_sha256": { "$ref": "#/$defs/sha256", "description": "The page's `source.sha256` from its kb-record/1 record." }
+      },
+      "required": ["doc", "path", "page", "title", "kind", "band", "group", "block", "part", "fact", "element", "tags", "tokens", "sha256", "page_sha256"]
+    },
+    "frontmatter": {
+      "description": "The YAML frontmatter every document opens with: the row's facts and what an answer built from the document cites.",
+      "type": "object",
+      "properties": {
+        "doc": { "$ref": "#/$defs/doc", "description": "The document's id." },
+        "page": { "$ref": "#/$defs/id", "description": "The id of the page the document is cut from." },
+        "title": { "type": "string", "description": "The page's title." },
+        "kind": { "$ref": "#/$defs/kind", "description": "The page's kind." },
+        "band": { "type": "string", "description": "For a pattern, the area directly under patterns; for any other page, the kind itself." },
+        "group": { "type": "string", "description": "For a pattern, the area that lists it; for any other page, the kind itself." },
+        "area": { "type": "array", "items": { "type": "string" }, "description": "The names of the areas the page is filed under, outermost first." },
+        "block": { "type": ["string", "null"], "description": "The block the document is cut from; null on a document that stands for the whole page: its card, its summary or one of its questions." },
+        "part": { "type": ["string", "null"], "description": "The group or section of the block the document holds, such as con or dive-2; null when it holds the whole block." },
+        "fact": {
+          "anyOf": [{ "$ref": "#/$defs/fact" }, { "type": "null" }],
+          "description": "The section fact `part` is a value of; null when the part is no such group."
+        },
+        "heading": { "type": ["string", "null"], "description": "The words of the heading the document's part carries on the page; null when it has none." },
+        "element": { "type": ["string", "null"], "description": "The id of the element the document holds, such as a ### section; null when it holds no single element." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "The page's tags, in the order its frontmatter lists them; [] when it has none." },
+        "status": { "type": "string", "description": "The page's status, such as stable." },
+        "url": { "type": "string", "pattern": "^https://[^\\s#]+(#[a-z0-9-]+)?$", "description": "The page's address on the published site, with the anchor of the block or element when the document holds one." },
+        "cite": { "type": "array", "items": { "$ref": "#/$defs/cite" }, "description": "The citations of the elements the document carries, in page order; [] when it carries none." },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "The ids of the pages the document's body links to, in the order they first appear; [] when it links to none." },
+        "tokens": { "type": "integer", "minimum": 0, "description": "An estimate of the document's size in tokens, its characters over four, for budgeting." },
+        "sha256": { "$ref": "#/$defs/sha256", "description": "The SHA-256 of the document's body below this frontmatter." },
+        "page_sha256": { "$ref": "#/$defs/sha256", "description": "The page's `source.sha256` from its kb-record/1 record." }
+      },
+      "required": ["doc", "page", "title", "kind", "band", "group", "area", "block", "part", "fact", "heading", "element", "tags", "status", "url", "cite", "links", "tokens", "sha256", "page_sha256"]
+    }
+  }
+}

@@ -1,0 +1,566 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odere-pro.github.io/software-design-atlas/schema/kb-mcp-1.json",
+  "title": "The MCP tool surface of the Atlas (kb-mcp/1)",
+  "description": "What the Atlas MCP server (tools/src/mcp/server.ts) promises a client, contract kb-mcp/1. Each part has one definition under $defs: check a value against #/$defs/<name>. `serverInfo` is the server's half of the `initialize` result, which names this contract; `toolsList` is the `tools/list` result, every tool with its name, description, the inputSchema the server holds a call to and its `annotations` (title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint); `find` is the one JSON object the text of an `atlas_find` result holds, the envelope, and `hit` one of its hits. The tools are a closed list: a name the list does not give is not a tool of kb-mcp/1. Every key of the envelope and of a hit's core (id, kind, essence, why, doc) is always there, null where it does not apply; a hit carries name, band, path, tags, aliases, solves or passage only when the call names it in `fields`, and then [] where the page has none, or null for a passage. Keys come in the order this file lists them. Adding a tool, an optional argument, an envelope key or a hit field stays in kb-mcp/1, so ignore keys and tools you do not know; renaming or removing one, making an argument required, retyping a key or changing an order would be kb-mcp/2, published beside this file. The other tools answer text, or a document of a contract of its own: atlas_record is kb-record/1 and atlas_doc a kb-rag/1 document. A string argument publishes its `maxLength` and, where it names something in the tree, its `pattern`, and the server refuses a value outside either, as every argument that does not fit, with isError and the reason as text. A tool's `json` argument asks for the JSON kb.mjs prints with --json for the same operation (kb-cli/1), the payload the three surfaces share. atlas_reindex is the one tool that writes: it brings the operator's vector store level with the pages and answers kb-cli/1's `reindex` as JSON text.",
+  "$defs": {
+    "serverInfo": {
+      "description": "The `serverInfo` of the `initialize` result: the server's name, the version of the workspace it ships in, the contract its tools keep, and its name for a person. Beside it, the result's `instructions` tell the client's model how the tools go together; their words are not promised.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "software-design-atlas", "description": "The server's name." },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "The version of the package.json at the repo root, as major.minor.patch." },
+        "contract": { "type": "string", "const": "kb-mcp/1", "description": "The contract and its major version: `kb-mcp/1`. A client that knows only this one refuses any other value." },
+        "title": { "type": "string", "minLength": 1, "description": "The server's name as a client shows it to a person." }
+      },
+      "required": ["name", "version", "contract", "title"]
+    },
+    "toolsList": {
+      "description": "The `tools/list` result: every tool, in the order the server lists them. At least the eight that read, and each one of them; atlas_reindex, which writes, is listed only by a server that has a vector store. A tool added later is a branch after the last.",
+      "type": "object",
+      "properties": {
+        "tools": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "anyOf": [
+              { "$ref": "#/$defs/findTool" },
+              { "$ref": "#/$defs/briefTool" },
+              { "$ref": "#/$defs/getTool" },
+              { "$ref": "#/$defs/recordTool" },
+              { "$ref": "#/$defs/relatedTool" },
+              { "$ref": "#/$defs/resolveTool" },
+              { "$ref": "#/$defs/docTool" },
+              { "$ref": "#/$defs/lsTool" },
+              { "$ref": "#/$defs/reindexTool" }
+            ]
+          },
+          "description": "The tools, each by the definition its name selects."
+        }
+      },
+      "required": ["tools"]
+    },
+    "findTool": {
+      "description": "atlas_find: a symptom or question to ranked pages, answered as the `find` envelope.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_find", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "q": { "$ref": "#/$defs/textArgument" },
+                "kind": { "$ref": "#/$defs/textArgument" },
+                "band": { "$ref": "#/$defs/textArgument" },
+                "limit": { "$ref": "#/$defs/limitArgument" },
+                "lane": { "$ref": "#/$defs/laneArgument" },
+                "fields": { "$ref": "#/$defs/fieldsArgument" },
+                "tag": { "$ref": "#/$defs/textArgument" }
+              },
+              "required": ["q", "kind", "band", "limit", "lane", "fields", "tag"],
+              "description": "The arguments: q, the question; kind and band, filters; limit, the most hits; lane, keyword or hybrid; fields, the page facts each hit adds; tag, a filter."
+            },
+            "required": { "type": "array", "const": ["q"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" },
+        "outputSchema": { "$ref": "#/$defs/outputSchema" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "briefTool": {
+      "description": "atlas_brief: a design question to a cited brief, as text.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_brief", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "q": { "$ref": "#/$defs/textArgument" },
+                "limit": { "$ref": "#/$defs/countArgument" },
+                "kind": { "$ref": "#/$defs/textArgument" },
+                "band": { "$ref": "#/$defs/textArgument" },
+                "tag": { "$ref": "#/$defs/textArgument" },
+                "theme": { "$ref": "#/$defs/textArgument" },
+                "json": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["q", "limit", "kind", "band", "tag", "theme", "json"],
+              "description": "The arguments: q, the design question; limit, the most pages; kind, band and tag, filters; theme, the theme whose decision table to read; json, the brief as kb.mjs brief --json prints it."
+            },
+            "required": { "type": "array", "const": ["q"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "getTool": {
+      "description": "atlas_get: one page, or some blocks of it, as text or as JSON.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_get", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "#/$defs/textArgument" },
+                "block": { "$ref": "#/$defs/textArgument" },
+                "json": { "$ref": "#/$defs/flagArgument" },
+                "full": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["id", "block", "json", "full"],
+              "description": "The arguments: id, the page; block, the blocks of it to read, comma-separated; json, the answer as one JSON object; full, the whole answer where an outline would stand in for it."
+            },
+            "required": { "type": "array", "const": ["id"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "recordTool": {
+      "description": "atlas_record: one page as its kb-record/1 document.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_record", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "#/$defs/textArgument" },
+                "block": { "$ref": "#/$defs/textArgument" },
+                "full": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["id", "block", "full"],
+              "description": "The arguments: id, the page; block, the blocks to keep, comma-separated; full, the whole record where an outline would stand in for it."
+            },
+            "required": { "type": "array", "const": ["id"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "relatedTool": {
+      "description": "atlas_related: a page's typed neighbours and its themes, as text.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_related", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "#/$defs/textArgument" },
+                "json": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["id", "json"],
+              "description": "The arguments: id, the page; json, the relations as kb.mjs related --json prints them."
+            },
+            "required": { "type": "array", "const": ["id"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "resolveTool": {
+      "description": "atlas_resolve: a citation checked, as JSON with its status.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_resolve", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": { "cite": { "$ref": "#/$defs/textArgument" } },
+              "required": ["cite"],
+              "description": "The argument: cite, the citation."
+            },
+            "required": { "type": "array", "const": ["cite"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "docTool": {
+      "description": "atlas_doc: one retrieval document, kb-rag/1, as markdown with its frontmatter.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_doc", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "doc": { "$ref": "#/$defs/textArgument" },
+                "json": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["doc", "json"],
+              "description": "The arguments: doc, the document id; json, the document as kb.mjs doc --json prints it."
+            },
+            "required": { "type": "array", "const": ["doc"], "description": "The one argument a call must give." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "lsTool": {
+      "description": "atlas_ls: the catalog, filtered, as text.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_ls", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "kind": { "$ref": "#/$defs/textArgument" },
+                "band": { "$ref": "#/$defs/textArgument" },
+                "tag": { "$ref": "#/$defs/textArgument" },
+                "json": { "$ref": "#/$defs/flagArgument" },
+                "full": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["kind", "band", "tag", "json", "full"],
+              "description": "The arguments: kind, band and tag, each a filter; json, the rows as kb.mjs ls --json prints them; full, every page where counts would stand in for a long list."
+            },
+            "required": { "type": "array", "const": [], "description": "No argument is required: a call with none covers every page." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "reindexTool": {
+      "description": "atlas_reindex: the operator's vector store brought level with the pages, as kb-cli/1's `reindex` answer in JSON text. The one tool that writes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "const": "atlas_reindex", "description": "The tool's name." },
+        "description": { "type": "string", "minLength": 1, "description": "What the tool does, for the model that picks it." },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": { "$ref": "#/$defs/objectType" },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "ids": { "$ref": "#/$defs/idsArgument" },
+                "dry": { "$ref": "#/$defs/flagArgument" }
+              },
+              "required": ["ids", "dry"],
+              "description": "The arguments: ids, the pages to reindex, every page when left out; dry, count and write nothing."
+            },
+            "required": { "type": "array", "const": [], "description": "No argument is required: a call with none reindexes every page." },
+            "additionalProperties": { "$ref": "#/$defs/noOtherArguments" }
+          },
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "description": "The JSON Schema a call's arguments are held to."
+        },
+        "annotations": {
+          "$ref": "#/$defs/annotations"
+        },
+        "title": { "$ref": "#/$defs/toolTitle" },
+        "outputSchema": { "$ref": "#/$defs/outputSchema" }
+      },
+      "required": ["name", "description", "inputSchema"]
+    },
+    "toolTitle": {
+      "description": "A few words a person reads in a tool picker, the annotations' `title` again where MCP puts it from 2025-06-18.",
+      "type": "string",
+      "minLength": 1
+    },
+    "outputSchema": {
+      "description": "The JSON Schema of the result's `structuredContent`, on a tool that answers one JSON object on every call: atlas_find, whose object is `find`, and atlas_reindex, whose object is kb-cli/1's `reindex`. It names each key and its type; those definitions say what each means. The result's text is the same object as JSON.",
+      "type": "object",
+      "properties": {
+        "type": { "$ref": "#/$defs/objectType" },
+        "properties": { "type": "object", "additionalProperties": true, "description": "Each key of the object, by name, as a JSON Schema." },
+        "required": { "type": "array", "items": { "type": "string" }, "description": "The keys every answer holds." }
+      },
+      "required": ["type", "properties", "required"]
+    },
+    "annotations": {
+      "description": "A tool's MCP annotations: hints a client reads before it calls, never a promise it may rely on for safety. Every tool lists all five.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A few words a person reads in a tool picker."
+        },
+        "readOnlyHint": {
+          "type": "boolean",
+          "description": "true when the tool changes nothing; false for atlas_reindex alone, which writes the operator's vector store."
+        },
+        "destructiveHint": {
+          "type": "boolean",
+          "description": "false on every tool: none deletes or overwrites what it did not write."
+        },
+        "idempotentHint": {
+          "type": "boolean",
+          "description": "true on every tool: a second identical call changes nothing more than the first."
+        },
+        "openWorldHint": {
+          "type": "boolean",
+          "description": "false on every tool: each reads and writes only the operator's tree and store."
+        }
+      },
+      "required": ["title", "readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]
+    },
+    "objectType": {
+      "description": "An inputSchema's `type`: the arguments are one object.",
+      "type": "string",
+      "const": "object"
+    },
+    "noOtherArguments": {
+      "description": "An inputSchema's `additionalProperties`: false, so a call naming an argument the tool does not list is refused, with isError.",
+      "type": "boolean",
+      "const": false
+    },
+    "textArgument": {
+      "description": "A string argument that may not be empty.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "string", "description": "A string." },
+        "minLength": { "type": "integer", "const": 1, "description": "Not empty." },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." },
+        "maxLength": { "type": "integer", "minimum": 1, "description": "The longest value the server takes." },
+        "pattern": { "type": "string", "minLength": 1, "description": "The form the value must match." }
+      },
+      "required": ["type", "minLength", "description"]
+    },
+    "countArgument": {
+      "description": "An integer argument with a floor of one and a ceiling, such as atlas_brief's `limit`.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "integer", "description": "An integer." },
+        "minimum": { "type": "integer", "const": 1, "description": "At least one." },
+        "maximum": { "type": "integer", "minimum": 1, "description": "The most a call may ask for." },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "minimum", "maximum", "description"]
+    },
+    "idsArgument": {
+      "description": "atlas_reindex's `ids`: a list of page ids, each held to the length and pattern of a page id.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "array", "description": "A list." },
+        "minItems": { "type": "integer", "const": 1, "description": "At least one id; leave the argument out for every page." },
+        "maxItems": { "type": "integer", "minimum": 1, "description": "The most ids one call names." },
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "string", "description": "Each item a string." },
+            "minLength": { "type": "integer", "const": 1, "description": "Not empty." },
+            "maxLength": { "type": "integer", "minimum": 1, "description": "The longest id the server takes." },
+            "pattern": { "type": "string", "minLength": 1, "description": "The form an id must match." }
+          },
+          "required": ["type", "minLength", "maxLength", "pattern"],
+          "description": "What each item of the list may be."
+        },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "minItems", "maxItems", "items", "description"]
+    },
+    "limitArgument": {
+      "description": "atlas_find's `limit`: how many hits, from 1 to a ceiling that may rise and never falls below 50 within kb-mcp/1.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "integer", "description": "An integer." },
+        "minimum": { "type": "integer", "const": 1, "description": "At least one hit." },
+        "maximum": { "type": "integer", "minimum": 50, "description": "The most hits one call returns." },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "minimum", "maximum", "description"]
+    },
+    "laneArgument": {
+      "description": "atlas_find's `lane`: which ranking answers.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "string", "description": "A string." },
+        "enum": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/lane" },
+          "description": "The lanes a call may name, keyword and hybrid."
+        },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "enum", "description"]
+    },
+    "fieldsArgument": {
+      "description": "atlas_find's `fields`: what each hit adds to its core.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "array", "description": "A list." },
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "string", "description": "Each item a string." },
+            "enum": {
+              "type": "array",
+              "minItems": 6,
+              "items": { "$ref": "#/$defs/field" },
+              "description": "The facts a call may name."
+            }
+          },
+          "required": ["type", "enum"],
+          "description": "What each item of the list may be."
+        },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "items", "description"]
+    },
+    "flagArgument": {
+      "description": "A boolean argument, false when left out.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "boolean", "description": "true or false." },
+        "description": { "type": "string", "minLength": 1, "description": "What the argument means." }
+      },
+      "required": ["type", "description"]
+    },
+    "lane": {
+      "description": "A lane atlas_find ranks by. keyword: the ranking kb.mjs find gives. hybrid: that ranking fused with vector search over the server's store.",
+      "type": "string",
+      "enum": ["keyword", "hybrid"]
+    },
+    "field": {
+      "description": "What a hit carries when the call names it in `fields`: a fact of its page, or the passage its document holds.",
+      "type": "string",
+      "enum": ["name", "band", "path", "tags", "aliases", "solves", "passage"]
+    },
+    "find": {
+      "description": "The text of an `atlas_find` result, parsed: one JSON object, the envelope. A call the knowledge base refuses is an error result with a plain-text message instead.",
+      "type": "object",
+      "properties": {
+        "lane": { "$ref": "#/$defs/lane", "description": "The lane that answered: keyword when the call asked for it, or asked for hybrid and fell back." },
+        "store": { "$ref": "#/$defs/store", "description": "The vector store the hybrid lane read; null when the call reached none." },
+        "fallback": { "type": ["string", "null"], "description": "Why a hybrid call was answered on the keyword lane; null when it was not." },
+        "settings": { "type": ["string", "null"], "description": "The hybrid strategy, its settings and what it did, in words; null on the keyword lane." },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/hit" }, "description": "The pages, best first, at most the call's limit; [] when nothing matches." }
+      },
+      "required": ["lane", "store", "fallback", "settings", "hits"]
+    },
+    "store": {
+      "description": "The vector store as the envelope reports it, or null.",
+      "type": ["object", "null"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "ATLAS_RAG_STORE as set: `sqlite:<path>` or `file:<path>`." },
+        "embedder": { "type": "string", "minLength": 1, "description": "The embedder the store's vectors were made with." },
+        "fingerprint": { "type": ["string", "null"], "description": "The corpus fingerprint the store was last synced to; null for a store a sync left part done." },
+        "fresh": { "type": "boolean", "description": "Whether that fingerprint is the live corpus's own." },
+        "staleDocs": { "type": "integer", "minimum": 0, "description": "How many of the corpus's documents the store lacks or holds at another hash." }
+      },
+      "required": ["path", "embedder", "fingerprint", "fresh", "staleDocs"]
+    },
+    "hit": {
+      "description": "One page found. The core, id to doc, is always there; each fact after it only when the call names it in `fields`.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The page id, which atlas_get and every other tool take." },
+        "kind": { "type": "string", "enum": ["pattern", "hazard", "theme", "principle", "design", "capability", "comparison"], "description": "The page kind." },
+        "essence": { "type": "string", "description": "The one-line description from the page's frontmatter." },
+        "why": { "type": ["string", "null"], "description": "The line of the page that matched, cut to 150 characters and an ellipsis; null for a page only vector search reached." },
+        "doc": { "$ref": "#/$defs/hitDoc", "description": "On the hybrid lane, the stored document nearest the question; null on the keyword lane, and for a page vector search did not reach." },
+        "name": { "type": "string", "description": "The page title." },
+        "band": { "type": "string", "description": "For a pattern, the area directly under patterns; for every other kind, the kind itself." },
+        "path": { "type": "string", "description": "The page's site path with no leading slash, such as patterns/gof/creational/singleton.html." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "The page's tags; [] when it has none." },
+        "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other names the page goes by; [] when it has none." },
+        "solves": { "type": "array", "items": { "type": "string" }, "description": "The problems the page solves, in the words of someone who has them; [] when it lists none." },
+        "passage": { "type": ["string", "null"], "description": "What the hit's document says, as markdown cut to 600 characters and an ellipsis, to quote under `doc.cite`; null where `doc` is null, and for a document the live corpus no longer holds." }
+      },
+      "required": ["id", "kind", "essence", "why", "doc"]
+    },
+    "hitDoc": {
+      "description": "A retrieval document of kb-rag/1 a hit points at, or null.",
+      "type": ["object", "null"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)?$", "description": "The document id, which atlas_doc takes, such as circuit-breaker/tradeoffs/con." },
+        "path": { "type": "string", "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)+\\.md$", "description": "Where the document sits under rag/ on the site." },
+        "cite": { "type": ["string", "null"], "description": "What an answer built from the document cites, `<page id>#<element id>@<fp>` or `<page id>#<block>`, which atlas_resolve checks; null when the live corpus no longer holds the document, or when the document cites nothing." }
+      },
+      "required": ["id", "path", "cite"]
+    }
+  }
+}

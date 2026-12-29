@@ -1,0 +1,610 @@
+{
+  "tools/list": {
+    "tools": [
+      {
+        "name": "atlas_find",
+        "description": "Find Atlas pages (software design patterns, hazards, principles, themes, worked system designs, cloud capabilities, product comparisons) from a symptom or question in plain words, such as \"one slow dependency blocks my threads\". The way in when you can describe a problem but not name its pattern. Answers one JSON object: hits, best first, each with id, kind, essence, why (the line that matched) and, on the hybrid lane, doc, its nearest passage with a citation; then lane, store, fallback and settings, which say how they were ranked. Read a hit next with atlas_get.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The symptom, problem or question, in plain words.",
+              "maxLength": 2000
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages of this kind: pattern, hazard, theme, principle, design, capability or comparison.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "band": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages in this band, a pattern area such as resilience or caching; for another kind, the kind itself.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "The most pages to return, 1 to 50; 5 when left out."
+            },
+            "lane": {
+              "type": "string",
+              "enum": [
+                "keyword",
+                "hybrid"
+              ],
+              "description": "keyword: by the words of the question. hybrid: that ranking, with vector search over the server's store where those words leave the first page in doubt, which can reach a page that shares none of them. The default is hybrid when the server has a store, else keyword."
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "band",
+                  "path",
+                  "tags",
+                  "aliases",
+                  "solves",
+                  "passage"
+                ]
+              },
+              "description": "More for each hit, from name, band, path, tags, aliases, solves, passage. passage is what the hit's document says, up to 600 characters, to quote under its doc.cite; null on the keyword lane."
+            },
+            "tag": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages carrying this tag, such as latency or messaging.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            }
+          },
+          "required": [
+            "q"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Find pages for a problem",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Find pages for a problem",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "lane": {
+              "type": "string"
+            },
+            "store": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "embedder": {
+                  "type": "string"
+                },
+                "fingerprint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fresh": {
+                  "type": "boolean"
+                },
+                "staleDocs": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "path",
+                "embedder",
+                "fingerprint",
+                "fresh",
+                "staleDocs"
+              ]
+            },
+            "fallback": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "settings": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "essence": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "doc": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "cite": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "path",
+                      "cite"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "band": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "aliases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "solves": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "passage": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "essence",
+                  "why",
+                  "doc"
+                ]
+              }
+            }
+          },
+          "required": [
+            "lane",
+            "store",
+            "fallback",
+            "settings",
+            "hits"
+          ]
+        }
+      },
+      {
+        "name": "atlas_brief",
+        "description": "Ground a design question in one call, as text under 4000 characters: the 3 best-matching pages with the line that matched, the rows of the governing theme's decision table that name them, and the first page's typed neighbours. Start here, then read blocks with atlas_get. With json, the whole brief as one JSON object, uncut.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The design question or problem, in plain words.",
+              "maxLength": 2000
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "The most pages to cover, 1 to 10; 3 when left out."
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages of this kind: pattern, hazard, theme, principle, design, capability or comparison.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "band": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages in this band, a pattern area such as resilience or caching; for another kind, the kind itself.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "tag": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages carrying this tag, such as latency or messaging.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "theme": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The theme whose decision table to read, by id; the one that governs the matches when left out.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "json": {
+              "type": "boolean",
+              "description": "Answer as one JSON object, the one kb.mjs prints with --json, instead of text."
+            }
+          },
+          "required": [
+            "q"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Brief a design question",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Brief a design question"
+      },
+      {
+        "name": "atlas_get",
+        "description": "Read one Atlas page by id, as the blocks you name: usage (when to reach for it), tradeoffs, explain, structure, variations, sketch (code), production, wild, examples; a case study has its own, such as requirements and deepdives. The answer ends with its citations, one a line, as <page id>#<element id>@<fp>: quote one to cite exactly what you used. With no block, a page over 8000 characters answers as an outline of its blocks and their sizes; an unknown block returns the list. With json, one JSON object with the page's metadata, relations and themes. full returns a long answer whole.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A page id, the file name of its page without .md: circuit-breaker, cache-stampede, bitly.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "block": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only these blocks, comma-separated, such as usage or usage,tradeoffs.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*(?:,[a-z0-9][a-z0-9-]*)*$"
+            },
+            "json": {
+              "type": "boolean",
+              "description": "Answer as one JSON object instead of text."
+            },
+            "full": {
+              "type": "boolean",
+              "description": "The whole answer, however long, where an outline would stand in for it."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Read a page or one block",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Read a page or one block"
+      },
+      {
+        "name": "atlas_record",
+        "description": "One Atlas page as its kb-record/1 JSON, for programs: every block as typed nodes with element ids and fingerprints, the typed relations, links and anchors. A whole record is about 70 KB, so over 40,000 characters it answers as the list of its blocks and their sizes unless full is set; pass block to keep a few. To read and cite, use atlas_get.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A page id, the file name of its page without .md: circuit-breaker, cache-stampede, bitly.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "block": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only these blocks, comma-separated, such as tradeoffs or usage,tradeoffs; the record's `scope` lists the ones kept.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*(?:,[a-z0-9][a-z0-9-]*)*$"
+            },
+            "full": {
+              "type": "boolean",
+              "description": "The whole answer, however long, where an outline would stand in for it."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Read a page as data",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Read a page as data"
+      },
+      {
+        "name": "atlas_related",
+        "description": "The typed neighbours of an Atlas page as text, grouped by relation (combines with, alternative to, confused with, mitigates and more), each with its note, and the themes the page belongs to. Use it to widen a design from one pattern to those it needs or competes with. With json, the relations as a JSON list.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A page id, the file name of its page without .md: circuit-breaker, cache-stampede, bitly.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "json": {
+              "type": "boolean",
+              "description": "Answer as one JSON object, the one kb.mjs prints with --json, instead of text."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "List a page's neighbours",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "List a page's neighbours"
+      },
+      {
+        "name": "atlas_resolve",
+        "description": "Check a citation of the Atlas, such as circuit-breaker#tradeoffs-con-2@<fp> or circuit-breaker#usage: the cited element as JSON with its status, ok (there, in the cited words), moved, ambiguous, changed or gone. Anything but ok is an error result that still carries the JSON.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "cite": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The citation: <page id>#<element id or block name>, optionally @<fp>.",
+              "maxLength": 256,
+              "pattern": "^[a-z0-9][a-z0-9./:_-]*#[a-z0-9][a-z0-9-]*(?:@[0-9a-f]+)?$"
+            }
+          },
+          "required": [
+            "cite"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Check a citation",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Check a citation"
+      },
+      {
+        "name": "atlas_doc",
+        "description": "One retrieval document (kb-rag/1) by its id, as markdown with its frontmatter: a page's card, <page id>/card, or one block or section, <page id>/<block>[/<part>], such as circuit-breaker/tradeoffs/pro. A hybrid atlas_find hit names one in doc.id. Its `cite` list says what an answer built from it cites. With json, { path, frontmatter, body }.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "doc": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The document id, such as circuit-breaker/card.",
+              "maxLength": 256,
+              "pattern": "^[a-z0-9][a-z0-9-]*(?:\\/[a-z0-9][a-z0-9/-]*)?$"
+            },
+            "json": {
+              "type": "boolean",
+              "description": "Answer as one JSON object, the one kb.mjs prints with --json, instead of text."
+            }
+          },
+          "required": [
+            "doc"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Read one retrieval document",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "Read one retrieval document"
+      },
+      {
+        "name": "atlas_ls",
+        "description": "The Atlas catalog, one page to a line, id and essence, filtered by kind, band or tag. Unfiltered, or when a filter keeps too many to list, it counts the pages by kind, band and tag instead, to narrow the next call; full lists them all. atlas_find is the way in from a problem. With json, the rows as a JSON list.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages of this kind: pattern, hazard, theme, principle, design, capability or comparison.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "band": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages in this band, a pattern area such as resilience or caching; for another kind, the kind itself.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "tag": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only pages carrying this tag, such as latency or messaging.",
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "json": {
+              "type": "boolean",
+              "description": "Answer as one JSON object, the one kb.mjs prints with --json, instead of text."
+            },
+            "full": {
+              "type": "boolean",
+              "description": "The whole answer, however long, where an outline would stand in for it."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "List the catalog",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "title": "List the catalog"
+      }
+    ]
+  },
+  "atlas_find": [
+    {
+      "arguments": {
+        "q": "threads hang dependency",
+        "limit": 3
+      },
+      "envelope": {
+        "lane": "keyword",
+        "store": null,
+        "fallback": null,
+        "settings": null,
+        "hits": [
+          {
+            "id": "breaker",
+            "kind": "pattern",
+            "essence": "The breaker page",
+            "why": "A dependency stops answering and your threads wait.",
+            "doc": null
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "q": "threads hang dependency",
+        "limit": 2,
+        "fields": [
+          "name",
+          "band",
+          "path",
+          "tags",
+          "aliases",
+          "solves",
+          "passage"
+        ]
+      },
+      "envelope": {
+        "lane": "keyword",
+        "store": null,
+        "fallback": null,
+        "settings": null,
+        "hits": [
+          {
+            "id": "breaker",
+            "kind": "pattern",
+            "essence": "The breaker page",
+            "why": "A dependency stops answering and your threads wait.",
+            "doc": null,
+            "name": "Breaker",
+            "band": "distributed",
+            "path": "patterns/distributed/resilience/breaker.html",
+            "tags": [
+              "resilience",
+              "latency"
+            ],
+            "aliases": [
+              "CB",
+              "fuse"
+            ],
+            "solves": [
+              "my threads hang on a dead dependency",
+              "one failing call, and the whole service falls"
+            ],
+            "passage": null
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "q": "threads hang dependency",
+        "limit": 1,
+        "lane": "hybrid"
+      },
+      "envelope": {
+        "lane": "keyword",
+        "store": null,
+        "fallback": "the hybrid lane needs a vector store, and ATLAS_RAG_STORE is not set",
+        "settings": null,
+        "hits": [
+          {
+            "id": "breaker",
+            "kind": "pattern",
+            "essence": "The breaker page",
+            "why": "A dependency stops answering and your threads wait.",
+            "doc": null
+          }
+        ]
+      }
+    }
+  ]
+}
