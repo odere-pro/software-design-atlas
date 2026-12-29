@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "software-design-atlas": {
+      "command": "make",
+      "args": ["mcp"]
+    }
+  }
+}
