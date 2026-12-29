@@ -29,8 +29,8 @@
       "label": "Creational",
       "nestUnder": "gof",
       "hub": {
-        "description": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
-        "intro": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
+        "description": "Five ways to create an object without tying the caller to its exact class.",
+        "intro": "Five ways to create an object without tying the caller to its exact class.",
         "tags": ["low-level-design", "lifecycle", "decoupling"]
       },
       "pages": [
@@ -46,8 +46,8 @@
       "label": "Structural",
       "nestUnder": "gof",
       "hub": {
-        "description": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
-        "intro": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
+        "description": "Seven ways to fit classes and objects together without rewriting them.",
+        "intro": "Seven ways to fit classes and objects together without rewriting them.",
         "tags": ["low-level-design", "composition", "decoupling"]
       },
       "pages": [
@@ -65,8 +65,8 @@
       "label": "Behavioral",
       "nestUnder": "gof",
       "hub": {
-        "description": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
-        "intro": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
+        "description": "Eleven ways to divide the work between objects and let them pass requests and changes.",
+        "intro": "Eleven ways to divide the work between objects and let them pass requests and changes.",
         "tags": ["low-level-design", "extensibility", "decoupling"]
       },
       "pages": [
@@ -88,8 +88,8 @@
       "label": "Also Essential",
       "nestUnder": "gof",
       "hub": {
-        "description": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
-        "intro": "Gang of Four, 1994 — the 23 patterns everything else stands on, plus a few essentials the book missed",
+        "description": "Six object patterns the Gang of Four left out, from Dependency Injection to Object Pool.",
+        "intro": "Six object patterns the Gang of Four left out, from Dependency Injection to Object Pool.",
         "tags": ["low-level-design", "composition", "decoupling"]
       },
       "pages": [
@@ -170,8 +170,8 @@
       "label": "Resilience",
       "nestUnder": "distributed",
       "hub": {
-        "description": "Keeping many services reliable, fast, and consistent across a network",
-        "intro": "Keeping many services reliable, fast, and consistent across a network",
+        "description": "Keep a service answering when the service it calls is slow, failing or overloaded.",
+        "intro": "Keep a service answering when the service it calls is slow, failing or overloaded.",
         "tags": ["resilience", "latency", "throughput"]
       },
       "pages": [
@@ -198,8 +198,8 @@
       "label": "Routing",
       "nestUnder": "distributed",
       "hub": {
-        "description": "Keeping many services reliable, fast, and consistent across a network",
-        "intro": "Keeping many services reliable, fast, and consistent across a network",
+        "description": "Send each request to the right service, and release a new version without an outage.",
+        "intro": "Send each request to the right service, and release a new version without an outage.",
         "tags": ["routing", "decoupling", "edge"]
       },
       "pages": [
@@ -231,8 +231,8 @@
       "label": "Scale",
       "nestUnder": "distributed",
       "hub": {
-        "description": "Keeping many services reliable, fast, and consistent across a network",
-        "intro": "Keeping many services reliable, fast, and consistent across a network",
+        "description": "Spread load and data over more machines, and put them closer to the users.",
+        "intro": "Spread load and data over more machines, and put them closer to the users.",
         "tags": ["partitioning", "availability", "latency"]
       },
       "pages": [
@@ -257,8 +257,8 @@
       "label": "Coordination",
       "nestUnder": "distributed",
       "hub": {
-        "description": "Keeping many services reliable, fast, and consistent across a network",
-        "intro": "Keeping many services reliable, fast, and consistent across a network",
+        "description": "Make several machines agree on who acts, in what order, and what to undo.",
+        "intro": "Make several machines agree on who acts, in what order, and what to undo.",
         "tags": ["coordination", "availability", "error-handling"]
       },
       "pages": [
@@ -291,8 +291,8 @@
       "label": "Data",
       "nestUnder": "distributed",
       "hub": {
-        "description": "Keeping many services reliable, fast, and consistent across a network",
-        "intro": "Keeping many services reliable, fast, and consistent across a network",
+        "description": "Store, copy and count data that is too large or too busy for one database.",
+        "intro": "Store, copy and count data that is too large or too busy for one database.",
         "tags": ["performance", "resource-management", "throughput"]
       },
       "pages": [
@@ -909,7 +909,7 @@
       "id": "map",
       "label": "From Pattern to Product",
       "nav": "link",
-      "generated": "tools/src/site/gen-map-pages.ts",
+      "generated": "site/src/components/Stack/StackPage.astro",
       "hub": {
         "description": "Every pattern beside the cloud product that sells it, so a design choice can be followed to something you can buy or run.",
         "intro": "The pages everywhere else are read one at a time. The stack index is read across: it lists every pattern beside the cloud product that sells it.",

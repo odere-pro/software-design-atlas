@@ -1,10 +1,3 @@
-/**
- * The search payload pass (spec kb.pagedata.search, payload-pass and
- * payload-format), over the built fixture site.
- */
-
-import vm from 'node:vm';
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
@@ -17,16 +10,13 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The payload as a fresh script context with no network sees it. */
-function load(js: string): {
+interface Payload {
   pages: { route: string; kind: string; status: string; tags: string[]; categories: string[] }[];
   terms: unknown[];
   tagLabels: Record<string, string>;
-} {
-  const context: { window: Record<string, unknown> } = { window: {} };
-  vm.runInNewContext(js, context);
-  return context.window['kb'] as unknown as ReturnType<typeof load>;
 }
+
+const load = (json: string): Payload => JSON.parse(json) as Payload;
 
 const GLOSSARY = `${JSON.stringify({
   version: 1,
@@ -45,23 +35,22 @@ describe('gen-search-index', () => {
     builtSite(sb);
     sb.write('docs/data/glossary.json', GLOSSARY);
     expectPass(await sb.run(spec));
-    const kb = load(sb.read('site/dist/search-index.js')) as unknown as { pages: { route: string; favourite?: boolean }[] };
+    const kb = load(sb.read('site/dist/search-index.json')) as unknown as { pages: { route: string; favourite?: boolean }[] };
     expect(kb.pages.filter((p) => p.favourite === true).map((p) => p.route)).toEqual(['/patterns/caching/alpha.html']);
     expect(kb.pages.filter((p) => 'favourite' in p)).toHaveLength(1);
   });
 
-  it('writes one classic script setting window.kb: every page but the hubs, its kind and tags, and no alias, symptom, heading or prose', async () => {
+  it('writes one JSON file: every page but the hubs, its kind and tags, and no alias, symptom, heading or prose', async () => {
     builtSite(sb);
     sb.write('docs/data/glossary.json', GLOSSARY);
     const r = await sb.run(spec);
     expectPass(r);
     expect(r.out).toMatch(new RegExp(`^\\[gen-search-index\\] 4 pages, 2 terms, \\d+ bytes$`));
-    const kb = load(sb.read('site/dist/search-index.js'));
+    const kb = load(sb.read('site/dist/search-index.json'));
     expect(kb.pages.map((p) => p.route)).toEqual(['/index.html', '/patterns/caching/alpha.html', '/patterns/caching/beta.html', '/hazards/gamma.html']);
     const alpha = kb.pages[1] as (typeof kb.pages)[number];
     expect(Object.keys(alpha).sort()).toEqual(['area', 'categories', 'description', 'kind', 'route', 'status', 'tags', 'title']);
     expect(Object.keys(kb).sort()).toEqual(['pages', 'tagLabels', 'terms']);
-    // The area chain's labels, outermost first, then the kind in a reader's words.
     expect(kb.pages.map((p) => p.categories)).toEqual([['Patterns', 'pattern'], ['Patterns', 'Caching', 'pattern'], ['Patterns', 'Caching', 'pattern'], ['Hazards', 'hazard']]);
     expect(kb.pages.map((p) => p.kind)).toEqual(['patterns', 'patterns', 'patterns', 'hazards']);
     expect(kb.terms).toEqual([
@@ -74,10 +63,10 @@ describe('gen-search-index', () => {
     builtSite(sb);
     sb.write('docs/data/tags.json', TAGS_JSON);
     expectPass(await sb.run(spec));
-    expect(load(sb.read('site/dist/search-index.js')).tagLabels).toEqual({ caching: 'Caching topic' });
+    expect(load(sb.read('site/dist/search-index.json')).tagLabels).toEqual({ caching: 'Caching topic' });
     sb.rm('docs/data/tags.json');
     expectPass(await sb.run(spec));
-    expect(load(sb.read('site/dist/search-index.js')).tagLabels).toEqual({});
+    expect(load(sb.read('site/dist/search-index.json')).tagLabels).toEqual({});
   });
 
   it('builds without the synonyms file, which the search box never reads', async () => {
@@ -93,7 +82,7 @@ describe('gen-search-index', () => {
     (manifest.pages.find((p) => p.route === '/hazards/gamma.html') as { status?: string }).status = 'deprecated';
     sb.write('site/dist/index.json', JSON.stringify(manifest));
     expectPass(await sb.run(spec));
-    const kb = load(sb.read('site/dist/search-index.js'));
+    const kb = load(sb.read('site/dist/search-index.json'));
     expect(kb.pages.map((p) => [p.route, p.status])).toEqual([
       ['/index.html', 'stable'],
       ['/patterns/caching/alpha.html', 'stable'],
@@ -104,7 +93,7 @@ describe('gen-search-index', () => {
 
   it('fails a manifest entry with no status, naming its route, and writes no payload — never a silent stable', async () => {
     builtSite(sb);
-    sb.rm('site/dist/search-index.js');
+    sb.rm('site/dist/search-index.json');
     const manifest = JSON.parse(sb.read('site/dist/index.json')) as { pages: { route: string; status?: string }[] };
     delete (manifest.pages.find((p) => p.route === '/patterns/caching/beta.html') as { status?: string }).status;
     (manifest.pages.find((p) => p.route === '/hazards/gamma.html') as { status?: string }).status = '';
@@ -115,7 +104,7 @@ describe('gen-search-index', () => {
       "[gen-search-index] FAIL site/dist/index.json: /patterns/caching/beta.html has no status — the manifest copies it from the page's kb:status meta; rebuild the site: make site-build",
       "[gen-search-index] FAIL site/dist/index.json: /hazards/gamma.html has no status — the manifest copies it from the page's kb:status meta; rebuild the site: make site-build",
     ]);
-    expect(sb.exists('site/dist/search-index.js')).toBe(false);
+    expect(sb.exists('site/dist/search-index.json')).toBe(false);
   });
 
   it('prerequisites-C9: a page whose record has an edge carries its requires and related neighbours’ routes, in the file’s order; a page with none carries neither', async () => {
@@ -133,7 +122,7 @@ describe('gen-search-index', () => {
       })}\n`,
     );
     expectPass(await sb.run(spec));
-    const pages = load(sb.read('site/dist/search-index.js')).pages as unknown as { route: string; requires?: string[]; related?: string[] }[];
+    const pages = load(sb.read('site/dist/search-index.json')).pages as unknown as { route: string; requires?: string[]; related?: string[] }[];
     const edges = (route: string) => {
       const p = pages.find((x) => x.route === route);
       return { requires: p?.requires, related: p?.related };
@@ -146,12 +135,12 @@ describe('gen-search-index', () => {
 
   it('fails a page filed under an area the structure file does not hold, writing nothing', async () => {
     builtSite(sb);
-    sb.rm('site/dist/search-index.js');
+    sb.rm('site/dist/search-index.json');
     const manifest = JSON.parse(sb.read('site/dist/index.json')) as { pages: { route: string; area: string }[] };
     (manifest.pages.find((p) => p.route === '/hazards/gamma.html') as { area: string }).area = 'nowhere';
     sb.write('site/dist/index.json', JSON.stringify(manifest));
     expectFail(await sb.run(spec), "site/dist/index.json: /hazards/gamma.html is filed under area 'nowhere', which docs/data/site-structure.json does not hold");
-    expect(sb.exists('site/dist/search-index.js')).toBe(false);
+    expect(sb.exists('site/dist/search-index.json')).toBe(false);
   });
 
   it('reads the built site --dist names, and says nothing with --quiet', async () => {
@@ -159,16 +148,16 @@ describe('gen-search-index', () => {
     const r = await sb.run(spec, ['--dist', 'out', '--quiet']);
     expectPass(r);
     expect(r.out).toBe('');
-    expect(sb.exists('out/search-index.js')).toBe(true);
+    expect(sb.exists('out/search-index.json')).toBe(true);
   });
 
   it('fails a missing glossary, writing nothing', async () => {
     builtSite(sb);
-    sb.rm('site/dist/search-index.js');
+    sb.rm('site/dist/search-index.json');
     sb.rm('docs/data/glossary.json');
     const r = await sb.run(spec, ['--quiet']);
     expectFail(r, 'docs/data/glossary.json: is missing — the search box defines its terms from it');
-    expect(sb.exists('site/dist/search-index.js')).toBe(false);
+    expect(sb.exists('site/dist/search-index.json')).toBe(false);
   });
 
   it('fills the terms from the glossary the fixture site carries', async () => {
@@ -176,17 +165,17 @@ describe('gen-search-index', () => {
     const r = await sb.run(spec);
     expectPass(r);
     expect(r.out).toMatch(/^\[gen-search-index\] 4 pages, 1 terms, /);
-    expect(load(sb.read('site/dist/search-index.js')).terms).toEqual([
+    expect(load(sb.read('site/dist/search-index.json')).terms).toEqual([
       { id: 'breaker', term: 'Circuit breaker', definition: 'Stops the calls to a failing dependency.', aliases: [] },
     ]);
   });
 
   it('fails a glossary that is not JSON, writing nothing', async () => {
     builtSite(sb);
-    sb.rm('site/dist/search-index.js');
+    sb.rm('site/dist/search-index.json');
     sb.write('docs/data/glossary.json', '{nope');
     expectFail(await sb.run(spec), 'docs/data/glossary.json: is not valid JSON');
-    expect(sb.exists('site/dist/search-index.js')).toBe(false);
+    expect(sb.exists('site/dist/search-index.json')).toBe(false);
   });
 
   it('fails an empty manifest, and a route with no page', async () => {
@@ -217,7 +206,7 @@ describe('gen-search-index', () => {
     const r = await sb.run(spec);
     expectPass(r);
     expect(r.err).toBe('');
-    expect(load(sb.read('site/dist/search-index.js')).pages).toHaveLength(4);
+    expect(load(sb.read('site/dist/search-index.json')).pages).toHaveLength(4);
   });
 });
 
@@ -232,9 +221,8 @@ describe('the pieces', () => {
     expect(termsFrom('{}')).toEqual([]);
   });
 
-  it('escapes the two characters that end a script line inside JSON', () => {
-    const js = render([{ route: '/a.html', title: 'a b c', description: '', area: '', status: 'stable', tags: [], categories: [], kind: 'patterns' }], []);
-    expect(js).toContain('a\\u2028b\\u2029c');
-    expect(js.split('\n')).toHaveLength(2);
+  it('writes the payload as one line of JSON', () => {
+    const page = { route: '/a.html', title: 'a', description: '', area: '', status: 'stable', tags: [], categories: [], kind: 'patterns' };
+    expect(render([page], [])).toBe(`${JSON.stringify({ pages: [page], terms: [], tagLabels: {} })}\n`);
   });
 });

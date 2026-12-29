@@ -1,0 +1,31 @@
+---
+import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
+import ButtonGroup from '@odere-pro/ui-components-kit-astro/ButtonGroup.astro';
+
+import type { PageRecord } from '../../../../tools/src/kb/record';
+import { corpus } from '../../lib/library';
+import { readingMinutes } from '../../lib/reading-time';
+
+interface Props {
+  record: PageRecord;
+  tour?: readonly string[];
+}
+
+const { record, tour } = Astro.props;
+const minutes = readingMinutes(corpus.doc(record.id).source.replace(/^---[\s\S]*?\n---\n/, ''));
+---
+
+<div class="page-marks" data-page-marks={record.id} data-route={record.route} data-title={record.title}>
+  <ButtonGroup label="Your marks">
+    <Button label="Favourite" pressed={record.favourite} value="favourite" data-authored={String(record.favourite)} />
+    <Button label="Practiced" pressed={false} value="practiced" />
+  </ButtonGroup>
+  <p>{minutes} min read</p>
+  {tour !== undefined && <p data-tally={tour.join(' ')} role="status"></p>}
+</div>
+
+<script>
+  import { bindPageMarks } from './page-marks.client';
+
+  bindPageMarks(window);
+</script>

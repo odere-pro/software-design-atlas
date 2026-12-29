@@ -1,8 +1,3 @@
-/**
- * The tour list the "R read, P practiced of M" lines are built from: a small structure
- * for the rules, and one pass over the real files for the promise that every
- * theme page is a tour whose stages are pages the practiced store can key.
- */
 import { describe, expect, it } from 'vitest';
 
 import pathsFile from '../../../docs/data/learning-paths.json';

@@ -1,10 +1,3 @@
-/**
- * The published pages as the learning lane reads them: structure rows with
- * their top area, one batch read of the pages' frontmatter, and the link
- * targets a block renderer needs. The real structure file is read last, and
- * its rows recounted by a plain walk.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -106,11 +99,11 @@ describe('pageRefs', () => {
   });
 });
 
-describe('pageRefs, rows the site writes itself', () => {
-  it('leaves a generated or site row out: no page under docs/, no finding', async () => {
+describe('pageRefs, rows a program writes', () => {
+  it('leaves a generated row out: no page under docs/, no finding', async () => {
     sb.write('docs/x.md', '---\ntitle: X\n---\n');
     const seen: (PageRefs | null)[] = [];
-    const rows: PageRow[] = [row('x'), { ...row('graph'), source: 'generated' }, { ...row('home'), source: 'site' }];
+    const rows: PageRow[] = [row('x'), { ...row('graph'), source: 'generated' }];
     const spec: GateSpec = { name: 'refs', usage: 'usage: refs', run: (ctx) => (seen.push(pageRefs(ctx, rows, pageFacts(ctx.root, rows))), '[refs] read') };
     expectPass(await sb.run(spec));
     expect([...(seen[0]?.bySlug.keys() ?? [])]).toEqual(['x']);

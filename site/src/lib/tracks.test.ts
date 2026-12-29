@@ -1,4 +1,3 @@
-/** The Start-here tracks joined to their tours: the join, the drops, and the real file. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,10 +8,9 @@ import structureFile from '../../../docs/data/site-structure.json';
 import { TRACKS_FILE } from '../../../tools/src/lib/tracks';
 
 import { STRUCTURE_FILE } from './repo-root';
-import { startTracks, TIER_LABEL, tierOfSlug } from './tracks';
+import { startTracks, TIER_LABEL } from './tracks';
 import { LEARNING_PATHS, readTours } from './tours';
 
-/** A root holding the real structure file, the given learning paths and the given tracks file. */
 function root(tracks: unknown, profiles: unknown[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-start-'));
   fs.mkdirSync(path.join(dir, 'docs/data'), { recursive: true });
@@ -56,8 +54,6 @@ describe('startTracks', () => {
 
   it('labels every tier', () => {
     expect(TIER_LABEL).toEqual({ intro: 'Intro', core: 'Core', advanced: 'Advanced' });
-    expect(tierOfSlug('caching', root(tracks, profiles))).toBe('intro');
-    expect(tierOfSlug('nope', root(tracks, profiles))).toBeUndefined();
   });
 });
 

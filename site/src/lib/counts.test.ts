@@ -1,13 +1,8 @@
-/**
- * The home cards' count lines, read off a small structure so the suite does not
- * move when the real file does, plus one pass over the real file: every card of
- * a top-level hub says a number, and the stack index's card says none.
- */
 import { describe, expect, it } from 'vitest';
 
 import structureFile from '../../../docs/data/site-structure.json';
 import type { Structure } from '../../../tools/src/lib/site-routes';
-import { countLine } from './counts';
+import { countLine, countOf } from './counts';
 
 const hub = { description: 'd', intro: 'i', tags: [] };
 const page = (slug: string) => ({ slug, label: slug, source: `docs/x/${slug}.md` });
@@ -42,5 +37,15 @@ describe('countLine', () => {
     for (const a of real.areas.filter((x) => x.nestUnder === undefined && x.nav === undefined)) {
       expect(countLine(real, a.id), a.id).toMatch(/^\d+ /);
     }
+  });
+});
+
+describe('countOf', () => {
+  it('uses the word of the area, and "page" for any other', () => {
+    expect([countOf('designs', 1), countOf('designs', 2)]).toEqual([
+      '1 case study',
+      '2 case studies',
+    ]);
+    expect([countOf('caching', 1), countOf('caching', 0)]).toEqual(['1 page', '0 pages']);
   });
 });

@@ -1,207 +1,59 @@
-/**
- * Finding a page by its name: open the box, type a page's title, pick the
- * page, land on it; a query nothing answers says so.
- *
- * The query and the page it should list first come from fixtures.ts, which
- * searches with the rule the box itself runs.
- */
+import { breaker, expect, test } from './fixtures.js';
 
-import { expect, site, test } from './fixtures.js';
-
-test('search', { tag: '@tablet' }, async ({ page, kb }) => {
-  await kb.visit(site.home);
-  await page.getByRole('button', { name: 'Search this site' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Search this site' });
-  await expect(dialog).toBeVisible();
-  const box = dialog.getByRole('combobox').or(dialog.getByRole('searchbox')).or(dialog.getByRole('textbox')).first();
-  await expect(box).toBeFocused();
-  // Before a query the box invites one; a box that never loaded its index says so instead.
-  await expect(dialog.getByRole('status'), 'the search box loaded its index').toHaveText(/^Type a page name or a tag/);
-
-  await box.fill(site.search.none);
-  await expect(dialog.getByRole('status')).toHaveText(`Nothing matched “${site.search.none}”.`);
-  await expect(dialog.getByRole('option')).toHaveCount(0);
-
-  await box.fill(site.search.query);
-  const hit = dialog.getByRole('option').first();
-  await expect(hit).toContainText(site.search.title);
-  await kb.follow(hit);
-  expect(kb.route()).toBe(site.search.route);
+test('search', async ({ page, atlas }) => {
+  await atlas.visit('/index.html');
+  const results = await atlas.search('circuit breaker');
+  await expect(results.first()).toContainText(breaker.title);
+  await expect(results.first()).toContainText('pattern');
+  await results.first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(breaker.title);
 });
 
-/** The open box on the home page, and its query field. */
-async function openBox(page: import('@playwright/test').Page, kb: { visit(route: string): Promise<void> }): Promise<{ dialog: import('@playwright/test').Locator; box: import('@playwright/test').Locator }> {
-  await kb.visit(site.home);
-  await page.getByRole('button', { name: 'Search this site' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Search this site' });
-  const box = dialog.getByRole('combobox').first();
-  await expect(box).toBeFocused();
-  return { dialog, box };
-}
-
-test('search: a two-letter name finds its page first', async ({ page, kb }) => {
-  const { dialog, box } = await openBox(page, kb);
-  await box.fill('ai');
-  await expect(dialog.getByRole('option').first()).toContainText('AI Agent');
+test('search-by-tag', async ({ atlas }) => {
+  await atlas.visit(breaker.hub);
+  const results = await atlas.search('caching');
+  await expect(results.filter({ hasText: 'Cache-Aside' })).toBeVisible();
 });
 
-test('search: a word start lists a page above any definition card', async ({ page, kb }) => {
-  const { dialog, box } = await openBox(page, kb);
-  await box.fill('gen');
-  const first = dialog.getByRole('option').first();
-  await expect(first).toBeVisible();
-  const row = await first.boundingBox();
-  const cards = dialog.locator('.kb-search-term');
-  for (let i = 0; i < (await cards.count()); i += 1) {
-    const card = await cards.nth(i).boundingBox();
-    expect(card!.y, 'a definition card below the first page row').toBeGreaterThan(row!.y);
-  }
+test('search-a-term', async ({ page, atlas }) => {
+  await atlas.visit('/index.html');
+  const results = await atlas.search('fan-out');
+  await expect(results.first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText(/Results: \d+/);
 });
 
-test('search: a tag lists the pages that carry it', async ({ page, kb }) => {
-  const { dialog, box } = await openBox(page, kb);
-  await box.fill('resilience');
-  await expect(dialog.getByRole('option').first()).toBeVisible();
-  expect(await dialog.getByRole('option').count(), 'more than one page carries the tag').toBeGreaterThan(1);
-});
-
-test('search: each result wears a quiet kind badge', async ({ page, kb }) => {
-  const { dialog, box } = await openBox(page, kb);
-  await box.fill(site.search.query);
-  const first = dialog.getByRole('option').first();
-  await expect(first).toContainText(site.search.title);
-  const badge = first.locator('.kb-search-kind');
-  await expect(badge).toBeVisible();
-  await expect(badge).toHaveText(/^(pattern|hazard|case study|theme|principle|capability|comparison)$/);
-  // Every drawn row that has a kind says it, and the badge never replaces the title.
-  const options = dialog.getByRole('option');
-  const n = Math.min(await options.count(), 6);
-  for (let i = 0; i < n; i += 1) await expect(options.nth(i).locator('.kb-search-title')).not.toHaveText('');
-});
-
-test('search: the shortcut cap names this keyboard', async ({ page, kb }) => {
-  await kb.visit(site.home);
-  const hint = page.locator('[data-kb-search-hint]').first();
-  const ua = await page.evaluate(() => (globalThis as unknown as { navigator: { userAgent: string } }).navigator.userAgent);
-  const mac = /Macintosh|iPhone|iPad/.test(ua);
-  await expect(hint).toHaveText(mac ? '⌘ K' : 'Ctrl K');
-});
-
-/** The circuit-breaker page, found by its title in the built manifest rather than by a written path. */
-const BREAKER = site.at('/patterns/distributed/resilience/circuit-breaker.html');
-
-/** The shortcut that opens the box, then the box and the dialog around it. */
-async function openWith(page: import('@playwright/test').Page, chord: string): Promise<{ dialog: import('@playwright/test').Locator; box: import('@playwright/test').Locator }> {
-  await page.keyboard.press(chord);
-  const dialog = page.getByRole('dialog', { name: 'Search this site' });
-  await expect(dialog, `${chord} opens the box`).toBeVisible();
-  const box = dialog.getByRole('combobox').first();
-  await expect(box).toBeFocused();
-  return { dialog, box };
-}
-
-test('search-keyboard', { tag: '@tablet' }, async ({ page, kb }) => {
-  await kb.visit(site.home);
-  const { dialog, box } = await openWith(page, 'Control+K');
-
-  // Type a tag many pages carry, step to the second row, open it: the URL is the page the row named.
-  await box.fill('resilience');
-  const rows = dialog.getByRole('option');
-  const second = rows.nth(1);
-  await expect(second).toBeVisible();
-  await expect(rows.first(), 'the first row starts selected').toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('ArrowDown');
-  await expect(second, 'ArrowDown selects the next row').toHaveAttribute('aria-selected', 'true');
-  await expect(rows.first()).not.toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('ArrowUp');
-  await expect(rows.first(), 'ArrowUp goes back').toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('ArrowDown');
-  const from = page.url();
-  const href = (await second.getAttribute('href')) as string;
+test('search-with-the-keyboard', async ({ page, atlas }) => {
+  await atlas.visit('/index.html');
+  await page.keyboard.press('ControlOrMeta+k');
+  const field = page.getByRole('combobox', { name: 'Search by page name or tag' });
+  await expect(field).toBeFocused();
+  await page.keyboard.type('bulkhead');
+  await expect(page.getByRole('option').first()).toContainText('Bulkhead');
   await page.keyboard.press('Enter');
-  await expect(page, 'Enter opens the selected row').toHaveURL((u) => u.href !== from && u.href === new URL(href, from).href);
-
-  // A page's own name lists it first and selected: Enter opens it.
-  await kb.visit(site.home);
-  const again = await openWith(page, 'Control+K');
-  await again.box.fill('circuit breaker');
-  const top = again.dialog.getByRole('option').first();
-  await expect(top).toContainText(BREAKER.title);
-  await expect(top, 'the first row starts selected').toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(BREAKER.title);
-  expect(kb.route()).toBe(BREAKER.route);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bulkhead');
 });
 
-test('search-keyboard: Escape closes the box and gives focus back', { tag: '@tablet' }, async ({ page, kb }) => {
-  await kb.visit(site.home);
-  const trigger = page.getByRole('button', { name: 'Search this site' }).first();
-  await trigger.focus();
-  await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Search this site' });
-  await expect(dialog).toBeVisible();
+test('search-closes-with-escape', async ({ page, atlas }) => {
+  await atlas.visit('/index.html');
+  await page.getByRole('button', { name: 'Search the Atlas' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(dialog, 'Escape closes the box').toBeHidden();
-  await expect(trigger, 'focus is back on the button that opened it').toBeFocused();
-
-  // The shortcut toggles: the same chord closes the open box.
-  await openWith(page, 'Control+K');
-  await page.keyboard.press('Control+K');
-  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('search-keyboard: Tab stays inside the open box', async ({ page, kb }) => {
-  await kb.visit(site.home);
-  const { dialog, box } = await openWith(page, 'Control+K');
-  await box.fill(site.search.query);
-  await expect(dialog.getByRole('option').first()).toBeVisible();
-  // The open box is a modal dialog: the page behind it is inert, so a Tab walks the box's own
-  // stops and then out to the browser's chrome (where the page's activeElement reads as the
-  // body) and back to the box. Landing on any other element of the page would be an escape.
-  const where = (): Promise<'box' | 'chrome' | 'page'> =>
-    dialog.evaluate((el) => {
-      const d = (globalThis as unknown as { document: { activeElement: unknown; body: unknown } }).document;
-      if ((el as unknown as { contains(n: unknown): boolean }).contains(d.activeElement)) return 'box';
-      return d.activeElement === d.body ? 'chrome' : 'page';
-    });
-  for (const key of ['Tab', 'Shift+Tab']) {
-    let returned = 0;
-    for (let i = 0; i < 12; i += 1) {
-      await page.keyboard.press(key);
-      const at = await where();
-      expect(at, `after ${key} ${i + 1} focus is on a page element outside the box`).not.toBe('page');
-      if (at === 'box') returned += 1;
-    }
-    expect(returned, `${key} keeps coming back into the box`).toBeGreaterThanOrEqual(6);
-  }
+test('search-without-a-match', async ({ page, atlas }) => {
+  await atlas.visit('/index.html');
+  const results = await atlas.search('qqxzv wkjzq');
+  await expect(page.getByRole('dialog')).toContainText('Type a name');
+  await expect(results).toHaveCount(0);
 });
 
-test.describe('on an Apple keyboard', () => {
-  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' });
-
-  test('search-keyboard: Meta+K', async ({ page, kb }) => {
-    await kb.visit(site.home);
-    await expect(page.locator('[data-kb-search-hint]').first(), 'the cap names the Command key').toHaveText('⌘ K');
-    const { dialog, box } = await openWith(page, 'Meta+K');
-    await box.fill('circuit breaker');
-    await expect(dialog.getByRole('option').first()).toContainText(BREAKER.title);
-    await page.keyboard.press('Meta+K');
-    await expect(dialog, 'the same chord closes it').toBeHidden();
-  });
-});
-
-test('search: the count shows, and a kind chip narrows the rows', async ({ page, kb }) => {
-  const { dialog, box } = await openBox(page, kb);
-  await box.fill('cache');
-  await expect(dialog.getByRole('status')).toHaveText(/\d+/);
-  const chips = dialog.locator('[data-kb-search-kinds]').getByRole('button');
-  await expect(chips.first()).toHaveAttribute('aria-pressed', 'true');
-  const hazard = chips.filter({ hasText: /^Hazard/ });
-  await hazard.click();
-  await expect(hazard).toHaveAttribute('aria-pressed', 'true');
-  const kinds = dialog.getByRole('option').locator('.kb-search-kind');
-  await expect(kinds.first()).toBeVisible();
-  expect(new Set(await kinds.allTextContents())).toEqual(new Set(['hazard']));
-  await chips.first().click();
-  await expect(kinds.filter({ hasNotText: 'hazard' }).first()).toBeVisible();
+test('search-without-its-file', async ({ page, atlas }) => {
+  await page.route('**/search-index.json', (route) => route.abort());
+  await atlas.visit('/index.html');
+  await atlas.search('cache');
+  await expect(page.getByRole('dialog')).toContainText('The search did not load. Try again.');
+  await page.unroute('**/search-index.json');
+  await page.getByRole('combobox', { name: 'Search by page name or tag' }).fill('caching');
+  await expect(page.getByRole('option').first()).toBeVisible();
 });

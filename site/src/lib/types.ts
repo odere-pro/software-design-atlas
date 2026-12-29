@@ -1,22 +1,3 @@
-// The site's closed value lists as flat tuples, named once.
-//
-// The site's content schema (site/src/content.config.ts, through
-// ./site-types.ts) builds its area and tag enums from these tuples, and two gates hold
-// each to its single source, both ways: tools/src/gates/check-tags.ts holds TAGS
-// to docs/data/tags.json, and tools/src/gates/check-site-structure.ts holds AREAS
-// to docs/data/site-structure.json, in order. Adding a value is one edit here
-// and one there, in the same change.
-//
-// Each tuple is one flat list of quoted ids, each id once: the gates read it as
-// text (tupleLiteral in tools/src/lib/published.ts). A comment is skipped whole,
-// so an id commented out is not a member; anything else in the list — a nested
-// literal, a spread, a bare word — is a finding rather than a quiet miscount.
-
-/**
- * Every area a page may carry, in the structure file's order: the closed area
- * list (spec: kb.content.frontmatter). A new area in
- * docs/data/site-structure.json changes this list in the same change.
- */
 export const AREAS = [
   'patterns',
   'gof',
@@ -62,11 +43,6 @@ export const AREAS = [
 ] as const;
 export type Area = (typeof AREAS)[number];
 
-/**
- * Every tag a page may carry, in facet order — topics, then skills, then
- * languages (spec: kb.data.tags). The facets, definitions and which page class
- * may use each value are docs/data/tags.json, the single source.
- */
 export const TAGS = [
   'anti-pattern',
   'api-design',

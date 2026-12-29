@@ -1,17 +1,10 @@
-/**
- * The prerequisite card's data: one card per record with an edge, its links
- * in array order with the neighbour's label, definition and route, the two
- * comma-joined facts, a loud stop on an id no record declares, and one
- * real-tree case holding every card to docs/data/prerequisites.json.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { makeSandbox, REPO_ROOT, type Sandbox } from './sandbox.js';
-import { cardFacts, cardsFrom, isCardWrapper, loadCards, PREREQUISITES, type CardRecord } from './site-prerequisites.js';
+import { cardsFrom, loadCards, PREREQUISITES, type CardRecord } from './site-prerequisites.js';
 
 const rec = (id: string, requires: string[] = [], related: string[] = []): CardRecord => ({
   id,
@@ -46,22 +39,6 @@ describe('cardsFrom', () => {
   });
 });
 
-describe('cardFacts', () => {
-  it('joins each list’s ids with commas and no spaces; an empty list is an empty fact', () => {
-    const card = cardsFrom([rec('a', ['b', 'c']), rec('b'), rec('c')]).get('/patterns/a.html');
-    expect(cardFacts(card as never)).toEqual({ requires: 'b,c', related: '' });
-  });
-});
-
-describe('isCardWrapper', () => {
-  it('is a class-free element carrying either fact; a classed one is paint, and one with neither fact is no card', () => {
-    expect(isCardWrapper([{ name: 'data-requires' }, { name: 'data-related' }])).toBe(true);
-    expect(isCardWrapper([{ name: 'data-related' }])).toBe(true);
-    expect(isCardWrapper([{ name: 'class' }, { name: 'data-requires' }])).toBe(false);
-    expect(isCardWrapper([{ name: 'data-block' }])).toBe(false);
-  });
-});
-
 describe('loadCards', () => {
   let sb: Sandbox;
   beforeEach(() => {
@@ -79,11 +56,9 @@ describe('loadCards', () => {
       const first = loadCards(other.dir);
       expect([...first.keys()]).toEqual(['/patterns/a.html']);
       expect(loadCards(other.dir)).toBe(first);
-      // An edit moves the modification time: the next read sees it.
       other.write(PREREQUISITES, `${JSON.stringify({ version: 1, records: [rec('a'), rec('b', [], ['a'])] })}\n`);
       fs.utimesSync(file, 2_000, 2_000);
       expect([...loadCards(other.dir).keys()]).toEqual(['/patterns/b.html']);
-      // The file removed: no card.
       other.rm(PREREQUISITES);
       expect(loadCards(other.dir).size).toBe(0);
     } finally {
@@ -105,8 +80,8 @@ describe('loadCards', () => {
     expect(cards.size).toBe(withEdges.length);
     for (const r of withEdges) {
       const card = cards.get(r.route);
-      expect(card, r.id).toBeDefined();
-      expect(cardFacts(card as never), r.id).toEqual({ requires: r.requires.join(','), related: r.related.join(',') });
+      expect(card?.requires.map((l) => l.id), r.id).toEqual(r.requires);
+      expect(card?.related.map((l) => l.id), r.id).toEqual(r.related);
     }
   });
 });

@@ -1,7 +1,3 @@
-/**
- * The reader's stores: read and written without ever throwing, and the
- * favourites' overrides-only rule.
- */
 import { describe, expect, it } from 'vitest';
 
 import { fixture } from './dom-fixture';
@@ -12,6 +8,7 @@ import {
   isFavourite,
   LAST_KEY,
   mergeMarks,
+  onMarksChange,
   parseMarks,
   PRACTICED_KEY,
   READ_KEY,
@@ -26,7 +23,7 @@ import {
 const view = (): Window => fixture('').window as unknown as Window;
 
 describe('readFlags and writeFlags', () => {
-  it("keeps today's keys, so a reader's marks from the HTML site survive", () => {
+  it('keeps the published keys, so the marks of a reader survive', () => {
     expect([FAVOURITES_KEY, PRACTICED_KEY]).toEqual([
       'kb-favourites-v1',
       'elevation-map-progress-v1',
@@ -262,5 +259,28 @@ describe('the last page opened', () => {
     expect(() => writeLast(w, { route: '/a.html', title: 'A' })).not.toThrow();
     expect(readLast(w)).toBeNull();
     expect(() => resetMarks(w)).not.toThrow();
+  });
+});
+
+describe('onMarksChange', () => {
+  const shown = (w: Window, persisted: boolean): Event =>
+    Object.assign(new (w as unknown as typeof globalThis).Event('pageshow'), { persisted });
+
+  it('draws again when another tab writes a mark', () => {
+    const w = view();
+    let drawn = 0;
+    onMarksChange(w, () => (drawn += 1));
+    w.dispatchEvent(new (w as unknown as typeof globalThis).Event('storage'));
+    expect(drawn).toBe(1);
+  });
+
+  it('draws again when Back shows a page that the browser kept, and not on a first show', () => {
+    const w = view();
+    let drawn = 0;
+    onMarksChange(w, () => (drawn += 1));
+    w.dispatchEvent(shown(w, false));
+    expect(drawn).toBe(0);
+    w.dispatchEvent(shown(w, true));
+    expect(drawn).toBe(1);
   });
 });

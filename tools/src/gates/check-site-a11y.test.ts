@@ -1,35 +1,32 @@
-/**
- * The static accessibility floor (spec kb.noise.accessibility). Each case is
- * one defect reduced to the smallest page that shows it; accessibility-O1 is
- * named below.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
 import {
-  bandText,
   BAND_FILE,
+  bandText,
   CHROME_ALLOWLIST,
   CHROME_BAND,
   CHROME_MAX,
   chromeLine,
-  highestText,
   chromeRatio,
   compoundMatches,
   focusVisibleCompounds,
-  hubHeadingFinding,
+  highestText,
+  idsOf,
   imagesWithoutAlt,
   orphanedOptions,
   pageFindings,
+  reorderedStops,
   rightmostCompound,
+  skipLinkFinding,
   spec,
+  tags,
   unnamedGraphics,
   unringedControls,
 } from './check-site-a11y.js';
 
 const page = (body: string, opts: { lang?: boolean } = {}): string =>
-  `<!doctype html><html${opts.lang === false ? '' : ' lang="en"'}><head><title>t</title></head><body>${body}</body></html>`;
+  `<!doctype html><html${opts.lang === false ? '' : ' lang="en"'}><head><title>t</title></head><body><a href="#main">Skip</a>${body.replace('<main>', '<main id="main">')}</body></html>`;
 
 describe('accessibility-O1', () => {
   let sb: Sandbox;
@@ -43,13 +40,12 @@ describe('accessibility-O1', () => {
     const words = `<p>${'word '.repeat(50)}</p>`;
     sb.write('site/dist/clean.html', page(`<main><h1>Clean</h1>${words}</main>`));
     const planted =
-      '<!doctype html><html><head><title>t</title></head><body><main><h1>One</h1><h1>Two</h1>' +
+      '<!doctype html><html><head><title>t</title></head><body><a href="#main">Skip</a><main id="main"><h1>One</h1><h1>Two</h1>' +
       '<ul><li role="option" id="o1">a</li></ul><img src="chart.png">' +
       '<svg id="d1" role="graphics-document document"><g></g></svg>' +
       `<p aria-labelledby="ghost">x</p>${words}</main></body></html>`;
     sb.write('site/dist/planted.html', planted);
 
-    // The measured band: a clean page sits outside it or is only noted.
     expect(CHROME_BAND).toBeLessThan(CHROME_MAX);
     const r = await sb.run(spec);
     expectFail(r);
@@ -186,7 +182,6 @@ describe('orphanedOptions', () => {
 describe('imagesWithoutAlt', () => {
   it('passes a described image and a decorative one', () => {
     expect(imagesWithoutAlt('<img src="chart.png" alt="Revenue by quarter">')).toEqual([]);
-    // An empty alt is an answer, not an omission: it says "nothing to read here".
     expect(imagesWithoutAlt('<img src="rule.png" alt="">')).toEqual([]);
     expect(imagesWithoutAlt('<img src="rule.png" alt>')).toEqual([]);
   });
@@ -208,7 +203,6 @@ describe('imagesWithoutAlt', () => {
 });
 
 describe('unnamedGraphics', () => {
-  // The shape rehype-mermaid writes: a role, a stated purpose, no name.
   const diagram =
     '<svg id="mermaid-0" role="graphics-document document" ' +
     'aria-roledescription="flowchart-v2"><g><text>Node</text></g></svg>';
@@ -231,7 +225,6 @@ describe('unnamedGraphics', () => {
   });
 
   it('does not accept an aria-labelledby that names no id on the page', () => {
-    // Otherwise a dangling reference is a name, which is the opposite of one.
     expect(unnamedGraphics(diagram.replace('id=', 'aria-labelledby="ghost" id='))).toHaveLength(1);
   });
 
@@ -240,20 +233,20 @@ describe('unnamedGraphics', () => {
   });
 
   it('reads aria-hidden off an ancestor', () => {
-    // Starlight's heading anchor puts the icon inside <span aria-hidden="true">.
     const anchor =
       '<a class="sl-anchor-link"><span aria-hidden="true"><svg><path/></svg></span></a>';
     expect(unnamedGraphics(anchor)).toEqual([]);
-    // ...and the hiding ends where the subtree does.
     expect(unnamedGraphics(`${anchor}${diagram}`)).toHaveLength(1);
   });
 
-  it('drops a data-kb-skip subtree, the way a machine reader does', () => {
-    expect(unnamedGraphics('<header data-kb-skip><svg><path/></svg></header>')).toEqual([]);
+  it('takes the name of the frame around a diagram, and only of one with a role and a label', () => {
+    expect(unnamedGraphics(`<div role="group" aria-label="How it works">${diagram}</div>`)).toEqual([]);
+    expect(unnamedGraphics(`<div role="group" aria-label=" ">${diagram}</div>`)).toHaveLength(1);
+    expect(unnamedGraphics(`<div role="group">${diagram}</div>`)).toHaveLength(1);
+    expect(unnamedGraphics(`<div aria-label="How it works">${diagram}</div>`)).toHaveLength(1);
   });
 
   it('does not let a nested diagram lend its title to the outer one', () => {
-    // mermaid nests <svg> freely; a title inside an inner one names the inner one.
     const nested = '<svg id="outer"><svg id="inner"><title>Inner</title></svg></svg>';
     expect(unnamedGraphics(nested)).toHaveLength(1);
     expect(unnamedGraphics(nested)[0]).toContain('outer');
@@ -285,30 +278,25 @@ describe('unnamedGraphics', () => {
   });
 });
 
-describe('hubHeadingFinding', () => {
-  const hub = (inner: string): string => `<section class="kb-hub-group">${inner}</section>`;
+describe('the keyboard', () => {
+  const skip = (html: string): string | null => skipLinkFinding(tags(html), idsOf(tags(html)));
 
-  it('says nothing about a page that renders no hub', () => {
-    expect(hubHeadingFinding('<main><h1>t</h1></main>')).toBeNull();
+  it('reaches a skip link first, and that link goes to an element of the page', () => {
+    expect(skip('<a href="#main">Skip</a><a href="/">Home</a><main id="main"></main>')).toBeNull();
+    expect(skip('<a href="#gone">Skip</a><main id="main"></main>')).toBe('the skip link goes to #gone, and no element has that id');
+    expect(skip('<a href="/">Home</a><a href="#main">Skip</a><main id="main"></main>')).toContain('does not skip to the content');
+    expect(skip('<a>Nowhere</a>')).toContain('does not skip to the content');
+    expect(skip('<main id="main"></main>')).toContain('does not skip to the content');
   });
 
-  it('fails a hub whose only heading is its h1', () => {
-    const html = page(`<main><h1>Author</h1>${hub('<p class="kb-kicker">x</p>')}</main>`);
-    expect(hubHeadingFinding(html)).toContain('only heading is its <h1>');
-    expect(pageFindings(html)).toContainEqual(expect.stringContaining('only heading'));
+  it('stops at each control in the order of the page', () => {
+    expect(reorderedStops(tags('<p tabindex="0"></p><p tabindex="-1"></p><p></p>'))).toEqual([]);
+    expect(reorderedStops(tags('<div tabindex="2"></div>'))).toEqual(['tabindex="2" on <div> changes the order of the keyboard stops. Use 0 or -1']);
   });
 
-  it('passes a hub with a group heading', () => {
-    const html = page(`<main><h1>Author</h1>${hub('<h2 class="kb-kicker">x</h2>')}</main>`);
-    expect(hubHeadingFinding(html)).toBeNull();
-    expect(pageFindings(html)).toEqual([]);
-  });
-
-  it('accepts a heading from the page prose rather than from the component', () => {
-    // The root splash writes its own `## Start here` above the cards; the rule is
-    // "this page has an outline", not "this component emitted it".
-    const html = page(`<main><h1>Home</h1><h2>Start here</h2>${hub('<p>x</p>')}</main>`);
-    expect(hubHeadingFinding(html)).toBeNull();
+  it('is part of what a page is held to', () => {
+    const html = '<html lang="en"><body><main id="main"><h1>t</h1><p tabindex="1">x</p></main></body></html>';
+    expect(pageFindings(html)).toEqual([expect.stringContaining('tabindex="1" on <p>'), expect.stringContaining('does not skip to the content')]);
   });
 });
 
@@ -336,7 +324,6 @@ describe('rightmostCompound', () => {
 
 describe('focusVisibleCompounds', () => {
   it('reads the shipped, minified spelling of the shared floor', () => {
-    // esbuild drops the quotes and escapes the space; the gate reads what ships.
     const css = '[class^=kb-]:focus-visible,[class*=\\ kb-]:focus-visible{outline:2px}';
     expect(focusVisibleCompounds(css)).toEqual([
       '[class^=kb-]:focus-visible',
@@ -401,49 +388,27 @@ describe('compoundMatches', () => {
   });
 
   it('claims nothing for a compound it does not understand', () => {
-    // Conservative on purpose: the failure mode is a red gate naming a control,
-    // never a quiet pass on a control with no ring.
     expect(compoundMatches('.kb-a:not(.b):focus-visible', 'a', 'kb-a')).toBe(false);
     expect(compoundMatches('[data-x=y]:focus-visible', 'a', 'kb-a')).toBe(false);
   });
 });
 
 describe('unringedControls', () => {
-  const floor = ['[class^=kb-]:focus-visible', '[class*=\\ kb-]:focus-visible'];
+  const unringed = (html: string, compounds: readonly string[]): string[] => unringedControls(tags(html), compounds);
 
-  it('is empty while the floor is in the stylesheet', () => {
-    const html =
-      '<button class="kb-search-open"></button><a class="kb-card" href="#x">c</a>' +
-      '<div class="kb-diagram-canvas" tabindex="0"></div>';
-    expect(unringedControls(html, floor)).toEqual([]);
+  it('is empty when each control has a ring', () => {
+    const html = '<button class="ui-button">b</button><a class="ui-link" href="#x">c</a><div class="diagram" tabindex="0"></div>';
+    expect(unringed(html, ['.ui-button:focus-visible', 'a.ui-link:focus-visible', '.diagram:focus-visible'])).toEqual([]);
   });
 
-  it('names every uncovered control once when the floor is gone', () => {
-    const html =
-      '<button class="kb-search-open"></button><button class="kb-search-open"></button>' +
-      '<a class="kb-card" href="#x">c</a>';
-    expect(unringedControls(html, ['.kb-theme-toggle:focus-visible'])).toEqual([
-      '<a class="kb-card">',
-      '<button class="kb-search-open">',
-    ]);
+  it('names each control with no ring once', () => {
+    const html = '<button class="ui-button">b</button><button class="ui-button">b</button><a class="ui-link" href="#x">c</a>';
+    expect(unringed(html, ['.other:focus-visible'])).toEqual(['<a class="ui-link">', '<button class="ui-button">']);
   });
 
-  it('ignores controls that are not ours, and text that is not a control', () => {
-    const html = '<button class="sl-thing"></button><span class="kb-kicker">x</span>';
-    expect(unringedControls(html, [])).toEqual([]);
-  });
-
-  it('treats a control with no class attribute as not ours', () => {
-    expect(unringedControls('<button>plain</button><a href="/x">plain</a>', [])).toEqual([]);
-  });
-
-  it('ignores tabindex="-1" — focusable by script, never by Tab', () => {
-    expect(unringedControls('<div class="kb-x" tabindex="-1"></div>', [])).toEqual([]);
-    expect(unringedControls('<div class="kb-x" tabindex="0"></div>', [])).toHaveLength(1);
-  });
-
-  it('ignores a field, whose ring is its dialog’s own decision', () => {
-    expect(unringedControls('<input class="kb-search-input" type="search">', [])).toEqual([]);
+  it('reads past what is no control, what has no class and what only a program focuses', () => {
+    expect(unringed('<span class="x">x</span><button>plain</button><a href="/x">plain</a><div class="x" tabindex="-1"></div>', [])).toEqual([]);
+    expect(unringed('<div class="x" tabindex="0"></div>', [])).toHaveLength(1);
   });
 });
 
@@ -467,8 +432,8 @@ describe('chromeRatio', () => {
   });
 
   it('ignores script and style text entirely', () => {
-    const html = page('<script>const x = 1;</script><main><h1>t</h1><p>real</p></main>');
-    expect(chromeRatio(html)).toBeLessThan(0.5);
+    const plain = '<main><h1>t</h1><p>real</p></main>';
+    expect(chromeRatio(page(`<script>const x = 1;</script><style>p { margin: 0; }</style>${plain}`))).toBe(chromeRatio(page(plain)));
   });
 });
 
@@ -505,27 +470,17 @@ describe('the gate end to end', () => {
     expect(dirty.err).toContain('site/dist/bad.html');
   });
 
-  it('reads the shipped CSS, and fails the control the floor stopped covering', async () => {
-    const control = '<button class="kb-search-open">s</button>';
-    const body = `${control}<main><h1>t</h1><p>${'word '.repeat(50)}</p></main>`;
+  it('reads the shipped CSS, and fails the control that lost its ring', async () => {
+    const body = `<button class="ui-button">s</button><main><h1>t</h1><p>${'word '.repeat(50)}</p></main>`;
     sb.write('site/dist/index.html', page(body));
 
-    // With the floor, clean — and the summary says how many selectors it read,
-    // so a stylesheet the gate cannot see shows up as a suspicious zero.
-    sb.write(
-      'site/dist/_astro/style.abc.css',
-      '[class^=kb-]:focus-visible,[class*=\\ kb-]:focus-visible{outline:2px solid red}',
-    );
+    sb.write('site/dist/_astro/style.abc.css', '.ui-button:focus-visible,.skip:focus-visible{outline:2px solid red}');
     const ringed = await sb.run(spec);
     expectPass(ringed);
     expect(ringed.out).toContain('2 :focus-visible selector(s)');
 
-    // A hand-written list that does not name this control.
-    sb.write('site/dist/_astro/style.abc.css', '.kb-theme-toggle:focus-visible{outline:2px}');
-    const bare = await sb.run(spec);
-    expectFail(bare);
-    expect(bare.err).toContain('kb-search-open');
-    expect(bare.err).toContain('no :focus-visible selector');
+    sb.write('site/dist/_astro/style.abc.css', '.skip:focus-visible{outline:2px}');
+    expectFail(await sb.run(spec), '<button class="ui-button"> is reached by no :focus-visible selector');
   });
 
   it('fails an unnamed diagram, and passes it once the frame names it', async () => {
@@ -559,7 +514,6 @@ describe('the gate end to end', () => {
   });
 
   it('holds the warning band to its ceiling: a page above it fails, at it passes, below it notes', async () => {
-    // Chrome near 75%: 100 chrome words beside 50 in main.
     const banded = page(`<nav><p>${'chrome '.repeat(100)}</p></nav><main><h1>t</h1><p>${'word '.repeat(50)}</p></main>`);
     sb.write('site/dist/hub.html', banded);
 
@@ -614,19 +568,5 @@ describe('the gate end to end', () => {
     expectFail(await sb.run(spec), `${BAND_FILE}: has no bandMax`);
     sb.write(BAND_FILE, '{"bandMax":0}');
     expectPass(await sb.run(spec));
-  });
-
-  it('fails a generated hub that ships with no heading below its title', async () => {
-    sb.write(
-      'site/dist/author.html',
-      page(
-        '<main><h1>Author</h1><section class="kb-hub-group"><p class="kb-kicker">g</p>' +
-          `<p>${'word '.repeat(50)}</p></section></main>`,
-      ),
-    );
-    const r = await sb.run(spec);
-    expectFail(r);
-    expect(r.err).toContain('site/dist/author.html');
-    expect(r.err).toContain('only heading is its <h1>');
   });
 });

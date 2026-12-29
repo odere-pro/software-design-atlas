@@ -1,304 +1,197 @@
-// The marks page: how far the reader is in each kind of page, their favourites,
-// practiced and read pages across every hub, and the three things a reader does
-// with them — Export, Import, Reset.
-//
-// What the reader marked is in the three stores (src/lib/store.ts); what a slug
-// is — a title, a kind, a link — is in the search payload the site already
-// ships (`window.kb`), loaded here the way the search box loads it, by adding
-// its classic script, which runs from file:// too. A store entry whose slug no
-// page of the payload has is listed under "No longer in the site" with a
-// Remove button, never kept silently.
-//
-// Two groups of favourites. "Yours" is the reader's own stars: the store's
-// `true` entries. "Suggested" is the editors' picks — pages whose frontmatter
-// says `favourite: true`, carried in the payload — that the reader has not
-// unstarred, so the star a reader sees on those pages is accounted for here
-// too. Practiced and Read are the reader's alone.
-//
-// A file the reader imports is checked whole before anything is stored
-// (parseMarks); a file that is not a marks file changes nothing and says so.
-import type { SearchPage } from '../../../../tools/src/lib/site-search';
-import { drawTally, marksIn, tally } from '../../lib/progress';
-import { hrefFor, kindLabel, PAYLOAD_FILE, routePrefix } from '../Search/search.client';
+import type { SearchPage, SearchPayload } from '../../../../tools/src/lib/site-search';
+import { marksIn, tally, tallyText } from '../../lib/progress';
 import {
   exportMarks,
   FAVOURITES_KEY,
   mergeMarks,
+  onMarksChange,
   parseMarks,
   PRACTICED_KEY,
   READ_KEY,
   readFlags,
   resetMarks,
-  writeFlags,
+  setFlag,
 } from '../../lib/store';
 
-/** The file Export downloads. */
 export const EXPORT_FILE = 'kb-marks.json';
 
-/** What the page needs of one payload page. */
-interface MarkPage {
-  route: string;
-  title: string;
-  categories: string[];
-  kind: string;
-  /** The page's own `favourite: true`: an editors' pick. */
-  favourite: boolean;
-}
+const KEYS = { favourite: FAVOURITES_KEY, practiced: PRACTICED_KEY, read: READ_KEY } as const;
 
-/** The payload's pages by slug (the route's file name), or empty when none loaded. */
-function pagesBySlug(view: Window): Map<string, MarkPage> {
-  const raw = (view as unknown as { kb?: { pages?: unknown } }).kb?.pages;
-  const out = new Map<string, MarkPage>();
-  if (!Array.isArray(raw)) return out;
-  for (const p of raw as Partial<MarkPage>[]) {
-    if (typeof p.route !== 'string' || typeof p.title !== 'string') continue;
-    const slug = (p.route.split('/').pop() ?? '').replace(/\.html$/, '');
-    out.set(slug, {
-      route: p.route,
-      title: p.title,
-      categories: Array.isArray(p.categories) ? p.categories : [],
-      kind: typeof p.kind === 'string' ? p.kind : '',
-      favourite: p.favourite === true,
-    });
-  }
-  return out;
-}
+const slugOf = (route: string): string => (route.split('/').pop() ?? '').replace(/\.html$/, '');
 
-export function init(doc: Document): void {
-  const view = doc.defaultView;
-  const root = doc.querySelector<HTMLElement>('[data-kb-marks]');
-  if (!view || !root) return;
-  const message = root.querySelector<HTMLElement>('[data-kb-marks-message]');
-  const fileInput = root.querySelector<HTMLInputElement>('[data-kb-marks-file]');
-  const list = (name: string): HTMLElement | null =>
-    root.querySelector<HTMLElement>(`[data-kb-marks-list="${name}"]`);
-  const goneHead = root.querySelector<HTMLElement>('[data-kb-marks-gone-head]');
-  const prefix = routePrefix(doc);
-  let pages = pagesBySlug(view);
-  let loaded = pages.size > 0;
+const isAtlasPage = (page: SearchPage): boolean =>
+  page.kind !== 'reference' && page.kind !== 'map' && page.route.split('/').length > 2;
 
+export async function bindMarks(
+  view: Window,
+  get: (address: string) => Promise<Pick<Response, 'ok' | 'json'>> = (address) => fetch(address),
+): Promise<void> {
+  const doc = view.document;
+  const root = doc.querySelector<HTMLElement>('[data-marks]');
+  const index = root?.dataset['marks'];
+  if (!root || index === undefined) return;
+  const base = index.replace(/[^/]*$/, '');
+  const message = root.querySelector<HTMLElement>('[data-marks-message]');
   const say = (text: string): void => {
-    if (message) message.textContent = text;
+    if (message !== null) message.textContent = text;
   };
 
-  const li = (cls: string): HTMLElement => {
-    const node = doc.createElement('li');
-    node.className = cls;
-    return node;
+  const copy = (template: string): HTMLElement => {
+    const row = root.querySelector<HTMLTemplateElement>(`template[${template}]`)?.content
+      .firstElementChild;
+    if (!row) throw new Error(`the marks page has no template ${template}`);
+    return doc.importNode(row, true) as HTMLElement;
   };
 
-  const fill = (target: HTMLElement | null, items: HTMLElement[], empty: string): void => {
-    if (!target) return;
-    target.replaceChildren(...items);
-    if (items.length > 0) return;
-    const none = li('kb-marks-empty');
-    none.textContent = empty;
-    target.appendChild(none);
+  const textRow = (text: string): HTMLElement => {
+    const row = doc.createElement('li');
+    row.textContent = text;
+    return row;
   };
 
-  const pageItem = (page: MarkPage): HTMLElement => {
-    const item = li('kb-marks-item');
-    const link = doc.createElement('a');
-    link.href = hrefFor(prefix, page.route);
-    link.textContent = page.title;
-    const kind = doc.createElement('span');
-    kind.className = 'kb-marks-kind';
-    kind.textContent = page.categories[0] ?? page.kind;
-    item.append(link, kind);
-    return item;
+  const fill = (name: string, rows: HTMLElement[]): void => {
+    const list = root.querySelector<HTMLElement>(`[data-marks-list='${name}']`);
+    list?.replaceChildren(...(rows.length > 0 ? rows : [textRow(list.dataset['empty'] ?? '')]));
   };
 
-  /** One line of totals: a section of the site, or all of it, and how much of it is read. */
-  const totalItem = (label: string, slugs: string[]): HTMLElement => {
-    const item = li('kb-marks-item kb-marks-total');
-    const name = doc.createElement('span');
-    name.textContent = label;
-    const count = doc.createElement('span');
-    count.className = 'kb-practiced-count';
-    drawTally(count, tally(slugs, marksIn(view)));
-    item.append(name, count);
-    return item;
-  };
-
-  const drawTotals = (): void => {
-    // By the section a page sits in, as the home page's cards count them. The
-    // payload also lists the site's own tools (this page, the not-found page),
-    // which sit in no folder and are nothing to read.
-    const sections = new Map<string, string[]>();
-    for (const [slug, page] of pages) {
-      if (kindLabel(page as unknown as SearchPage) === null || !/^\/[^/]+\//.test(page.route))
-        continue;
-      const label = page.categories[0];
-      sections.set(label, [...(sections.get(label) ?? []), slug]);
+  const pageRow = (page: SearchPage): HTMLElement => {
+    const row = copy('data-marks-row');
+    const link = row.querySelector('a');
+    const shelf = row.querySelector('span');
+    if (link !== null) {
+      link.href = `${base}${page.route.slice(1)}`;
+      link.textContent = page.title;
     }
-    const rows = [...sections];
-    const all = rows.flatMap(([, slugs]) => slugs);
-    fill(
-      list('progress'),
-      rows.length === 0
-        ? []
-        : [totalItem('All pages', all), ...rows.map(([label, slugs]) => totalItem(label, slugs))],
-      'No pages to count.',
-    );
+    if (shelf !== null) shelf.textContent = page.categories[0] ?? '';
+    return row;
   };
 
-  const goneItem = (slug: string, sets: string[]): HTMLElement => {
-    const item = li('kb-marks-item');
-    const name = doc.createElement('span');
-    name.textContent = slug;
-    const kind = doc.createElement('span');
-    kind.className = 'kb-marks-kind';
-    kind.textContent = sets.join(' and ');
-    const remove = doc.createElement('button');
-    remove.type = 'button';
-    remove.className = 'kb-marks-button';
-    remove.setAttribute('data-kb-marks-remove', slug);
-    remove.setAttribute('aria-label', `Remove ${slug}`);
-    remove.textContent = 'Remove';
-    item.append(name, kind, remove);
-    return item;
+  const goneRow = (slug: string, sets: readonly string[]): HTMLElement => {
+    const row = copy('data-marks-gone');
+    const name = row.querySelector('span');
+    const button = row.querySelector('button');
+    if (name !== null) name.textContent = `${slug} (${sets.join(', ')})`;
+    if (button !== null) {
+      button.dataset['marksRemove'] = slug;
+      button.setAttribute('aria-label', `Remove ${slug}`);
+    }
+    return row;
   };
 
-  const render = (): void => {
-    // Until the payload is in, nothing can be told from stale: draw nothing.
-    if (!loaded) return;
-    const overrides = readFlags(view, FAVOURITES_KEY);
-    const favourites = Object.entries(overrides)
-      .filter(([, on]) => on)
-      .map(([slug]) => slug);
-    // An editors' pick stays suggested until the reader unstars it (a stored
-    // `false`) or already holds it among their own (a stored `true`).
-    const suggested = [...pages]
-      .filter(([slug, p]) => p.favourite && overrides[slug] === undefined)
-      .map(([slug]) => slug);
-    const marked = (key: string): string[] =>
+  let pages: Map<string, SearchPage>;
+
+  const draw = (): void => {
+    const own = (key: string): string[] =>
       Object.entries(readFlags(view, key)).flatMap(([slug, on]) => (on ? [slug] : []));
-    const practiced = marked(PRACTICED_KEY);
-    const read = marked(READ_KEY);
-    drawTotals();
-    const byTitle = (a: MarkPage, b: MarkPage): number => a.title.localeCompare(b.title);
-    const known = (slugs: string[]): MarkPage[] =>
-      slugs.flatMap((s) => pages.get(s) ?? []).sort(byTitle);
+    const rowsOf = (slugs: readonly string[]): HTMLElement[] =>
+      slugs
+        .flatMap((slug) => pages.get(slug) ?? [])
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map(pageRow);
 
-    fill(list('favourites'), known(favourites).map(pageItem), 'No stars of your own yet.');
-    fill(list('suggested'), known(suggested).map(pageItem), 'No suggested pages left.');
-    fill(list('practiced'), known(practiced).map(pageItem), 'Nothing practiced yet.');
-    fill(list('read'), known(read).map(pageItem), 'Nothing read yet.');
+    const shelves = new Map<string, string[]>();
+    for (const [slug, page] of pages) {
+      const shelf = page.categories[0];
+      if (shelf === undefined || !isAtlasPage(page)) continue;
+      shelves.set(shelf, [...(shelves.get(shelf) ?? []), slug]);
+    }
+    const markOf = marksIn(view);
+    fill(
+      'progress',
+      [['All pages', [...shelves.values()].flat()] as const, ...shelves].map(([label, slugs]) =>
+        textRow(`${label}: ${tallyText(tally(slugs, markOf))}`),
+      ),
+    );
+
+    const overrides = readFlags(view, FAVOURITES_KEY);
+    const marked = {
+      favourite: own(FAVOURITES_KEY),
+      practiced: own(PRACTICED_KEY),
+      read: own(READ_KEY),
+    };
+    fill('favourites', rowsOf(marked.favourite));
+    fill('practiced', rowsOf(marked.practiced));
+    fill('read', rowsOf(marked.read));
+    fill(
+      'suggested',
+      rowsOf(
+        [...pages].flatMap(([slug, page]) =>
+          page.favourite === true && overrides[slug] === undefined ? [slug] : [],
+        ),
+      ),
+    );
 
     const gone = new Map<string, string[]>();
-    for (const [slugs, set] of [
-      [favourites, 'favourite'],
-      [practiced, 'practiced'],
-      [read, 'read'],
-    ] as const)
+    for (const [set, slugs] of Object.entries(marked))
       for (const slug of slugs)
         if (!pages.has(slug)) gone.set(slug, [...(gone.get(slug) ?? []), set]);
-    const goneList = list('gone');
     fill(
-      goneList,
-      [...gone].sort(([a], [b]) => a.localeCompare(b)).map(([slug, sets]) => goneItem(slug, sets)),
-      '',
+      'gone',
+      [...gone].map(([slug, sets]) => goneRow(slug, sets)),
     );
-    const any = gone.size > 0;
-    if (goneList) goneList.hidden = !any;
-    if (goneHead) goneHead.hidden = !any;
-    if (!any && goneList) goneList.replaceChildren();
+    const section = doc.getElementById('gone');
+    if (section) section.hidden = gone.size === 0;
   };
 
-  const download = (): void => {
-    const blob = new view.Blob([`${JSON.stringify(exportMarks(view), null, 2)}\n`], {
-      type: 'application/json',
-    });
-    const url = view.URL.createObjectURL(blob);
-    const a = doc.createElement('a');
-    a.href = url;
-    a.download = EXPORT_FILE;
-    doc.body.appendChild(a);
-    a.click();
-    a.remove();
-    view.setTimeout(() => view.URL.revokeObjectURL(url), 0);
-    say(`Exported to ${EXPORT_FILE}.`);
-  };
-
-  const importText = (text: string): void => {
-    const marks = parseMarks(text);
-    if (marks === null) {
-      say(
-        'Not imported: that file is not a marks file from this site (version 1 or 2, with favourites and practiced).',
-      );
-      return;
-    }
-    mergeMarks(view, marks);
-    render();
-    say(
-      `Imported ${Object.keys(marks.favourites).length} favourites, ${Object.keys(marks.practiced).length} practiced and ${Object.keys(marks.read).length} read.`,
-    );
-  };
-
-  root.addEventListener('click', (ev) => {
-    const target = ev.target as Element | null;
-    if (target?.closest?.('[data-kb-marks-export]')) {
-      download();
-      return;
-    }
-    if (target?.closest?.('[data-kb-marks-import]')) {
-      fileInput?.click();
-      return;
-    }
-    if (target?.closest?.('[data-kb-marks-reset]')) {
-      if (!view.confirm('Clear every favourite, practiced and read mark in this browser?')) return;
-      resetMarks(view);
-      render();
-      say('All marks cleared.');
-      return;
-    }
-    const remove = target?.closest?.('[data-kb-marks-remove]');
-    if (remove) {
-      const slug = remove.getAttribute('data-kb-marks-remove') ?? '';
-      for (const key of [FAVOURITES_KEY, PRACTICED_KEY, READ_KEY]) {
-        const flags = readFlags(view, key);
-        delete flags[slug];
-        writeFlags(view, key, flags);
-      }
-      render();
-      say(`Removed ${slug}.`);
-    }
-  });
-
-  fileInput?.addEventListener('change', () => {
-    const file = fileInput.files?.[0];
-    if (!file) return;
-    file.text().then(
-      (text) => {
-        importText(text);
-        fileInput.value = '';
-      },
-      () => say('Not imported: the file could not be read.'),
-    );
-  });
-
-  // Another tab changed the stores: show its answer here too.
-  view.addEventListener('storage', (ev) => {
-    if ([FAVOURITES_KEY, PRACTICED_KEY, READ_KEY].includes(ev.key ?? '')) render();
-  });
-
-  if (loaded) {
-    render();
+  try {
+    const answer = await get(index);
+    if (!answer.ok) throw new Error(`no search index at ${index}`);
+    const payload = (await answer.json()) as SearchPayload;
+    pages = new Map(payload.pages.map((page) => [slugOf(page.route), page]));
+  } catch {
+    say('The list of pages did not load. Load this page again to see your marks.');
     return;
   }
-  // The payload, once: its classic script runs from a folder as well.
-  say('Loading your marks…');
-  const script = doc.createElement('script');
-  script.src = `${prefix}${PAYLOAD_FILE}`;
-  script.setAttribute('data-kb', 'search-index');
-  script.addEventListener('load', () => {
-    pages = pagesBySlug(view);
-    loaded = pages.size > 0;
-    say(loaded ? '' : 'The page list did not load, so your marks cannot be shown.');
-    render();
+  draw();
+
+  root.querySelector('[data-marks-export]')?.addEventListener('click', () => {
+    const file = new Blob([`${JSON.stringify(exportMarks(view), null, 2)}\n`], {
+      type: 'application/json',
+    });
+    const link = doc.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = EXPORT_FILE;
+    link.click();
+    view.setTimeout(() => URL.revokeObjectURL(link.href), 0);
+    say(`The marks are in the file ${EXPORT_FILE}.`);
   });
-  script.addEventListener('error', () => {
-    say('The page list did not load, so your marks cannot be shown.');
+
+  doc.getElementById('clear-marks')?.addEventListener('confirm', () => {
+    resetMarks(view);
+    draw();
+    say('This browser has no marks now.');
   });
-  doc.head.appendChild(script);
+
+  root.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-marks-remove]');
+    const slug = button?.dataset['marksRemove'];
+    if (slug === undefined || slug === '') return;
+    for (const key of Object.values(KEYS)) setFlag(view, key, slug, false);
+    draw();
+    say(`The marks of ${slug} are gone.`);
+  });
+
+  const field = root.querySelector<HTMLInputElement>("input[type='file']");
+  field?.addEventListener('change', () => {
+    const file = field.files?.[0];
+    if (file === undefined) return;
+    file.text().then(
+      (text) => {
+        const marks = parseMarks(text);
+        field.value = '';
+        if (marks === null) {
+          say(
+            `${file.name} is not a file of marks from this site. Choose a file that Export the marks made.`,
+          );
+          return;
+        }
+        mergeMarks(view, marks);
+        draw();
+        say(`The marks of ${file.name} are in this browser now.`);
+      },
+      () => say(`The browser did not read ${file.name}. Choose the file again.`),
+    );
+  });
+
+  onMarksChange(view, draw);
 }

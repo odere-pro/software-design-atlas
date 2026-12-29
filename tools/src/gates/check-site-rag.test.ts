@@ -1,10 +1,3 @@
-/**
- * The RAG corpus gate over a built knowledge-base fixture: the post-build
- * passes make the site once, the RAG pass last as in `postbuild`, and a copy
- * of it is edited for each way the `rag` folder can be wrong, and the gate
- * names that file.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,29 +6,28 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { SCHEMA_DIR } from '../contract/contract.js';
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
 import { spec as payloadPass } from '../site/gen-search-index.js';
-import { rawKbSite } from '../site/site-fixtures.js';
-import { spec as portablePass } from '../site/site-portable.js';
+import { writeAstroSite } from '../site/parity-fixtures.js';
+import { spec as publishPass } from '../site/site-publish.js';
 import { readRag, spec as ragPass } from '../site/site-rag.js';
-import { SCHEMA_FINDINGS_SHOWN } from './check-site-portable.js';
+import { SCHEMA_FINDINGS_SHOWN } from './check-site-files.js';
 import type { GateContext } from '../lib/gate.js';
 import { checkRag, spec } from './check-site-rag.js';
+import { REAL_TREE_TIMEOUT } from '../lib/fixtures.js';
 
 let sb: Sandbox;
 let base: Sandbox;
-/** How many documents the fixture's corpus holds. */
 let documents: number;
 
 beforeAll(async () => {
   base = makeSandbox();
-  rawKbSite(base);
-  expectPass(await base.run(portablePass));
+  writeAstroSite(base);
+  expectPass(await base.run(publishPass));
   expectPass(await base.run(payloadPass));
   expectPass(await base.run(ragPass));
   documents = (readRag(base.dir).rag?.docs.length as number) ?? 0;
-}, 120_000);
+}, REAL_TREE_TIMEOUT);
 afterAll(() => base.cleanup());
 
-/** A fresh copy of the built fixture site in the test's own sandbox, `.git` apart, for the test to edit. */
 beforeEach(() => {
   sb = makeSandbox();
   fs.cpSync(base.dir, sb.dir, { recursive: true, filter: (src) => path.basename(src) !== '.git' });
@@ -117,7 +109,6 @@ describe('check-site-rag', () => {
     const row = JSON.parse(lines[1] as string) as Record<string, unknown>;
     const { doc, ...rest } = row;
     lines[1] = JSON.stringify({ ...rest, doc });
-    // With no newline after the last row, so the last line is read as a row too.
     sb.write(DOCS, lines.filter((l) => l !== '').join('\n'));
     const r = await sb.run(spec);
     expectFail(r);

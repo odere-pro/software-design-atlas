@@ -1,0 +1,36 @@
+---
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+
+import type { PageRecord } from '../../../../tools/src/kb/record';
+import { loadMentions } from '../../../../tools/src/lib/site-mentions';
+import { repo } from '../../lib/library';
+import { readingOrder } from '../../lib/reading-order';
+import { to } from '../../site';
+
+interface Props {
+  record: PageRecord;
+}
+
+const { record } = Astro.props;
+const mentions = loadMentions(repo).get(record.route) ?? [];
+const steps = readingOrder(record.route);
+const sibling = (extension: string): string => to(record.route.replace(/\.html$/, extension));
+---
+
+{mentions.length > 0 && <Section id="mentioned-by" title="Mentioned by" level={2} class="connections">
+  <List>
+    <Fragment slot="itemsContent">
+      {mentions.map((page) => <li><Link href={to(page.route)} label={page.title} /> ({page.kindLabel})</li>)}
+    </Fragment>
+  </List>
+</Section>}
+<Section id="where-next" title="Where next" level={2} class="connections" data-read-end>
+  <List>
+    <Fragment slot="itemsContent">
+      {steps.map((step) => <li>{step.word}: <Link href={to(step.route)} label={step.label} rel={step.rel} /></li>)}
+      <li>This page as data: <Link href={sibling('.md')} label="Markdown" />, <Link href={sibling('.json')} label="JSON record" /></li>
+    </Fragment>
+  </List>
+</Section>

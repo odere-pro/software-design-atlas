@@ -1,0 +1,19 @@
+---
+import Markdown from '@odere-pro/ui-components-kit-astro/Markdown.astro';
+import type { MarkdownTree } from '@odere-pro/ui-components-kit-markdown';
+
+import { MARKDOWN_TEXTS } from '../../texts';
+import Fence from './Fence.astro';
+
+interface Props {
+  tree: MarkdownTree;
+}
+---
+
+<Markdown
+  tree={Astro.props.tree}
+  texts={MARKDOWN_TEXTS}
+  part="1"
+  components={{ codeBlock: Fence }}
+  data-kb-region="knowledge"
+/>

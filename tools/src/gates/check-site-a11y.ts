@@ -1,44 +1,3 @@
-/**
- * The static accessibility floor over the built site (spec
- * kb.noise.accessibility, static-floor, focus-rings and chrome-ratio): what the
- * markup answers without a browser, on every page under site/dist.
- *
- *   - `<html lang=…>` on every page;
- *   - exactly one `<h1>`, and no heading before it;
- *   - every `aria-describedby` / `aria-labelledby` token names an id on the page;
- *   - every `role="option"` has a `role="listbox"` ancestor — per element, by
- *     walking the tag stack, never "a listbox exists somewhere on the page",
- *     which the search dialog's own listbox would answer for any other list;
- *   - every `<img>` carries an `alt` (empty means decorative);
- *   - every inline `<svg>` has a `<title>` child, an `aria-label` or a
- *     resolving `aria-labelledby`, unless an ancestor is `aria-hidden="true"`
- *     or skip-marked;
- *   - a hub has a heading below its `<h1>`;
- *   - every kb-classed button, link and non-`-1` `tabindex` element is reached
- *     by the rightmost compound of some `:focus-visible` selector in the
- *     shipped CSS (fields are exempt);
- *   - the share of visible text outside `<main>` stays at or under the cap,
- *     unless a reasoned allowlist entry names the page.
- *
- * Each defect is one finding naming its page (accessibility-C1). The cap is
- * the spec's; the warning band below it is this site's, measured (see
- * CHROME_BAND). A page in the band is a note, not a finding on its own
- * (accessibility-C5); the band is a ratchet, though: the number of pages in
- * it may not rise above `bandMax` in docs/data/allow/site-a11y.json, and a
- * count below it is noted so the file can be lowered. The summary names the highest ratio of any page the
- * allowlist does not name, beside the band edge. The chrome allowlist ships
- * empty, as the spec asks: the sidebar shows only the current branch
- * (site/src/components/Sidebar), which keeps every page under the cap. This
- * text ratio is not the page-audit reader's byte ratio; neither stands in for
- * the other (accessibility-C9).
- *
- * What only a rendered page answers — contrast above all — is
- * check-site-axe.ts. Both run in `make site-build` and CI, never in `make
- * validate`, since both need a built site (accessibility-C8).
- *
- * Usage: check-site-a11y   (no arguments; reads site/dist)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -46,25 +5,12 @@ import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { isFolderStub } from '../lib/site-routes.js';
 import { DIST } from '../site/site-output.js';
 
-/** The chrome cap the spec sets: above it, a page fails unless allowlisted. */
 export const CHROME_MAX = 0.8;
 
-/**
- * The warning band's lower edge: a page between it and the cap is reported,
- * not failed. This site's number, measured, never copied. Over the 435 built
- * pages with the current-branch sidebar the ratio's median is 12%, its 90th
- * percentile 20%, and its highest 65% (the hub patterns/gof/creational.html);
- * hubs and map pages fill the top, since their own text is a short list. The
- * edge sits five points above that highest page and ten below the cap, so a
- * hub that grows is noted a good while before it fails, and a clean build
- * prints no band note. Measure again when the chrome or the hubs change shape.
- */
 export const CHROME_BAND = 0.7;
 
-/** The ratchet file: the most pages the warning band may hold. */
 export const BAND_FILE = 'docs/data/allow/site-a11y.json';
 
-/** The band ratchet's ceiling, or null after a finding naming the file. */
 export function readBandMax(ctx: GateContext): number | null {
   const abs = path.join(ctx.root, BAND_FILE);
   if (!fs.existsSync(abs)) {
@@ -85,10 +31,6 @@ export function readBandMax(ctx: GateContext): number | null {
   return max;
 }
 
-/** The class prefix every control of ours is named with. */
-export const PREFIX = 'kb-';
-
-/** Elements that never have a closing tag, so they never open a subtree. */
 const VOID_ELEMENTS = new Set([
   'area',
   'base',
@@ -107,22 +49,12 @@ const VOID_ELEMENTS = new Set([
 ]);
 
 export interface Tag {
-  /** Lowercased element name. */
   name: string;
-  /** Raw attribute text of the opening tag. */
   attrs: string;
-  /** True for `</x>`. */
   closing: boolean;
-  /** True for `<x/>` and for void elements — opens no subtree either way. */
   empty: boolean;
 }
 
-/**
- * Every tag on the page, in order, with quoted attribute values consumed as
- * part of the tag, so a code sample about markup — a `data-code="…"` holding a
- * literal `<div>` — never shifts the tag stack under an ancestry question
- * (accessibility-C2).
- */
 export function tags(html: string): Tag[] {
   const out: Tag[] = [];
   const re = /<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>])*?)(\/?)>/g;
@@ -139,17 +71,11 @@ export function tags(html: string): Tag[] {
   return out;
 }
 
-/** One attribute's value off a tag's attribute text, or null. */
 const attr = (attrs: string, name: string): string | null => {
   const m = new RegExp(`(?:^|\\s)${name}=("[^"]*"|'[^']*')`, 'i').exec(attrs);
   return m ? (m[1] as string).slice(1, -1) : null;
 };
 
-/**
- * `role="option"` elements with no `role="listbox"` ancestor, named by their
- * id (or their opening tag, when they have none). Ancestry, not co-occurrence:
- * two widgets on one page must not answer for each other.
- */
 export function orphanedOptions(html: string): string[] {
   const out: string[] = [];
   const stack: boolean[] = [];
@@ -176,34 +102,26 @@ export function orphanedOptions(html: string): string[] {
   return out;
 }
 
-/**
- * A hub page with no heading below its `<h1>`. A hub is recognised by the
- * markup SectionHub.astro renders, never by a list of routes, so a generated
- * hub is covered the day it exists.
- */
-export function hubHeadingFinding(html: string): string | null {
-  const list = tags(markupOnly(html));
-  if (!list.some((t) => !t.closing && (attr(t.attrs, 'class') ?? '').split(/\s+/).includes('kb-hub-group'))) return null;
-  if (list.some((t) => !t.closing && /^h[2-6]$/.test(t.name))) return null;
-  return (
-    'a hub page whose only heading is its <h1> — the card groups are the page ' +
-    'structure, so their labels are headings (SectionHub.astro renders the group ' +
-    'label as <h2> and each card title as <h3>)'
-  );
+const isSkipLink = (tag: Tag): boolean => !tag.closing && tag.name === 'a' && (attr(tag.attrs, 'href') ?? '').startsWith('#');
+
+export function skipLinkFinding(list: readonly Tag[], ids: ReadonlySet<string>): string | null {
+  const first = list.find((tag) => !tag.closing && tag.name === 'a');
+  if (first === undefined || !isSkipLink(first)) return 'the first link of the page does not skip to the content. The frame of the kit writes it';
+  const target = (attr(first.attrs, 'href') as string).slice(1);
+  return ids.has(target) ? null : `the skip link goes to #${target}, and no element has that id`;
 }
 
-/**
- * `<img>` elements carrying no `alt` attribute at all. `alt=""` passes: it is
- * the author saying there is nothing to read. A missing alt is no decision —
- * the accessible name falls back to the file name.
- */
+export function reorderedStops(list: readonly Tag[]): string[] {
+  return list.flatMap((tag) => {
+    const at = tag.closing ? null : attr(tag.attrs, 'tabindex');
+    return at !== null && Number(at) > 0 ? [`tabindex="${at}" on <${tag.name}> changes the order of the keyboard stops. Use 0 or -1`] : [];
+  });
+}
+
 export function imagesWithoutAlt(html: string): string[] {
   const out: string[] = [];
   for (const tag of tags(html)) {
     if (tag.name !== 'img' || tag.closing) continue;
-    // Presence, not a value. `alt`, `alt=""` and `alt="a bar chart"` are all
-    // answers; only the bare-attribute spelling is invisible to `attr`, which
-    // reads quoted values, so the question is asked of the attribute text.
     if (/(?:^|\s)alt(?:\s|=|$)/i.test(tag.attrs)) continue;
     const src = attr(tag.attrs, 'src');
     out.push(
@@ -214,16 +132,6 @@ export function imagesWithoutAlt(html: string): string[] {
   return out;
 }
 
-/**
- * Whether an `<svg>` at `list[i]` carries an accessible name.
- *
- * The three ways an SVG can have one, in the order the accessible-name algorithm
- * uses them: `aria-labelledby` (resolving on this page — a reference into the
- * void names nothing), `aria-label`, or a `<title>` child. The `<title>` is
- * looked for by walking forward to the matching `</svg>`, counting nested `<svg>`
- * elements: mermaid nests one freely, and a title belonging to an inner diagram
- * does not name the outer one.
- */
 export function svgHasName(list: readonly Tag[], i: number, ids: ReadonlySet<string>): boolean {
   const svg = list[i] as Tag;
   const ref = attr(svg.attrs, 'aria-labelledby');
@@ -236,7 +144,7 @@ export function svgHasName(list: readonly Tag[], i: number, ids: ReadonlySet<str
     const tag = list[j] as Tag;
     if (tag.name === 'svg') {
       if (tag.closing) {
-        if (nested === 0) return false; // reached this element's own </svg>
+        if (nested === 0) return false;
         nested -= 1;
       } else if (!tag.empty) nested += 1;
       continue;
@@ -246,17 +154,8 @@ export function svgHasName(list: readonly Tag[], i: number, ids: ReadonlySet<str
   return false;
 }
 
-/**
- * Inline `<svg>` elements that are neither named nor hidden. A picture with a
- * role and no name is announced as silence; mermaid gives each diagram a role
- * and a roledescription and no name of its own.
- *
- * Two exemptions, both answers rather than omissions: `aria-hidden="true"`
- * (an icon whose meaning is in the label beside it) and a `data-kb-skip`
- * subtree (chrome). Both are read as ancestry, the way a browser reads
- * `aria-hidden`: Starlight puts its anchor icon inside
- * `<span aria-hidden="true">`, and the svg itself carries nothing.
- */
+const namesItsContent = (tag: Tag): boolean => /^(?:group|img|figure)$/.test(attr(tag.attrs, 'role') ?? '') && (attr(tag.attrs, 'aria-label') ?? '').trim() !== '';
+
 export function unnamedGraphics(html: string): string[] {
   const list = tags(html);
   const ids = idsOf(list);
@@ -270,9 +169,7 @@ export function unnamedGraphics(html: string): string[] {
       if (stack.length > 0 && stack.pop() === true) hidden -= 1;
       continue;
     }
-    const hides =
-      attr(tag.attrs, 'aria-hidden') === 'true' ||
-      /(?:^|\s)data-kb-skip(?:\s|=|$)/.test(tag.attrs);
+    const hides = attr(tag.attrs, 'aria-hidden') === 'true' || namesItsContent(tag);
     if (tag.name === 'svg' && hidden === 0 && !hides && !svgHasName(list, i, ids)) {
       const id = attr(tag.attrs, 'id');
       const cls = attr(tag.attrs, 'class');
@@ -282,7 +179,7 @@ export function unnamedGraphics(html: string): string[] {
         out.push(
           `<svg${which}> has no accessible name — an inline SVG with a role and no <title>, ` +
             'aria-label or resolving aria-labelledby is announced as silence. A diagram is named ' +
-            'where it is framed (rehypeKbDiagrams in tools/src/lib/site-markdown.ts); ' +
+            'by the frame around it, which site/src writes; ' +
             'a picture with nothing to say is aria-hidden="true" instead',
         );
       }
@@ -294,12 +191,6 @@ export function unnamedGraphics(html: string): string[] {
   return out;
 }
 
-/**
- * Pages allowed above the chrome cap, keyed by their path under site/dist,
- * each with its reason (accessibility-C4). It ships empty: an entry is a
- * named debt, removed when the page or its chrome is restructured, and a page
- * named here that falls back under the cap is noted, so the entry can go.
- */
 export const CHROME_ALLOWLIST: ReadonlyMap<string, string> = new Map<string, string>();
 
 const stripTags = (html: string): string =>
@@ -310,20 +201,13 @@ const stripTags = (html: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/**
- * The part of a selector that describes the element itself: everything after
- * the last combinator. A scan, not a split on whitespace: a minified
- * stylesheet writes `[class*=' kb-']` as `[class*=\ kb-]`, an escaped space
- * inside a bracket, and a split would cut it to `kb-]` and match nothing
- * (accessibility-C3).
- */
 export function rightmostCompound(selector: string): string {
   let start = 0;
   let depth = 0;
   for (let i = 0; i < selector.length; i += 1) {
     const c = selector[i] as string;
     if (c === '\\') {
-      i += 1; // an escaped character is part of the compound, whatever it is
+      i += 1;
       continue;
     }
     if (c === '[' || c === '(') depth += 1;
@@ -335,20 +219,9 @@ export function rightmostCompound(selector: string): string {
   return selector.slice(start);
 }
 
-/**
- * The rightmost compound of every `:focus-visible` selector in a stylesheet.
- *
- * Only the rightmost compound, because that is the part that describes the
- * element being focused; the ancestors in front of it narrow *where* the ring
- * applies, and a floor gate that ignored them would rather under-claim coverage
- * than over-claim it. Comments and at-rule preludes are stripped first so a
- * `:focus-visible` written in prose is not read as a rule.
- */
 export function focusVisibleCompounds(css: string): string[] {
   const out: string[] = [];
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
-  // Selector lists are what sits before a `{`; only prelude text is scanned, so
-  // a declaration value mentioning the pseudo-class cannot contribute.
   for (const m of clean.matchAll(/(?:^|[};{])([^{};]*:focus-visible[^{};]*)\{/g)) {
     for (const selector of (m[1] as string).split(',')) {
       const s = selector.trim();
@@ -360,18 +233,6 @@ export function focusVisibleCompounds(css: string): string[] {
   return out;
 }
 
-/**
- * Whether one compound selector reaches an element with this tag and class
- * attribute.
- *
- * Deliberately small, and deliberately conservative: it understands a tag name,
- * `.class` tokens and `[class^=…]` / `[class*=…]` / `[class=…]`, which is every
- * shape the site's focus rules use, and it refuses to guess about anything else
- * — a compound carrying some other pseudo-class or attribute selector counts as
- * no coverage at all. So the failure mode is a red gate on CSS the matcher does
- * not understand, naming the control, rather than a quiet pass on a control with
- * no ring. Widen it when a real rule needs it, never to make a finding go away.
- */
 export function compoundMatches(compound: string, tag: string, classAttr: string): boolean {
   let rest = compound.replace(/:focus-visible/g, '').replace(/:focus\b/g, '');
   const classes = classAttr.split(/\s+/).filter(Boolean);
@@ -383,13 +244,11 @@ export function compoundMatches(compound: string, tag: string, classAttr: string
   }
   if (rest.startsWith('*')) rest = rest.slice(1);
 
-  // The unquoted third alternative reads the minified spelling: quotes
-  // dropped, the space kept as a backslash escape.
   const token = /^(?:\.((?:[\w-]|\\.)+)|\[class([~^*$|]?)=(?:"([^"]*)"|'([^']*)'|([^\]]*))\])/;
   const unescape = (s: string): string => s.replace(/\\(.)/g, '$1');
   while (rest !== '') {
     const m = token.exec(rest);
-    if (!m) return false; // an unknown pseudo-class or attribute — claim nothing
+    if (!m) return false;
     if (m[1] !== undefined) {
       if (!classes.includes(unescape(m[1]))) return false;
     } else {
@@ -412,41 +271,25 @@ export function compoundMatches(compound: string, tag: string, classAttr: string
   return true;
 }
 
-/**
- * Keyboard-reachable kb controls on a page that no `:focus-visible` selector
- * reaches: buttons, links and anything with a usable `tabindex`.
- * `tabindex="-1"` is focusable by script, never by Tab, so it is exempt; so
- * are fields, whose ring is their own dialog's decision.
- */
-export function unringedControls(html: string, compounds: string[]): string[] {
+export function unringedControls(list: readonly Tag[], compounds: readonly string[]): string[] {
   const seen = new Set<string>();
-  for (const tag of tags(html)) {
+  for (const tag of list) {
     if (tag.closing) continue;
     const tabindex = attr(tag.attrs, 'tabindex');
-    const focusable =
-      tag.name === 'button' || tag.name === 'a' || (tabindex !== null && tabindex !== '-1');
-    if (!focusable) continue;
-    const classAttr = attr(tag.attrs, 'class') ?? '';
-    const ours = classAttr.split(/\s+/).filter((c) => c.startsWith(PREFIX));
-    if (ours.length === 0) continue;
-    if (compounds.some((c) => compoundMatches(c, tag.name, classAttr))) continue;
-    seen.add(`<${tag.name} class="${ours.join(' ')}">`);
+    if (tag.name !== 'button' && tag.name !== 'a' && (tabindex === null || tabindex === '-1')) continue;
+    const classes = attr(tag.attrs, 'class') ?? '';
+    if (classes === '' || compounds.some((compound) => compoundMatches(compound, tag.name, classes))) continue;
+    seen.add(`<${tag.name} class="${classes}">`);
   }
   return [...seen].sort();
 }
 
-/**
- * The page with comments and the bodies of scripts and styles blanked: text a
- * browser never reads as markup. A quoted attribute value is consumed by
- * `tags` itself.
- */
 export function markupOnly(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2\s*>)/gi, '$1$3');
 }
 
-/** Every `id` an element on the page carries. */
 export function idsOf(list: readonly Tag[]): Set<string> {
   const out = new Set<string>();
   for (const t of list) {
@@ -476,10 +319,11 @@ export function pageFindings(page: string): string[] {
   out.push(...imagesWithoutAlt(html));
   out.push(...unnamedGraphics(html));
 
-  const hub = hubHeadingFinding(html);
-  if (hub !== null) out.push(hub);
+  out.push(...reorderedStops(list));
 
   const ids = idsOf(list);
+  const skip = skipLinkFinding(list, ids);
+  if (skip !== null) out.push(skip);
   for (const t of list) {
     if (t.closing) continue;
     for (const name of ['aria-describedby', 'aria-labelledby']) {
@@ -492,7 +336,6 @@ export function pageFindings(page: string): string[] {
   return out;
 }
 
-/** Share of the page's visible text that sits outside <main>. */
 export function chromeRatio(html: string): number {
   const body = stripTags(html);
   if (body.length === 0) return 0;
@@ -501,14 +344,8 @@ export function chromeRatio(html: string): number {
   return 1 - content.length / body.length;
 }
 
-/** One chrome ratio as a percentage, for a finding or a note. */
 const pct = (r: number): string => `${Math.round(r * 100)}%`;
 
-/**
- * What one page's chrome ratio earns: a finding above the cap unless the page
- * is allowlisted; a note for an allowlisted page back under the cap, and for
- * a page inside the warning band; nothing otherwise.
- */
 export function chromeLine(
   ratio: number,
   allowlisted: boolean,
@@ -531,12 +368,10 @@ export function chromeLine(
   return null;
 }
 
-/** The summary's word on the highest chrome ratio of a page the allowlist does not name. */
 export function highestText(highest: { ratio: number; page: string } | null): string {
   return highest === null ? 'every page allowlisted' : `highest ${pct(highest.ratio)} on ${highest.page}`;
 }
 
-/** The summary's word on the warning band: its edge and how many pages sit in it. */
 export function bandText(band: number, banded: number): string {
   return `${banded} in the warning band from ${pct(band)}`;
 }
@@ -568,8 +403,6 @@ export const spec: GateSpec = {
 
     const bandMax = readBandMax(ctx);
 
-    // Every stylesheet the site ships: which file a rule lands in is a build
-    // detail, and a control is ringed if anything shipped reaches it.
     const compounds = styles.flatMap((s) => focusVisibleCompounds(fs.readFileSync(s, 'utf8')));
 
     let allowed = 0;
@@ -580,12 +413,11 @@ export const spec: GateSpec = {
       const html = fs.readFileSync(page, 'utf8');
       for (const finding of pageFindings(html)) ctx.fail(rel, finding);
 
-      for (const control of unringedControls(html, compounds)) {
+      for (const control of unringedControls(tags(markupOnly(html)), compounds)) {
         ctx.fail(
           rel,
-          `${control} is reached by no :focus-visible selector — a keyboard reader loses ` +
-            'their place on it. The floor is the shared rule in site/src/styles/primitives.css; ' +
-            'a control needing a tighter ring declares its own in its component stylesheet',
+          `${control} is reached by no :focus-visible selector, so a keyboard reader loses the place. ` +
+            'Use the control of the kit, or give the control a ring in the stylesheet of its component',
         );
       }
 
@@ -612,8 +444,8 @@ export const spec: GateSpec = {
     }
     const band = bandText(CHROME_BAND, banded);
     return (
-      `[site-accessibility] ${pages.length} page(s): lang set, one h1 first, hubs outlined, aria references resolve, ` +
-      'options in listboxes, images with alt, every graphic named or hidden, every kb control ringed ' +
+      `[site-accessibility] ${pages.length} page(s): lang set, one h1 first, a skip link first, aria references resolve, ` +
+      'options in listboxes, images with alt, every graphic named or hidden, every control ringed ' +
       `(${compounds.length} :focus-visible selector(s)); chrome within ${pct(CHROME_MAX)} ` +
       `(${highestText(highest)}; ${allowed} allowlisted; ${band})`
     );

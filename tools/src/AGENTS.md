@@ -16,6 +16,16 @@ One folder for each job keeps a change local.
 
 `run-gates.ts` is the driver of `make validate`. `site-shots.ts` takes pictures of the built site. `oracle.test.ts` proves the gates together, one defect for each gate.
 
+- **The driver runs all the gates and then shows each failure.** One run gives all the findings. `FAILFAST=1` stops at the first one.
+- **`docs/data/gates.json` is the list.** A row with `local_command` runs in `make validate`. No other file names it.
+- **`--changed` compares with the merge base and not with the tip of `main`.** The tip also has the changes of other branches.
+- **A gate with no `scans` always runs.** A missing field gives one run too many and never one too few.
+- **`--fix` ignores `--changed`.** A repair that skips the gate with the finding helps no one.
+- **The output of a gate appears only when it ends, in the order of the list.** Gates run at the same time, and mixed lines are not readable.
+- **A line of the driver starts with a rule or three spaces.** The problem matcher of CI then marks only the lines of the gates.
+- **The driver decodes a stream and not a chunk.** A chunk can end in the middle of a character.
+- **A new gate needs a row in `oracle.test.ts`**: a clean tree and one defect.
+
 | Feature | What it does | Imports |
 |---|---|---|
 | `contract` | Holds the published JSON Schemas of the retrieval contract and the rule that keeps them compatible | `lib`, `site` |

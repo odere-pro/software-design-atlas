@@ -1,11 +1,7 @@
-/**
- * How far a reader is: a practiced page counts as read, each page counts once,
- * and a line that already says its count is left alone.
- */
 import { describe, expect, it } from 'vitest';
 
 import { fixture } from './dom-fixture';
-import { drawTally, marksIn, tally } from './progress';
+import { bindTallies, drawTallies, marksIn, tally, tallyText } from './progress';
 import { PRACTICED_KEY, READ_KEY, writeFlags } from './store';
 
 describe('marksIn and tally', () => {
@@ -25,26 +21,46 @@ describe('marksIn and tally', () => {
   });
 });
 
-describe('drawTally', () => {
-  const line = (): Element =>
-    fixture('<p id="x"></p>').document.getElementById('x') as unknown as Element;
-
-  it('writes the words and a bar hidden from a screen reader', () => {
-    const p = line();
-    drawTally(p, { read: 3, practiced: 1, total: 8 });
-    expect(p.textContent).toBe('3 read, 1 practiced of 8');
-    const bar = p.querySelector('progress');
-    expect(bar?.getAttribute('aria-hidden')).toBe('true');
-    expect([bar?.getAttribute('value'), bar?.getAttribute('max')]).toEqual(['3', '8']);
+describe('drawTallies', () => {
+  it('writes the count of each line from the marks in the store', () => {
+    const { window, document } = fixture(
+      '<p data-tally="a b c"></p><p data-tally=""></p><p id="other">same</p>',
+    );
+    const w = window as unknown as Window;
+    writeFlags(w, READ_KEY, { a: true });
+    writeFlags(w, PRACTICED_KEY, { b: true });
+    drawTallies(w);
+    expect([...document.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      '2 read, 1 practiced of 3',
+      '0 read, 0 practiced of 0',
+      'same',
+    ]);
   });
 
-  it('leaves a line that already says it untouched, and draws no bar for an empty list', () => {
-    const p = line();
-    drawTally(p, { read: 1, practiced: 0, total: 2 });
-    const bar = p.querySelector('progress');
-    drawTally(p, { read: 1, practiced: 0, total: 2 });
-    expect(p.querySelector('progress')).toBe(bar);
-    drawTally(p, { read: 0, practiced: 0, total: 0 });
-    expect(p.querySelector('progress')).toBeNull();
+  it('leaves the text node alone when the count is the same, so a live region stays silent', () => {
+    const { window, document } = fixture('<p data-tally="a"></p>');
+    const w = window as unknown as Window;
+    drawTallies(w);
+    const text = document.querySelector('p')?.firstChild;
+    drawTallies(w);
+    expect(document.querySelector('p')?.firstChild).toBe(text);
+    expect(text?.textContent).toBe(tallyText({ read: 0, practiced: 0, total: 1 }));
+  });
+});
+
+describe('bindTallies', () => {
+  it('writes each count and mark, and writes them again when another tab changes the store', () => {
+    const { window, document } = fixture(
+      '<p data-tally="a b"></p><span data-mark-of="a"></span><span data-mark-of="b"></span><span data-mark-of></span>',
+    );
+    const w = window as unknown as Window & typeof globalThis;
+    const said = () => [...document.querySelectorAll('p, span')].map((e) => e.textContent);
+    writeFlags(w, READ_KEY, { a: true });
+    bindTallies(w);
+    expect(said()).toEqual(['1 read, 0 practiced of 2', 'Read', '', '']);
+    writeFlags(w, READ_KEY, {});
+    writeFlags(w, PRACTICED_KEY, { b: true });
+    w.dispatchEvent(new w.Event('storage'));
+    expect(said()).toEqual(['1 read, 1 practiced of 2', '', 'Practiced', '']);
   });
 });

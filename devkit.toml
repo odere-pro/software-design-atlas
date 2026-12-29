@@ -8,7 +8,7 @@ ste_glossary = ["AGENTS", "AI", "API", "CI", "CLI", "CSS", "HTML", "HTTP", "ID",
 code_comments = "ban"
 
 [structure]
-roots = ["tools/src"]
+roots = ["site/src/components", "tools/src"]
 tests = "off"
 code = [".ts", ".astro", ".css", ".mjs"]
 file_table = true
@@ -17,7 +17,7 @@ feature_map = true
 [frontmatter]
 kinds = ["agents", "todo", "readme", "changelog", "adr", "spec", "design", "plan", "runbook", "eval", "record", "generated", "reference"]
 scopes = ["root", "docs", "scripts", "site", "tests", "tools"]
-exempt = ["**/SKILL.md", "**/agents/*.md", "**/commands/*.md", ".github/pull_request_template.md", "docs/**", "plans/**", ".claude/**", "README.md", "HANDOVER.md", "PLAN.md", "site/src/components/**"]
+exempt = ["**/SKILL.md", "**/agents/*.md", "**/commands/*.md", ".github/pull_request_template.md", "docs/**", "plans/**", ".claude/**", "README.md", "HANDOVER.md", "PLAN.md"]
 
 [context]
 max_root_lines = 120

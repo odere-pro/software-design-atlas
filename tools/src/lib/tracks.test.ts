@@ -1,5 +1,3 @@
-/** The tracks file's reader: shaping, dropping the malformed, and the missing-file case. */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { REPO_ROOT } from './sandbox.js';
-import { isTier, readTracks, shapeTracks, tierOf, TIERS, TRACKS_FILE } from './tracks.js';
+import { isTier, readTracks, shapeTracks, TIERS, TRACKS_FILE } from './tracks.js';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -37,9 +35,6 @@ describe('tracks', () => {
   it('keeps well-formed tracks and tiers', () => {
     const t = shapeTracks({ tracks: [good], tiers: { x: 'intro' } });
     expect(t).toEqual({ tracks: [good], tiers: { x: 'intro' } });
-    expect(tierOf(t, 'x')).toBe('intro');
-    expect(tierOf(t, 'nope')).toBeUndefined();
-    expect(tierOf(null, 'x')).toBeUndefined();
   });
 
   it('drops a track missing a field or holding a non-text theme, and a tier outside the set', () => {

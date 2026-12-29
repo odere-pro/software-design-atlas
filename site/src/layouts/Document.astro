@@ -1,0 +1,42 @@
+---
+import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
+import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
+
+import SiteBar from '../components/SiteBar/SiteBar.astro';
+import type { PageFacts } from '../lib/page-meta';
+import { neighboursOf } from '../lib/neighbours';
+import Page from './Page.astro';
+
+interface Props {
+  facts: PageFacts;
+  kicker?: string;
+  hidden?: boolean;
+  diagramStyles?: readonly string[];
+}
+
+const { facts, kicker, hidden = false, diagramStyles = [] } = Astro.props;
+const neighbours = neighboursOf(facts.route);
+const right = Astro.slots.has('right') ? (await Astro.slots.render('right')).trim() : '';
+---
+
+<Page facts={facts} hidden={hidden} diagramStyles={diagramStyles}>
+  <DocLayout
+    class="atlas"
+    title={facts.title}
+    {...kicker === undefined ? {} : { kicker }}
+    leftLabel="Pages in this area"
+    skipLabel="Skip to the content"
+    {...right === '' ? {} : { rightLabel: 'On this page' }}
+  >
+    <SiteBar slot="top" route={facts.route} />
+    {neighbours !== null && <AppNav
+      slot="left"
+      label={`Pages in ${neighbours.label}`}
+      appName={neighbours.label}
+      menuLabel={`List of pages in ${neighbours.label}`}
+      items={neighbours.items}
+    />}
+    <slot />
+    {right !== '' && <Fragment slot="right" set:html={right} />}
+  </DocLayout>
+</Page>

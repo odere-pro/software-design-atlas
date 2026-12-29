@@ -5,7 +5,6 @@ import { Allowlist, readAllowlist } from '../lib/allowlist.js';
 import {
   agentsProblems,
   frontProblems,
-  headingFilled,
   indexProblems,
   LAYER,
   levelProblems,
@@ -36,10 +35,6 @@ export const EXEMPT: ReadonlyMap<string, string> = new Map([
 const SKIP_WALK = new Set(['node_modules', 'dist', '.astro', 'coverage']);
 const SKIP_ROOT = new Set(['.git', 'tmp']);
 const WORKTREES = '.claude/worktrees';
-
-export const COMPONENTS = 'site/src/components';
-export const COMPONENT_HEADINGS = ['Intent', 'Purpose', 'Gotchas', 'Tradeoffs'] as const;
-export const COMPONENT_MAX_LINES = 40;
 
 const under = (dir: string, file: string): string => (dir === '' ? file : `${dir}/${file}`);
 
@@ -198,24 +193,7 @@ function checkFolder(tree: Tree, dir: string): void {
   checkLinks(tree, todo, items);
 }
 
-function checkComponent(tree: Tree, dir: string): void {
-  const { ctx } = tree;
-  const rel = under(dir, POINTER);
-  if (!exists(ctx, rel)) {
-    ctx.fail(rel, `folder ${dir}/ has no component layer (see ${CONCEPT})`);
-    return;
-  }
-  const text = read(ctx, rel);
-  checkLinks(tree, rel, text);
-  checkCopies(tree, rel, text);
-  const count = text.split('\n').filter((l) => l.trim() !== '').length;
-  if (count > COMPONENT_MAX_LINES) ctx.fail(rel, `${count} lines, budget ${COMPONENT_MAX_LINES}`);
-  const prose = outsideFences(text);
-  const open = COMPONENT_HEADINGS.filter((h) => headingFilled(prose, new RegExp(`^#{1,6}[ \\t]+${h}\\b`)) !== true);
-  if (open.length > 0) ctx.fail(rel, `"${open.join('", "')}" is missing or empty — a component layer answers all four`);
-}
-
-function checkPlacement(tree: Tree, folders: ReadonlySet<string>, components: ReadonlySet<string>): Allowlist | null {
+function checkPlacement(tree: Tree, folders: ReadonlySet<string>): Allowlist | null {
   const { ctx } = tree;
   const entries = readAllowlist(ctx, ALLOWLIST, {
     missing: 'the context-layers gate reads its placement exceptions from here, even when there are none',
@@ -226,7 +204,7 @@ function checkPlacement(tree: Tree, folders: ReadonlySet<string>, components: Re
   for (const f of findContextFiles(ctx.root, [LAYER, OPEN_ITEMS, POINTER])) {
     const dir = path.posix.dirname(f).replace(/^\.$/, '');
     const file = path.posix.basename(f);
-    if (dir === '' || (file === POINTER ? components.has(dir) : folders.has(dir))) continue;
+    if (dir === '' || (file !== POINTER && folders.has(dir))) continue;
     const text = read(ctx, f);
     checkLinks(tree, f, text);
     checkCopies(tree, f, text);
@@ -268,8 +246,7 @@ export const spec: GateSpec = {
     const roots = devkit.roots.filter((r) => exists(ctx, r));
     const features = featureDirs(ctx.root, roots);
     const folders = [...new Set([...governed, ...roots, ...features])];
-    const components = foldersIn(ctx.root, COMPONENTS).filter((d) => !features.includes(d));
-    const scope = ctx.args.length > 0 ? scopeOf([...folders, ...components], ctx.args) : 'whole';
+    const scope = ctx.args.length > 0 ? scopeOf(folders, ctx.args) : 'whole';
     if (scope === null) throw new UsageError(`no layer governs: ${ctx.args.join(', ')} — run check-context-layers with no arguments`);
     const wanted = (dir: string): boolean => scope === 'whole' || scope.has(dir);
 
@@ -277,14 +254,13 @@ export const spec: GateSpec = {
     const tree: Tree = { ctx, devkit, features: new Set(features), rootLong: longLines(rootText), links: 0 };
     if (wanted('')) checkRoot(tree, rootText);
     for (const d of folders.filter(wanted)) checkFolder(tree, d);
-    for (const d of components.filter(wanted)) checkComponent(tree, d);
     if (scope !== 'whole') return `[context-layers] ${scope.size} folder(s) in scope, ${tree.links} links resolve`;
 
-    const list = checkPlacement(tree, new Set(folders), new Set(components));
+    const list = checkPlacement(tree, new Set(folders));
     if (list === null) return '';
     return (
       `[context-layers] root ${lineCount(rootText)}/${devkit.rootLines} lines, ${folders.length} folders within ${devkit.folderLines}, ` +
-      `${components.length} component layers, ${list.applied} allowlist ${list.applied === 1 ? 'entry' : 'entries'} applied, ${tree.links} links resolve`
+      `${list.applied} allowlist ${list.applied === 1 ? 'entry' : 'entries'} applied, ${tree.links} links resolve`
     );
   },
 };

@@ -159,8 +159,8 @@ deleted when it ships or is dropped. A trap, something that bit a session, goes 
     what this side argues; fix the note in place in `relations.json`;
   - an owner call on `video-recommendations`, a theme page filed in the Advanced
     case-study area: move it with kb-move or keep it there.
-- Make the graph page agnostic and useful: `map/graph.html` on the built site, drawn by
-  `site/src/components/GraphExplorer/`.
+- Make the graph page agnostic and useful: a page `map/graph.html` on the built site that draws
+  `graph.json`. The kit has no graph component, so it waits for one.
 
 - Tags, parked by the owner on 2026-09-29: add a 3+-pages-per-tag rule to the tags gate (the
   retired `audit-vocab` script only warned); decide whether a practice/process topic earns
@@ -196,12 +196,7 @@ deleted when it ships or is dropped. A trap, something that bit a session, goes 
   - Site-lane owner questions never recorded as settled: `kb:alias` / `kb:solves` head meta
     (head-C1: keep, or move to the manifest and payload); hub controls inside the knowledge
     region (blocks-C9); the search-synonyms third payload key (search-C1) and a Term
-    component; home-page atlas controls; about five CORS console errors per page from
-    `file://`.
-- The internal "atlas" code for the retired home hub (`site/src/lib/atlas.ts`, `SiteMap.astro`)
-  now shares a word with the project's name. Rename it if a reader of the code mistakes one
-  for the other ([branding.md](../.claude/rules/branding.md) lists it as a handle that stays).
-
+    component; home-page atlas controls.
 - From the 2026-10-08 retrieval probe of the case studies (`KB_RELEVANCE=report` on
   `tools/src/kb/relevance.test.ts` prints the lists): the first five `find` hits of a case
   study's own problem, each non-functional requirement and `solves` phrase taken together,

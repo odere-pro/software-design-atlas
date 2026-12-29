@@ -20,21 +20,12 @@ tmp/
 # tools/ workspace — the coverage report. node_modules/ is ignored above.
 tools/coverage/
 
-# The Astro site (site/src, built from docs/): build output,
-# caches and build input, never committed. Inside site/src/content/docs/ these lines ARE
-# the ownership rule (spec output-ownership-C6): every .md there is a page the mirror
-# (tools/src/site/gen-site-docs.ts) copied from docs/, every index.mdx below the top
-# folder a hub gen-site-hubs.ts assembled, every page of map/ one gen-map-pages.ts wrote;
-# the build deletes and rewrites exactly what they match and nothing else, and
-# `make site-clean` is `git clean -X` over the same folders. A hand-written page there is
-# .mdx (the home page is the top index.mdx).
+# The site: the output of the build, its caches (the drawn diagrams among them) and the
+# coverage report. check-build-untracked holds these lines.
 site/dist/
 site/.astro/
 site/coverage/
-site/public/kb.js
-site/src/content/docs/**/*.md
-site/src/content/docs/*/**/index.mdx
-site/src/content/docs/map/*.mdx
 
 # claude plugin eval output, when run without --output-dir
 .claude/evals/results/
+.gen-check-*/

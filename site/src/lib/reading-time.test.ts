@@ -1,4 +1,3 @@
-/** The reading time: which words count, and the rounding to whole minutes. */
 import { describe, expect, it } from 'vitest';
 
 import { readingMinutes, wordCount, WORDS_PER_MINUTE } from './reading-time';

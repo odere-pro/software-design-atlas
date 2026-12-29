@@ -1,0 +1,60 @@
+---
+import '@odere-pro/ui-components-kit-css/theme.css';
+import '../styles/site.css';
+import { mode } from '@odere-pro/ui-components-kit-core';
+
+import { SITE_NAME, SOCIAL_IMAGE } from '../../../tools/src/site/site-output';
+import { diagrams } from '../components/PageBody/drawn';
+import { alternateLinks, jsonLdText, metaTags, type PageFacts } from '../lib/page-meta';
+import { titleFor } from '../lib/page-title';
+import { absolute, to } from '../site';
+import textFont from '../../../node_modules/@odere-pro/ui-components-kit-css/fonts/geist/Geist-Variable.woff2?url';
+
+interface Props {
+  facts: PageFacts;
+  hidden?: boolean;
+  diagramStyles?: readonly string[];
+}
+
+const { facts, hidden = false, diagramStyles = [] } = Astro.props;
+const title = titleFor(facts.route, facts.title);
+const url = absolute(facts.route);
+const image = absolute(`/${SOCIAL_IMAGE.path}`);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
+    <meta name="description" content={facts.description} />
+    {hidden ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={url} />}
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={facts.title} />
+    <meta property="og:description" content={facts.description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content={String(SOCIAL_IMAGE.width)} />
+    <meta property="og:image:height" content={String(SOCIAL_IMAGE.height)} />
+    <meta property="og:image:alt" content={SOCIAL_IMAGE.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={image} />
+    <link rel="icon" href={to('/favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={to('/apple-touch-icon.png')} />
+    <link rel="sitemap" href={to('/sitemap-index.xml')} />
+    {metaTags(facts).map(([name, content]) => <meta name={name} content={content} />)}
+    {alternateLinks(facts).map(([type, route]) => <link rel="alternate" type={type} href={to(route)} />)}
+    {diagramStyles.map((style) => import.meta.env.DEV
+      ? <style is:inline set:html={diagrams.styles().get(style)}></style>
+      : <link rel="stylesheet" href={to(`/diagrams/${style}.css`)} />)}
+    <script is:inline set:html={mode.prePaint} />
+    <script is:inline type="application/ld+json" data-kb="page" set:html={jsonLdText(facts)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

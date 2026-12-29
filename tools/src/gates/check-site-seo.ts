@@ -1,31 +1,3 @@
-/**
- * What a search engine and a link preview read off the built site, held where
- * the build writes it (site/dist). Over every built page:
- *
- *   1. its `<title>` is its own: no two pages share one, read with their
- *      entities decoded, so no two search results look alike;
- *   2. it has a meta description of at most DESCRIPTION_MAX characters, the
- *      length a result shows whole;
- *   3. its canonical link, its `og:url` and its JSON-LD `url` are one
- *      address, under the published root (publicRoot), so search, a preview
- *      and a machine reader all name the page the same way;
- *   4. its `og:image` sits under the published root and names a file the
- *      build wrote, so a preview has a picture to show.
- *
- * And over the sitemap: it lists the canonical address of every page that
- * does not ask to stay out of search, and nothing else. A page whose robots
- * meta says `noindex` is in no sitemap.
- *
- * Dates are not checked. The CI checkout that runs this gate is shallow, so
- * every page's date there is the tip commit's; the Pages workflow builds from
- * full history.
- *
- * Every finding names its file from the repository root, whatever form
- * `--dist` was given in.
- *
- * Usage: check-site-seo [--dist <dir>]   (default site/dist)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -34,10 +6,8 @@ import { main, type GateContext, type GateSpec } from '../lib/gate.js';
 import { isFolderStub } from '../lib/site-routes.js';
 import { DIST, publicRoot } from '../site/site-output.js';
 
-/** The longest meta description a search result shows whole. */
 export const DESCRIPTION_MAX = 160;
 
-/** What this gate reads off one built page. */
 export interface SeoFacts {
   readonly title: string;
   readonly description: string | null;
@@ -48,7 +18,6 @@ export interface SeoFacts {
   readonly noindex: boolean;
 }
 
-/** The content of the first `<meta property="…">` naming `property`. */
 export function metaProperty(html: string, property: string): string | undefined {
   for (const t of tags(html)) {
     if (t.closing || t.name !== 'meta') continue;
@@ -58,7 +27,6 @@ export function metaProperty(html: string, property: string): string | undefined
   return undefined;
 }
 
-/** The `href` of the first `<link rel="canonical">`. */
 export function canonicalOf(html: string): string | undefined {
   for (const t of tags(html)) {
     if (t.closing || t.name !== 'link') continue;
@@ -68,7 +36,6 @@ export function canonicalOf(html: string): string | undefined {
   return undefined;
 }
 
-/** The JSON-LD block's top-level `url`, if the page has one block that parses and names it. */
 export function jsonLdUrl(html: string): string | undefined {
   const block = jsonLdBlocks(html)[0];
   if (block === undefined) return undefined;
@@ -80,7 +47,6 @@ export function jsonLdUrl(html: string): string | undefined {
   }
 }
 
-/** Everything this gate reads off one built page. */
 export function seoFacts(html: string): SeoFacts {
   const title = elements(html, (name) => name === 'title')[0];
   const description = metaContent(html, 'description');
@@ -95,12 +61,10 @@ export function seoFacts(html: string): SeoFacts {
   };
 }
 
-/** Every `<loc>` of a sitemap file, entities decoded. */
 export function sitemapLocs(xml: string): string[] {
   return [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => decode(m[1] as string).trim());
 }
 
-/** Every `.html` file under `dir`, relative to it, sorted. */
 function htmlFiles(dir: string): string[] {
   const out: string[] = [];
   const walk = (rel: string): void => {
@@ -113,6 +77,8 @@ function htmlFiles(dir: string): string[] {
   walk('');
   return out.sort();
 }
+
+const publicUrl = (rel: string, root: string): string => (rel === 'index.html' ? root : `${root}${rel}`);
 
 export const spec: GateSpec = {
   name: 'site-seo',
@@ -135,7 +101,7 @@ export const spec: GateSpec = {
       const file = shown(rel);
       const facts = seoFacts(fs.readFileSync(path.join(dist, rel), 'utf8'));
 
-      if (facts.title === '') ctx.fail(file, 'has no <title> — Starlight writes one from the page title');
+      if (facts.title === '') ctx.fail(file, 'has no <title>. site/src/layouts/Page.astro writes one from the page title');
       else titles.set(facts.title, [...(titles.get(facts.title) ?? []), file]);
 
       if (facts.description === null || facts.description.trim() === '') {
@@ -144,16 +110,15 @@ export const spec: GateSpec = {
         ctx.fail(file, `has a ${facts.description.length}-character meta description, over ${DESCRIPTION_MAX} — shorten the description at its source`);
       }
 
-      const canonical = facts.canonical;
-      if (canonical === undefined) ctx.fail(file, 'has no canonical link');
-      else {
-        if (!canonical.startsWith(root)) ctx.fail(file, `has canonical ${canonical}, outside the published root ${root}`);
-        if (facts.ogUrl !== canonical) ctx.fail(file, `has og:url ${facts.ogUrl ?? '(none)'}, not its canonical ${canonical}`);
-        if (facts.ldUrl !== canonical) ctx.fail(file, `has JSON-LD url ${facts.ldUrl ?? '(none)'}, not its canonical ${canonical}`);
-        if (!facts.noindex) indexable.add(canonical);
+      const own = publicUrl(rel, root);
+      const said = { 'canonical link': facts.canonical, 'og:url': facts.ogUrl, 'JSON-LD url': facts.ldUrl };
+      for (const [name, url] of Object.entries(said)) {
+        if (url === own || (name === 'canonical link' && url === undefined && facts.noindex)) continue;
+        ctx.fail(file, `has ${name} ${url ?? '(none)'}, not its own address ${own}`);
       }
+      if (!facts.noindex) indexable.add(own);
 
-      if (facts.ogImage === undefined) ctx.fail(file, 'has no og:image — site/astro.config.mjs names the picture every page carries');
+      if (facts.ogImage === undefined) ctx.fail(file, 'has no og:image. site/src/layouts/Page.astro names the picture that every page carries');
       else if (!facts.ogImage.startsWith(root)) ctx.fail(file, `has og:image ${facts.ogImage}, outside the published root ${root}`);
       else if (!fs.existsSync(path.join(dist, facts.ogImage.slice(root.length)))) {
         ctx.fail(file, `has og:image ${facts.ogImage}, a file the build did not write`);

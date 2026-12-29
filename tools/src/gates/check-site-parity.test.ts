@@ -1,11 +1,3 @@
-/**
- * The parity gate (spec kb.pagedata.two-layers): a built site whose HTML, record
- * and markdown say the same thing passes, and each way one of them can say
- * something else is named by the page, the element and both readings. The site
- * is the parity fixture, built from the repo's own code; each test breaks one
- * file of it, the way a build that read a page two ways would have.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,8 +9,9 @@ import type { Content } from '../lib/kb-record.js';
 import { readPageRecord } from '../site/page-record-read.js';
 import { paritySite, writeParitySite } from '../site/parity-fixtures.js';
 import { builtSite } from '../site/site-fixtures.js';
+import { publicRoot } from '../site/site-output.js';
 
-import { COMPARED, expectedElements, graphDiffs, indexDiffs, introWords, markdownDiffs, pageDiffs, PROJECTIONS, SHOWN, spec, type Surface } from './check-site-parity.js';
+import { COMPARED, expectedElements, graphDiffs, indexDiffs, introWords, markdownDiffs, pageDiffs, PROJECTIONS, SHOWN, spec, wordsOf, type Surface } from './check-site-parity.js';
 
 const DIST = 'site/dist';
 const BREAKER = `${DIST}/patterns/distributed/resilience/breaker`;
@@ -34,7 +27,6 @@ afterEach(() => sb.cleanup());
 
 const run = (): Promise<Captured> => sb.run(spec);
 
-/** Replace one stretch of a file, which has to be there. */
 function edit(file: string, from: string | RegExp, to: string): void {
   const text = sb.read(file);
   const next = text.replace(from, to);
@@ -42,7 +34,6 @@ function edit(file: string, from: string | RegExp, to: string): void {
   sb.write(file, next);
 }
 
-/** A JSON file, changed by a function and written back as the build writes it. */
 function editJson<T>(file: string, change: (value: T) => void): void {
   const value = JSON.parse(sb.read(file)) as T;
   change(value);
@@ -51,13 +42,13 @@ function editJson<T>(file: string, change: (value: T) => void): void {
 
 const findings = (r: Captured): string[] => r.err.split('\n').filter((l) => l.startsWith('[site-parity] FAIL'));
 
-/** The fixture's records and graph, to hand to the functions the gate is made of. */
 const site = paritySite();
 const records = new Map(site.records.map((r) => [r.id, r]));
+const routes = new Map(site.records.map((r) => [r.id, r.route]));
 const recordOf = (id: string): PageRecord => structuredClone(records.get(id) as PageRecord);
 const graphOf = (): PageGraph => JSON.parse(site.dist.get('graph.json') as string) as PageGraph;
 const htmlOf = (id: string): string => site.dist.get((records.get(id) as PageRecord).route.slice(1)) as string;
-const readOf = (id: string, change: (html: string) => string = (h) => h) => readPageRecord(change(htmlOf(id))) as NonNullable<ReturnType<typeof readPageRecord>>;
+const readOf = (id: string, change: (html: string) => string = (h) => h) => readPageRecord(change(htmlOf(id)), publicRoot()) as NonNullable<ReturnType<typeof readPageRecord>>;
 
 describe('a site whose HTML, record and markdown agree', () => {
   it('passes, and says how much it read', async () => {
@@ -79,9 +70,8 @@ describe('a site whose HTML, record and markdown agree', () => {
     expect(sb.snapshot()).toEqual(before);
   });
 
-  it('reads past an id on a heading the record gave none, a raw anchor, and pages that are no part of the knowledge base', async () => {
-    edit(`${BREAKER}.html`, '<p id="description-p-1">', '<p id="description-p-1"><a id="raw-anchor"></a>');
-    edit(`${BOUNDARY}.html`, '<h4 id="a-deeper-heading">', '<h4 id="a-deeper-heading" data-x="1">');
+  it('reads past an id on a heading the record gave none, an id of the kit, and pages that are no part of the knowledge base', async () => {
+    edit(`${BREAKER}.html`, '<h3>Pros</h3>', '<h3 id="pros">Pros</h3><button id="ui-copy-1">Copy</button>');
     editJson<{ pages: Record<string, unknown>[] }>(`${DIST}/index.json`, (index) => {
       index.pages.unshift({
         route: '/index.html',
@@ -131,55 +121,62 @@ describe('the HTML against the record', () => {
     expectFail(r, '#tradeoffs-pro-2: the words differ — html "Frees\\u00a0threads." record "Frees threads."');
   });
 
-  it('names a fact the article states otherwise, and one it does not state', async () => {
-    edit(`${BREAKER}.html`, 'data-kind="pattern"', 'data-kind="hazard"');
-    edit(`${BREAKER}.html`, ' data-band="distributed"', '');
-    edit(`${BREAKER}.html`, 'data-tags="resilience,latency"', 'data-tags="latency,resilience"');
+  it('names a fact the head states otherwise, and one it does not state', async () => {
+    edit(`${BREAKER}.html`, 'name="kb:kind" content="pattern"', 'name="kb:kind" content="hazard"');
+    edit(`${BREAKER}.html`, '<meta name="kb:band" content="distributed">', '');
+    edit(`${BREAKER}.html`, 'content="resilience,latency"', 'content="latency,resilience"');
+    edit(`${BREAKER}.html`, /(<link rel="canonical" href="[^"]*)breaker/, '$1fuse');
     const r = await run();
-    expectFail(r, 'breaker.html: the article\'s data-tags differs — html "latency,resilience" record "resilience,latency"');
-    expectFail(r, 'the article\'s data-band differs — html none record "distributed"');
-    expectFail(r, 'the article\'s data-kind differs — html "hazard" record "pattern"');
+    expectFail(r, 'the kind in the head differs — html "hazard" record "pattern"');
+    expectFail(r, 'the band in the head differs — html none record "distributed"');
+    expectFail(r, 'the tags in the head differs — html "latency,resilience" record "resilience,latency"');
+    expectFail(r, 'the route in the head differs — html "/patterns/distributed/resilience/fuse.html"');
+  });
+
+  it('names a canonical address outside the site, and a page with none', () => {
+    const elsewhere = readOf('breaker', (h) => h.replace(/rel="canonical" href="[^"]*"/, 'rel="canonical" href="https://example.com/x"'));
+    expect(pageDiffs(recordOf('breaker'), elsewhere, routes)[0]).toContain('html "https://example.com/x"');
+    const none = readOf('breaker', (h) => h.replace(/<link rel="canonical"[^>]*>/, ''));
+    expect(pageDiffs(recordOf('breaker'), none, routes)[0]).toContain('html none');
+  });
+
+  it('names a title that says something else', async () => {
+    edit(`${BREAKER}.html`, '<h1>Breaker</h1>', '<h1>Fuse</h1>');
+    expectFail(await run(), 'the h1 differs — html "Fuse" record "Breaker"');
   });
 
   it('names the blocks of another order or name, and each element that moved with one', async () => {
-    edit(`${BREAKER}.html`, '<section data-block="usage">', '<section data-block="when">');
+    edit(`${BREAKER}.html`, '<section class="ui-section" id="usage"', '<section class="ui-section" id="when"');
     const r = await run();
     expectFail(r, /the blocks differ — html "[^"]*when[^"]*" record "[^"]*usage[^"]*"/);
     expectFail(r, '#usage-when-1: the block differs — html "when" record "usage"');
   });
 
-  it('names an item under the wrong polarity', async () => {
-    edit(`${BREAKER}.html`, '<section data-polarity="pro">', '<section data-polarity="con">');
+  it('names a block whose code or table heading lost words that no id covers', async () => {
+    edit(`${BREAKER}.html`, 'class Breaker {}', 'class Fuse {}');
+    edit(`${BOUNDARY}.html`, 'Cost of a bad value', 'Cost');
     const r = await run();
-    expectFail(r, '#tradeoffs-pro-1: the group differs — html "con" record "pro"');
-    expectFail(r, '#tradeoffs-pro-2: the group differs — html "con" record "pro"');
-  });
-
-  it('names an element that stands outside the group the record puts it in', async () => {
-    edit(`${BREAKER}.html`, '<section data-polarity="avoid">', '<section>');
-    const r = await run();
-    expectFail(r, '#usage-avoid-1: the group differs — html none record "avoid"');
+    expectFail(r, 'breaker.html: the words of sketch differ');
+    expectFail(r, 'boundary.html: the words of rationale differ');
   });
 
   it('names an id the HTML lacks, and an id the record lacks', async () => {
-    edit(`${BREAKER}.html`, ' id="tradeoffs-con-1"', '');
+    edit(`${BREAKER}.html`, '<span id="tradeoffs-con-1" tabindex="-1"></span>', '');
     edit(`${BOUNDARY}.html`, '<p>A plain quote about edges.</p>', '<p id="stray-id">A plain quote about edges.</p>');
     const r = await run();
-    expectFail(r, '#tradeoffs-con-1: the html has no element with this id — html none record "<li>"');
+    expectFail(r, /#tradeoffs-con-1: the html has no element with this id — html none record "<li>"/);
     expectFail(r, '#stray-id: the record has no element with this id — html "<p>" record none');
   });
 
   it('names an element that is another kind from the one the record gives the id', async () => {
-    edit(`${BREAKER}.html`, '<p id="description-p-1">', '<span id="description-p-1">');
-    edit(`${BREAKER}.html`, /(<span id="description-p-1">[^]*?)<\/p>/, '$1</span>');
-    const r = await run();
-    expectFail(r, '#description-p-1: the element differs — html "<span>" record "<p>"');
+    edit(`${BREAKER}.html`, /<p>(<span id="description-p-1"[^]*?)<\/p>/, '<div>$1</div>');
+    expectFail(await run(), /#description-p-1: the element differs — html "[^"]*<div>" record "<p>"/);
   });
 
   it('names an id on two elements', async () => {
-    edit(`${BREAKER}.html`, '<li id="tradeoffs-pro-2">', '<li id="tradeoffs-pro-1">');
+    edit(`${BREAKER}.html`, 'id="tradeoffs-pro-2"', 'id="tradeoffs-pro-1"');
     const r = await run();
-    expectFail(r, '#tradeoffs-pro-1: the id is on a second element — html "<li>" record "one element"');
+    expectFail(r, /#tradeoffs-pro-1: the id is on a second element — html "[^"]*<li>" record "one element"/);
     expectFail(r, '#tradeoffs-pro-2: the html has no element with this id');
   });
 
@@ -191,50 +188,37 @@ describe('the HTML against the record', () => {
     expectFail(r, /the elements are in another order, first at position \d+ — html "#tradeoffs-pro-2" record "#tradeoffs-pro-1"/);
   });
 
-  it('names a relation item whose verb differs, and one whose target differs', async () => {
-    edit(`${BREAKER}.html`, 'data-verb="combines-with" data-to="retry"', 'data-verb="alternative-to" data-to="retry"');
-    edit(`${BREAKER}.html`, 'data-verb="prevents-hazard" data-to="storm"', 'data-verb="prevents-hazard" data-to="queue"');
-    const r = await run();
-    expectFail(r, 'relation 1 differs — html "alternative-to retry" record "combines-with retry"');
-    expectFail(r, 'relation 2 differs — html "prevents-hazard queue" record "prevents-hazard storm"');
+  it('names a relation that links another page, one with no link and one the record lacks', async () => {
+    edit(`${BREAKER}.html`, 'href="/software-design-atlas/patterns/distributed/resilience/retry.html"', 'href="/software-design-atlas/patterns/messaging/queue.html"');
+    expectFail(await run(), 'link of the relationships block 1 differs — html "/patterns/messaging/queue.html" record "/patterns/distributed/resilience/retry.html"');
+    const bare = readOf('breaker', (h) => h.replace(/<a [^>]*>Storm<\/a>/, 'Storm'));
+    expect(pageDiffs(recordOf('breaker'), bare, routes)).toEqual(['link of the relationships block 2 differs — html none record "/hazards/storm.html"']);
+    const more = readOf('breaker', (h) => h.replace('Storm</a>', 'Storm</a><a href="https://example.com/">'));
+    expect(pageDiffs(recordOf('breaker'), more, routes)).toEqual(['link of the relationships block 3 differs — html "https://example.com/" record none']);
   });
 
-  it('names a relation item the page states and the record lacks', async () => {
-    edit(`${BREAKER}.html`, '<!-- relationships:end -->', '<ul><li data-verb="extra" data-to="page">x</li></ul><!-- relationships:end -->');
-    expectFail(await run(), 'relation 3 differs — html "extra page" record none');
+  it('names a `Read first` list that differs', async () => {
+    edit(`${DIST}/capabilities/validators.html`, /<div class="ui-callout">[^]*?<\/div>/, '');
+    expectFail(await run(), 'link of the `Read first` list 1 differs — html none record "/principles/boundary.html"');
+    expect(pageDiffs(recordOf('validators'), readOf('validators'), new Map())[0]).toContain('record "boundary"');
   });
 
-  it('names a relation the page does not state at all', async () => {
-    edit(`${BREAKER}.html`, ' data-verb="prevents-hazard" data-to="storm"', '');
-    const r = await run();
-    expectFail(r, 'relation 2 differs — html none record "prevents-hazard storm"');
-  });
-
-  it('names a prerequisite list that differs, in either of the two', async () => {
-    edit(`${BREAKER}.html`, 'data-related="retry"', 'data-related="queue"');
-    edit(`${BREAKER}.html`, 'data-requires=""', 'data-requires="retry"');
-    const r = await run();
-    expectFail(r, 'the card\'s data-related differs — html "queue" record "retry"');
-    expectFail(r, 'the card\'s data-requires differs — html "retry" record ""');
-  });
-
-  it('names an intro paragraph that says something else', async () => {
+  it('names words above the first block that say something else', async () => {
     edit(`${BREAKER}.html`, 'Stops calling a failing thing', 'Stops calling a failing item');
-    const r = await run();
-    expectFail(r, /breaker\.html: intro paragraph 1 differs — html "[^"]*failing item[^"]*" record "[^"]*failing thing[^"]*"/);
+    expectFail(await run(), /breaker\.html: the words above the first block differ — html "[^"]*failing item[^"]*" record "[^"]*failing thing[^"]*"/);
   });
 
   it('names a page that is not there, and a page with no knowledge region', async () => {
     sb.rm(`${RETRY}.html`);
-    edit(`${BOUNDARY}.html`, 'data-kb-region', 'data-kb-regio');
+    edit(`${BOUNDARY}.html`, 'data-kb-region', 'data-kb-part');
     const r = await run();
     expectFail(r, 'retry.html: is missing — build it first: make site-build');
     expectFail(r, 'boundary.html: has no knowledge region to read — build it first: make site-build');
   });
 
   it('shows five findings of a page and counts the rest', async () => {
-    edit(`${BREAKER}.html`, /<li id="/g, '<li id="x-');
-    const total = pageDiffs(recordOf('breaker'), readOf('breaker', (h) => h.replace(/<li id="/g, '<li id="x-'))).length;
+    edit(`${BREAKER}.html`, /<span id="/g, '<span id="x-');
+    const total = pageDiffs(recordOf('breaker'), readOf('breaker', (h) => h.replace(/<span id="/g, '<span id="x-')), routes).length;
     const r = await run();
     expectFail(r);
     const own = findings(r).filter((l) => l.includes('breaker.html'));
@@ -261,7 +245,6 @@ describe('the markdown against the record', () => {
   });
 
   it('names an id the markdown gives that the record lacks, and the ids the written one moved', async () => {
-    // A written id takes no number, so the item after it is the first the build numbers.
     edit(`${BREAKER}.md`, '- Fails fast.', '- Fails fast. {#tradeoffs-fast}');
     const r = await run();
     expectFail(r, '#tradeoffs-pro-1: the words differ — md "Frees threads." record "Fails fast."');
@@ -426,7 +409,6 @@ describe('a file the gate cannot compare', () => {
     const r = await run();
     expectFail(r, 'breaker.json: is missing — build it first: make site-build');
     expectFail(r, 'retry.html: #tradeoffs-pro-1: the words differ');
-    // graph.json is not held to the records of a site that lacks one: every edge of that page would be a finding.
     expect(findings(r).filter((l) => l.includes('graph.json'))).toEqual([]);
   });
 
@@ -477,25 +459,25 @@ describe('a file the gate cannot compare', () => {
 describe('the functions it is made of', () => {
   it('reads the elements of every page of the fixture as its record lists them', () => {
     for (const rec of site.records) {
-      expect(pageDiffs(rec, readOf(rec.id)), rec.id).toEqual([]);
+      expect(pageDiffs(rec, readOf(rec.id), routes), rec.id).toEqual([]);
       expect(markdownDiffs(rec, Buffer.from(site.dist.get(rec.markdown.slice(1)) as string)), rec.id).toEqual([]);
     }
     expect(graphDiffs(graphOf(), records)).toEqual([]);
   });
 
-  it('puts a tag, a block and a group on every id a record holds, and the words its element shows', () => {
+  it('puts a tag and a block on every id a record holds, and the words its element shows', () => {
     const at = new Map(expectedElements(recordOf('boundary')).map((e) => [e.id, e]));
     const show = (id: string): unknown => {
       const e = at.get(id);
-      return e === undefined ? undefined : [e.tag, e.block, e.group, e.text];
+      return e === undefined ? undefined : [e.tag, e.block, e.text];
     };
-    expect(show('applying-fig-1')).toEqual(['div', 'applying', null, 'Where does a request get checked?']);
-    expect(show('rationale-where')).toEqual(['table', 'rationale', null, '']);
-    expect(show('rationale-core')).toEqual(['tr', 'rationale', null, 'Core | an outage | 40']);
-    expect(show('applying-li-1')).toEqual(['li', 'applying', null, 'Every field has a type and a bound']);
-    expect(show('sketch-variant-1')).toEqual(['details', 'sketch', null, 'TypeScript — parse at the edge']);
-    expect(show('applying-sketch-1')).toEqual(['details', 'applying', null, '']);
-    expect(show('selfcheck-sketch-1')).toEqual(['details', 'selfcheck', null, 'Why not check again deeper?']);
+    expect(show('applying-fig-1')).toEqual(['figure', 'applying', '']);
+    expect(show('rationale-where')).toEqual(['table', 'rationale', '']);
+    expect(show('rationale-core')).toEqual(['tr', 'rationale', 'Core | an outage | 40']);
+    expect(show('applying-li-1')).toEqual(['li', 'applying', 'Every field has a type and a bound']);
+    expect(show('sketch-variant-1')).toEqual(['figure', 'sketch', '']);
+    expect(show('applying-sketch-1')).toEqual(['blockquote', 'applying', '']);
+    expect(show('selfcheck-sketch-1')).toEqual(['blockquote', 'selfcheck', '']);
     expect(show('a-deeper-heading')).toBeUndefined();
   });
 
@@ -535,34 +517,26 @@ describe('the functions it is made of', () => {
         },
       ],
     } as unknown as Content;
-    expect(expectedElements(content).map((e) => [e.id, e.tag, e.block, e.group, e.text])).toEqual([
-      ['intro-p', 'p', null, null, 'Intro'],
-      ['b', 'h2', 'b', null, 'B'],
-      ['b-h4', 'h4', 'b', null, 'Deeper'],
-      ['frs', 'h3', 'b', 'fr', 'Functional'],
-      ['fr-p', 'p', 'b', 'fr', 'Must'],
-      ['l', 'ol', 'b', null, ''],
-      ['l-1', 'li', 'b', null, 'One'],
-      ['l-code', 'div', 'b', null, ''],
-      ['t', 'table', 'b', null, ''],
-      ['t-r1', 'tr', 'b', null, 'a | b'],
-      ['f-ts', 'figure', 'b', null, 'Caption'],
-      ['f-mm', 'div', 'b', null, ''],
-      ['s-prose', 'details', 'b', null, ''],
-      ['s-p', 'p', 'b', null, 'In'],
-      ['q', 'details', 'b', null, ''],
-      ['q-p', 'p', 'b', null, 'Said'],
+    expect(expectedElements(content).map((e) => [e.id, e.tag, e.block, e.text])).toEqual([
+      ['intro-p', 'p', null, 'Intro'],
+      ['b', 'section', 'b', 'B'],
+      ['b-h4', 'h4', 'b', 'Deeper'],
+      ['frs', 'h3', 'b', 'Functional'],
+      ['fr-p', 'p', 'b', 'Must'],
+      ['l', 'ol', 'b', ''],
+      ['l-1', 'li', 'b', 'One'],
+      ['l-code', 'div', 'b', ''],
+      ['t', 'table', 'b', ''],
+      ['t-r1', 'tr', 'b', 'a | b'],
+      ['f-ts', 'figure', 'b', ''],
+      ['f-mm', 'figure', 'b', ''],
+      ['s-prose', 'blockquote', 'b', ''],
+      ['s-p', 'p', 'b', 'In'],
+      ['q', 'blockquote', 'b', ''],
+      ['q-p', 'p', 'b', 'Said'],
     ]);
-  });
-
-  it('names the block and the group a page puts an element in as none when it puts it in none', () => {
-    const rec = recordOf('breaker');
-    const read = JSON.parse(JSON.stringify(readOf('breaker'))) as { elements: { id: string; block: string | null; group: string | null }[] };
-    (read.elements.find((e) => e.id === 'description-p-1') as { block: string | null }).block = null;
-    (read.elements.find((e) => e.id === 'usage-p-2') as { group: string | null }).group = 'when';
-    const found = pageDiffs(rec, read as unknown as NonNullable<ReturnType<typeof readPageRecord>>);
-    expect(found).toContain('#description-p-1: the block differs — html none record "description"');
-    expect(found).toContain('#usage-p-2: the group differs — html "when" record none');
+    const [block] = content.blocks;
+    expect(wordsOf(block?.content ?? [], 'B')).toBe('B Deeper Functional Must One x H a b x Caption In Said');
   });
 
   it('takes the words of an intro from its paragraphs alone', () => {

@@ -1,0 +1,98 @@
+---
+import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
+import FilterBar from '@odere-pro/ui-components-kit-astro/FilterBar.astro';
+import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+
+import Document from '../../layouts/Document.astro';
+import { countOf } from '../../lib/counts';
+import { siteFacts } from '../../lib/page-meta';
+import { crumbsOf } from '../../lib/routes';
+import { to } from '../../site';
+import { hubData, slugsUnder } from './hub-data';
+import PageRow from './PageRow.astro';
+
+interface Props {
+  id: string;
+  route: string;
+}
+
+const MORE = 'More';
+const { id, route } = Astro.props;
+const { area, children, groups } = hubData(id);
+const trail = crumbsOf(id, route, area.label);
+const facts = siteFacts({
+  route,
+  title: area.label,
+  description: area.hub.description,
+  area: id,
+  tags: area.hub.tags,
+  trail,
+});
+const kicker = trail
+  .slice(1, -1)
+  .map(({ label }) => label)
+  .join(' / ');
+const all = slugsUnder(id);
+const named = groups.map((group) => ({ ...group, name: group.topic ?? MORE }));
+const filtered = named.length > 2;
+const nounArea = trail.length > 2 ? 'page' : id;
+---
+
+<Document facts={facts} {...kicker === '' ? {} : { kicker }}>
+  <Lead class="opening" text={area.hub.intro} />
+  <p class="hub-count">{countOf(nounArea, all.length)}. <span data-tally={all.join(' ')} role="status"></span></p>
+  {children.length > 0 && <Section id="areas" title="Areas" level={2}>
+    <div class="card-grid">
+      {children.map((child) => <Card
+        title={child.label}
+        label={countOf('page', child.slugs.length)}
+        text={child.description}
+      >
+        <Link slot="actions" href={to(child.route)} label={`Open ${child.label}`} />
+      </Card>)}
+    </div>
+  </Section>}
+  {filtered && <Section id="pages" title="Pages" level={2}>
+    <div class="filter-space">
+      <FilterBar
+        list="page-list"
+        label="Filter by topic"
+        count="{shown} of {total} pages in {caption}"
+        filters={[
+          { value: '', label: 'All' },
+          ...named.map(({ name }, at) => ({ value: `topic-${String(at)}`, label: name })),
+        ]}
+      />
+      <script is:inline>
+        document.currentScript.parentElement.firstElementChild.hidden = false;
+      </script>
+    </div>
+    <List id="page-list" class="page-rows" aria-label={area.label}>
+      <Fragment slot="itemsContent">
+        {named.flatMap(({ entries }, at) =>
+          entries.map((entry) => <PageRow entry={entry} topic={`topic-${String(at)}`} />),
+        )}
+      </Fragment>
+    </List>
+  </Section>}
+  {!filtered && named.map(({ name, entries }, at) => <Section
+    id={`pages-${String(at + 1)}`}
+    title={named.length === 1 ? 'Pages' : name}
+    level={2}
+  >
+    <List class="page-rows">
+      <Fragment slot="itemsContent">
+        {entries.map((entry) => <PageRow entry={entry} />)}
+      </Fragment>
+    </List>
+  </Section>)}
+</Document>
+
+<script>
+  import { bindTallies } from '../../lib/progress';
+
+  bindTallies(window);
+</script>

@@ -1,0 +1,64 @@
+---
+import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
+import ModeSwitch from '@odere-pro/ui-components-kit-astro/ModeSwitch.astro';
+import SearchDialog from '@odere-pro/ui-components-kit-astro/SearchDialog.astro';
+
+import { SITE_NAME } from '../../../../tools/src/site/site-output';
+import { topAreas } from '../../lib/library';
+import { MARKS } from '../../lib/routes';
+import { HOME, to } from '../../site';
+import { RESULT_ICONS } from './results';
+
+interface Props {
+  route: string;
+}
+
+const { route } = Astro.props;
+const items = [
+  { label: 'Home', route: HOME },
+  ...topAreas,
+  { label: 'My marks', route: MARKS },
+].map((item) => ({
+  label: item.label,
+  href: to(item.route),
+  ...(item.route === route ? { current: true } : {}),
+}));
+---
+
+<AppNav
+  label="Areas"
+  appName={SITE_NAME}
+  menuLabel="List of areas"
+  moreLabel="More"
+  items={items}
+>
+  <Fragment slot="end">
+    <SearchDialog
+      label="Search"
+      fieldLabel="Search by page name or tag"
+      closeLabel="Close the search"
+      resultsLabel="Results"
+      count="Results: {shown}"
+      emptyText="Type a name, such as circuit breaker, or a tag, such as caching."
+      loadingText="Searching"
+      controlKey="Ctrl"
+      searchPage={to('/patterns.html')}
+      icons={[...RESULT_ICONS]}
+      groups={[]}
+      remote
+      data-index={to('/search-index.json')}
+    />
+    <ModeSwitch
+      dark="Dark"
+      light="Light"
+      toDark="Switch to dark mode"
+      toLight="Switch to light mode"
+    />
+  </Fragment>
+</AppNav>
+
+<script>
+  import { bindSearch } from './search.client';
+
+  bindSearch(document);
+</script>

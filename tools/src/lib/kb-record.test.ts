@@ -1,27 +1,13 @@
-/**
- * The body of a kb-record/1 record: one node type per construct the HTML
- * renders differently, every key present, ids and anchors in document order,
- * the markdown of a node cut from the source and the words of it read the way
- * the HTML shows them. The last groups run the builder over every page under
- * docs/ and hold it to `deriveElements` (the property the parity gate between
- * the record, the site and the `.md` sibling relies on) and to the HTML the
- * site's own markdown plugins and section pass make of the same page.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { parseFragment } from 'parse5';
-import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
-import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { linksIn, parsePage, stripFrontmatter } from '../kb/page.js';
-import { sectionMeta, type PageError } from '../site/site-portable.js';
 
 import { REAL_TREE_TIMEOUT } from './fixtures.js';
 import { deriveElements, parseKb, plainText, type Nodes, type Root } from './kb-attrs.js';
@@ -40,16 +26,13 @@ import {
   type Inline,
   type Item,
 } from './kb-record.js';
-import { rehypeKbTables, remarkKbSite } from './site-markdown.js';
 
-/** The page a link names: the slug of a relative `.md` target, none for an address elsewhere. */
 function target(href: string): string | null {
   const bare = (href.split('#')[0] as string).split('?')[0] as string;
   if (/^[a-z]+:|^\/\//i.test(bare) || !bare.endsWith('.md')) return null;
   return path.posix.basename(bare, '.md');
 }
 
-/** A page as `parseKb` reads it, and the body built from it. */
 function parse(md: string): { tree: Root; body: Body } {
   const { tree } = parseKb(md);
   return { tree, body: buildBody(tree, md, { linkTarget: target }) };
@@ -57,36 +40,29 @@ function parse(md: string): { tree: Root; body: Body } {
 
 const bodyOf = (md: string): Body => parse(md).body;
 
-/** U+00A0, written by its code so that no editor can turn it into a plain space. */
 const NBSP = String.fromCodePoint(0xa0);
 
-/** One block: its heading, its fact and a blank line, then the lines. */
 const block = (name: string, ...lines: string[]): string[] => [`## ${name.toUpperCase()}`, `<!--meta block=${name}-->`, '', ...lines, ''];
 
-/** A page: a title and one intro line, then the blocks. */
 const page = (...blocks: string[][]): string => `${['# Title', '', 'Intro.', '', ...blocks.flat()].join('\n')}\n`;
 
-/** The one block of a page with one block. */
 function only(md: string): Block {
   const { blocks } = bodyOf(md);
   expect(blocks).toHaveLength(1);
   return blocks[0] as Block;
 }
 
-/** A node, checked to be of the type the test expects. */
 function as<T extends BodyNode['type']>(n: BodyNode | undefined, type: T): Extract<BodyNode, { type: T }> {
   expect(n?.type).toBe(type);
   return n as Extract<BodyNode, { type: T }>;
 }
 
-/** The nth item of a list. */
 function itemOf(list: Extract<BodyNode, { type: 'list' }>, n: number): Item {
   const item = list.items[n];
   expect(item).toBeDefined();
   return item as Item;
 }
 
-/** The object a JSON Pointer names in a body. */
 function resolve(root: unknown, pointer: string): unknown {
   return pointer
     .split('/')
@@ -94,11 +70,9 @@ function resolve(root: unknown, pointer: string): unknown {
     .reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], root);
 }
 
-/** `deriveElements` as the invariant reads it: the ids and their texts. */
 const elementsOf = (tree: Root): FlatElement[] =>
   deriveElements(tree).flatMap((e) => (e.id === undefined ? [] : [{ id: e.id, text: e.text }]));
 
-/** A page holding one of everything the dialect writes, and a few things it does not. */
 const EVERYTHING = page(
   block('description', 'One **bold** paragraph with `code`.'),
   block('explain', 'The explanation, linked to [a term](term.md).', '', '- **Costs.** One cost.', '', '**Example.** The example.'),
@@ -978,13 +952,8 @@ describe('determinism', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The real tree
-// ---------------------------------------------------------------------------
-
 const DOCS = path.resolve(fileURLToPath(import.meta.url), '../../../../docs');
 
-/** Every page under docs/, as its path below docs/ and the markdown after its frontmatter. */
 function realPages(): { file: string; source: string }[] {
   return (fs.readdirSync(DOCS, { recursive: true, encoding: 'utf8' }) as string[])
     .filter((f) => f.endsWith('.md'))
@@ -992,7 +961,6 @@ function realPages(): { file: string; source: string }[] {
     .map((file) => ({ file, source: stripFrontmatter(fs.readFileSync(path.join(DOCS, file), 'utf8')) }));
 }
 
-/** Every Inline that is markdown, with the kind of node it came from. */
 function inlinesOf(body: Body): { where: string; inline: Inline }[] {
   const out: { where: string; inline: Inline }[] = [];
   const add = (where: string, inline: Inline): void => void out.push({ where, inline });
@@ -1039,7 +1007,6 @@ function inlinesOf(body: Body): { where: string; inline: Inline }[] {
 
 const reader = unified().use(remarkParse).use(remarkGfm);
 
-/** Markdown inline text read as the tail of a paragraph, as plain words, so a leading `1.` or `#` is no block. */
 const wordsOf = (md: string): string => plainText(reader.parse(`x ${md}`).children[0] as Nodes).slice(1).trim();
 
 interface Built {
@@ -1051,7 +1018,6 @@ interface Built {
 
 let built: Built[] | undefined;
 
-/** Every page of the tree, parsed and built once however many tests read it. */
 function realTree(): Built[] {
   built ??= realPages().map(({ file, source }) => {
     const { tree } = parseKb(source);
@@ -1060,200 +1026,11 @@ function realTree(): Built[] {
   return built;
 }
 
-/** Every markdown link the page's own tree holds outside its marked regions and its title, in document order. */
 function linksOutsideRegions(source: string): string[] {
   const doc = parsePage(source);
   const title = doc.h1 === null ? undefined : doc.tree.children.find((n) => n.type === 'heading' && n.depth === 1);
   return doc.tree.children.filter((n) => n !== title && !doc.regionOf.has(n)).flatMap((n) => linksIn(n));
 }
-
-// ---------------------------------------------------------------------------
-// The HTML the site's markdown pipeline renders
-// ---------------------------------------------------------------------------
-
-/** A parse5 node, reduced to what the comparison reads. */
-interface Dom {
-  readonly nodeName: string;
-  readonly tagName?: string;
-  readonly value?: string;
-  readonly attrs?: readonly { readonly name: string; readonly value: string }[];
-  readonly childNodes?: readonly Dom[];
-}
-
-/**
- * The plugins Astro runs on a page's markdown, less the diagram renderer and
- * Starlight: the part that lays each id on its element and shapes each fence
- * and quote.
- */
-const rendering = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkKbSite)
-  .use(remarkRehype, { allowDangerousHtml: true })
-  .use(rehypeKbTables)
-  .use(rehypeStringify, { allowDangerousHtml: true });
-
-/** A page's body rendered without its title, as the mirror writes it, then cut into sections by the post-build pass. */
-function rendered(source: string, file: string): Dom {
-  const errors: PageError[] = [];
-  const html = String(rendering.processSync(source.replace(/^# .*\n/m, '')));
-  const sectioned = sectionMeta(`<div data-kb-region="">${html}</div>`, file, errors);
-  expect(errors, file).toEqual([]);
-  return parseFragment(sectioned) as unknown as Dom;
-}
-
-const attrOf = (el: Dom, name: string): string | undefined => el.attrs?.find((a) => a.name === name)?.value;
-const elementsIn = (el: Dom): Dom[] => (el.childNodes ?? []).filter((c) => c.tagName !== undefined);
-const descendants = (el: Dom): Dom[] => elementsIn(el).flatMap((c) => [c, ...descendants(c)]);
-const idsUnder = (el: Dom): string[] => descendants(el).flatMap((d) => attrOf(d, 'id') ?? []);
-const rawText = (n: Dom): string => (n.nodeName === '#text' ? (n.value as string) : (n.childNodes ?? []).map(rawText).join(''));
-
-/** An element's words as HTML shows them: runs of ASCII whitespace one space, a no-break space kept. */
-const shown = (n: Dom): string => rawText(n).replace(/[ \t\n\r\f]+/g, ' ').replace(/^ | $/g, '');
-
-const BLOCK_TAGS: ReadonlySet<string> = new Set(['ul', 'ol', 'details', 'div', 'figure', 'table', 'p', 'pre', 'blockquote', 'section', 'hr']);
-
-/** A list item's own words: its first paragraph when it opens with one, else what comes before its first block. */
-function ownWords(li: Dom): string {
-  const first = (li.childNodes ?? []).find((c) => c.tagName !== undefined || rawText(c).trim() !== '');
-  if (first?.tagName === 'p') return shown(first);
-  const before: Dom[] = [];
-  for (const c of li.childNodes ?? []) {
-    if (c.tagName !== undefined && BLOCK_TAGS.has(c.tagName)) break;
-    before.push(c);
-  }
-  return shown({ nodeName: 'li', childNodes: before });
-}
-
-/**
- * Hold a body to the DOM the site makes of the same page: every node with an id
- * is the element it should be, with the words it should show, and the blocks
- * and groups are the sections the post-build pass cuts, each holding the same
- * ids in the same order. Returns how many elements it compared.
- */
-function agree(body: Body, dom: Dom, file: string): number {
-  const all = descendants(dom);
-  const byId = new Map(all.flatMap((d) => (attrOf(d, 'id') === undefined ? [] : [[attrOf(d, 'id') as string, d] as const])));
-  let compared = 0;
-  const element = (id: string | null, tag: string, what: string): Dom | undefined => {
-    if (id === null) return undefined;
-    compared += 1;
-    const el = byId.get(id);
-    expect(el?.tagName, `${file}#${id} is the ${what}`).toBe(tag);
-    return el;
-  };
-  const says = (el: Dom | undefined, words: string, id: string | null): void => {
-    if (el !== undefined) expect(shown(el), `${file}#${String(id)} shows`).toBe(words);
-  };
-  const part = (el: Dom | undefined, tag: string): Dom | undefined => (el === undefined ? undefined : elementsIn(el).find((c) => c.tagName === tag));
-  /** A fence's source and language as the `<pre><code class="language-…">` the renderer draws it. */
-  const fence = (el: Dom | undefined, node: { id: string | null; lang: string | null; code: string }): void => {
-    const code = part(el === undefined ? undefined : descendants(el).find((d) => d.tagName === 'pre'), 'code');
-    if (el === undefined) return;
-    expect(code === undefined ? null : rawText(code).replace(/\n$/, ''), `${file}#${String(node.id)} code`).toBe(node.code);
-    expect(code === undefined ? null : (attrOf(code, 'class') ?? null), `${file}#${String(node.id)} language`).toBe(
-      node.lang === null ? null : `language-${node.lang}`,
-    );
-  };
-  const visit = (node: BodyNode): void => {
-    switch (node.type) {
-      case 'paragraph':
-        says(element(node.id, 'p', 'paragraph'), node.text, node.id);
-        return;
-      case 'heading':
-        says(element(node.id, `h${String(node.depth)}`, 'heading'), node.text, node.id);
-        return;
-      case 'group':
-        says(element(node.heading.id, 'h3', 'group heading'), node.heading.text, node.heading.id);
-        node.content.forEach(visit);
-        return;
-      case 'list':
-        element(node.id, node.ordered ? 'ol' : 'ul', 'list');
-        for (const item of node.items) {
-          const li = element(item.id, 'li', 'item');
-          if (li !== undefined) {
-            expect(ownWords(li), `${file}#${String(item.id)} shows`).toBe(item.text);
-            const box = descendants(li).find((d) => d.tagName === 'input');
-            expect(box === undefined ? null : attrOf(box, 'checked') !== undefined, `${file}#${String(item.id)} is checked`).toBe(item.checked);
-          }
-          item.content.forEach(visit);
-        }
-        return;
-      case 'table':
-        element(node.id, 'table', 'table');
-        for (const row of node.rows) {
-          const tr = element(row.id, 'tr', 'row');
-          if (tr !== undefined) {
-            expect(elementsIn(tr).map(shown).join(' | '), `${file}#${String(row.id)} shows`).toBe(row.cells.map((c) => c.text).join(' | '));
-          }
-        }
-        return;
-      case 'figure': {
-        const el = element(node.id, node.lang === 'mermaid' ? 'div' : 'figure', 'figure');
-        const caption = part(el, 'figcaption');
-        if (el !== undefined) expect(caption === undefined ? null : shown(caption), `${file}#${String(node.id)} caption`).toBe(node.caption?.text ?? null);
-        if (el !== undefined && node.lang === 'mermaid') expect(attrOf(el, 'data-kb-wide') !== undefined, `${file}#${String(node.id)} wide`).toBe(node.wide);
-        fence(el, node);
-        return;
-      }
-      case 'sketch': {
-        const el = element(node.id, 'details', 'sketch');
-        const summary = part(el, 'summary');
-        if (el !== undefined) expect(summary === undefined ? null : shown(summary), `${file}#${String(node.id)} summary`).toBe(node.summary?.text ?? null);
-        if (node.code !== null) fence(el, { id: node.id, lang: node.lang, code: node.code });
-        node.content.forEach(visit);
-        return;
-      }
-      case 'code':
-        fence(element(node.id, 'div', 'code'), node);
-        return;
-      case 'quote':
-        element(node.id, 'details', 'quote');
-        node.content.forEach(visit);
-        return;
-      case 'html':
-        return;
-    }
-  };
-  body.intro.forEach(visit);
-  for (const b of body.blocks) {
-    says(element(b.id, 'h2', 'block heading'), b.heading.text, b.id);
-    b.content.forEach(visit);
-  }
-
-  // Ids both ways: no element carries an id the record does not hold. Nothing here slugs a heading, so every id was written or
-  // issued, except the `<a id>` a reference page writes as raw html for its links to land on, which no dialect element is.
-  const carried = [...byId].flatMap(([id, el]) => (el.tagName === 'a' ? [] : [id]));
-  expect(carried.sort(), `${file}: the ids of the elements`).toEqual(Object.keys(body.anchors).sort());
-
-  const sections = all.filter((d) => d.tagName === 'section');
-  const ids = (nodes: readonly BodyNode[]): string[] => flatten({ intro: nodes, blocks: [] }).map((e) => e.id);
-  expect(
-    sections.filter((s) => attrOf(s, 'data-block') !== undefined).map((s) => [attrOf(s, 'data-block'), idsUnder(s)]),
-    `${file}: the block sections`,
-  ).toEqual(body.blocks.map((b) => [b.name, [b.id, ...ids(b.content)]]));
-  const groups = [...body.intro, ...body.blocks.flatMap((b) => b.content)].filter((n) => n.type === 'group');
-  expect(
-    sections.filter((s) => attrOf(s, 'data-block') === undefined).map((s) => [attrOf(s, 'data-polarity') ?? attrOf(s, 'data-requirement'), idsUnder(s)]),
-    `${file}: the group sections`,
-  ).toEqual(groups.map((g) => [g.value, ids([g])]));
-  return compared;
-}
-
-describe('the HTML the site renders from a page', () => {
-  it('has the elements, the words, the blocks and the groups of a page that has one of everything', () => {
-    const { body } = parse(EVERYTHING);
-    expect(agree(body, rendered(EVERYTHING, 'everything'), 'everything')).toBeGreaterThan(30);
-  });
-
-  it('shows a task item as checked or not, and a list item the words its first paragraph holds', () => {
-    const md = page(block('description', '- [ ] open', '- [x] done', '', '3. third', '', '- first\\', '  second', '', '  Later.'));
-    const { body } = parse(md);
-    expect(agree(body, rendered(md, 'tasks'), 'tasks')).toBeGreaterThan(5);
-    const list = as(only(md).content[0], 'list');
-    expect(list.items.map((i) => i.checked)).toEqual([false, true]);
-  });
-});
 
 describe('every page under docs/', () => {
   it(
@@ -1316,23 +1093,12 @@ describe('every page under docs/', () => {
       let inlines = 0;
       for (const { file, body } of realTree()) {
         for (const { where, inline } of inlinesOf(body)) {
-          // A table cell escapes a pipe that a code span inside it holds; read alone, the span would keep the backslash.
           if (where === 'cell' && /\\\|/.test(inline.md)) continue;
           expect(wordsOf(inline.md), `${file}: ${where} ${inline.md}`).toBe(inline.text);
           inlines += 1;
         }
       }
       expect(inlines).toBeGreaterThan(30_000);
-    },
-    REAL_TREE_TIMEOUT,
-  );
-
-  it(
-    'stands for the elements, the words, the blocks and the groups of the HTML the site renders',
-    () => {
-      let compared = 0;
-      for (const { file, source, body } of realTree()) compared += agree(body, rendered(source, file), file);
-      expect(compared).toBeGreaterThan(20_000);
     },
     REAL_TREE_TIMEOUT,
   );

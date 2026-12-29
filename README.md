@@ -28,15 +28,15 @@ than a pile of articles.
 
 ## Three ways to use it
 
-- **Browse the site.** Build it with `make site-build` and open `site/dist/index.html`, or
-  read it live: one hub per area, each row with a one-line essence, a practiced mark and a
-  favourite star. The built site works offline from its folder; no server needed.
+- **Browse the site.** Run `make site-serve` and open
+  `http://localhost:4321/software-design-atlas/`, or read it live: one hub per area, each row with a one-line essence, a practiced mark and a
+  favourite star.
 - **Search by name or tag.** Type a page's name or a tag — "circuit breaker", "resilience" —
   and the search box lists the pages that carry it. To search by symptom ("one slow
   dependency blocks my threads"), use `kb.mjs find`, below.
 - **Follow the relationships.** Every page ends with typed neighbours — `combines-with`,
-  `alternative-to`, `prevents-hazard` — each with a note saying why. The sidebar's
-  **From Pattern to Product** link (`map/stack.html` on the site) lists every pattern beside
+  `alternative-to`, `prevents-hazard` — each with a note saying why. The
+  **From Pattern to Product** link among the areas (`map/stack.html` on the site) lists every pattern beside
   the cloud product that sells it.
 
 ## From a terminal

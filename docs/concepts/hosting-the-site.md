@@ -20,12 +20,12 @@ can do it; these are the settings that matter.
    so compression is what the numbers assume. It matters most for `llms-full.txt`, the markdown
    of every page in one file.
 2. **Cache the fingerprinted files for good**: send `Cache-Control: public, max-age=31536000, immutable`
-   for everything under `_astro/`, for `kb.<hash>.js` and for `search-index.<hash>.js`. Each name
-   carries a hash of its bytes, so a changed file is a new name and no reader is left with a stale one.
+   for everything under `_astro/` and for the stylesheets under `diagrams/`. Each name carries a
+   hash of its bytes, so a changed file is a new name and no reader is left with a stale one.
 3. **Make readers revalidate the pages and every file with a published name**: send
    `Cache-Control: no-cache` (or a short `max-age`) for every `.html` file and for the files
-   beside them that keep their names: each page's `.md` and `.json`, `index.json`, `graph.json`,
-   `openapi.json`, `llms.txt`, `llms-full.txt`, the files under `schema/` and the files under `rag/`. A page names the fingerprinted
+   beside them that keep their names: each page's `.md` and `.json`, `index.json`, `search-index.json`,
+   `graph.json`, `openapi.json`, `llms.txt`, `llms-full.txt`, the files under `schema/` and the files under `rag/`. A page names the fingerprinted
    files it loads, so a fresh page is what points a reader at new scripts. The others keep their
    names because they are published addresses, and a reader that kept an old copy would cite a
    page that has since changed.
@@ -35,40 +35,29 @@ can do it; these are the settings that matter.
 
 ## What it buys
 
-Measured on the site evaluation's mobile profile (390px wide, CPU slowed 4 times, 1.6 Mbps, 150 ms
+Measured on a slow phone profile (390px wide, CPU slowed 4 times, 1.6 Mbps, 150 ms
 round trip, median of three), over a local server that compressed with brotli or did not:
 
 | Measure | Compressed | Raw |
 | --- | --- | --- |
-| First contentful paint, a singleton page | 576 ms | 1440 ms |
-| DOMContentLoaded, the largest case study | 1047 ms | 5542 ms |
-| First search open (the payload download) | 720 ms | 3570 ms |
+| First contentful paint, the singleton page | 564 ms | 1172 ms |
+| DOMContentLoaded, the largest case study | 1213 ms | 2199 ms |
+| First search, from the click to the first result | 885 ms | 2292 ms |
 
 A host that skips the second rule costs less but still costs: without `immutable`, a reader
-revalidates the stylesheet, the bundle and the payload on every page.
+revalidates the stylesheets, the scripts and the fonts on every page.
 
 ## What the 404 page does
 
-`404.html` is the one page that stands alone. A host that serves it for a missing path serves it
-at the address that missed, so a link written relative to the page would resolve under whatever
-folder the reader asked for, such as `/patterns/a/b/missing.html`, and a stylesheet link would
-leave the page unstyled. So the build reduces this page to a title, one sentence and two links,
-with a small `<style>` in the page and no stylesheet, script or icon link. It renders the same
-at any depth and from a folder, in the reader's light or dark scheme (it uses the browser's own
-`Canvas` and `CanvasText` colours, so it types none).
+A host serves `404.html` at the address that missed, such as `/patterns/a/b/missing.html`. It is
+an ordinary page of the site, with the bar, the search and a link to each area. It works at any
+depth: each link and each file starts with the base of the site, `/software-design-atlas/`.
 
-Its two links, **home page** and **search**, are absolute URLs under the published root
-(`https://odere-pro.github.io/software-design-atlas/` unless `SITE_URL` moves it), so they
-land from any depth on the real host. A root-relative link such as `/index.html` would not: the
-site lives under the project path `/software-design-atlas/`, not at the host's root. The cost is
-that from a folder on disk the two links open the published site, not the local copy; the search
-link opens the home page at its search box (`#search`), since this page loads no script to host
-the box.
+## Running it on your machine
 
-This is a named exception in the absence gate (`NOT_FOUND_FILE` in `tools/src/lib/site-noise.ts`):
-every other page loads one stylesheet and one bundle and carries no style element, while this one
-must load nothing and carry exactly one small style that fetches nothing. The build step is
-`tools/src/site/site-not-found.ts`, run by the post-build pass.
+The site needs a server, because its addresses start with that base. `make site-serve` builds the
+site and serves it at `http://localhost:4321/software-design-atlas/`; `make site-open` opens that
+address in a browser.
 
 ## Moving the site
 
@@ -104,7 +93,6 @@ generated notes. The nightly RAG workflow attaches the synced store to the lates
 
 ## Check it
 
-Open the site from a server with the compression settings on, and read the response headers of one
-page, one record, `_astro/style.<hash>.css` and `kb.<hash>.js`: the page and the record should say
-`no-cache` and the other two `immutable`, each with a `content-encoding`. From a folder the same
-site works with none of this, only slower.
+Read the response headers of one page, one record, one file under `_astro/` and one under
+`diagrams/`. The page and the record should say `no-cache` and the other two `immutable`, each with
+a `content-encoding`.

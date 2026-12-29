@@ -1,11 +1,3 @@
-// The repository a build runs in, for a component that reads docs/ at build
-// time (MentionedBy, StackIndex).
-//
-// Not from `import.meta.url`: Astro bundles a component before it runs it, so
-// the module's own address is a chunk under the build folder, not its source.
-// The build runs from site/ (`npm run build`), the sandbox build from its
-// checkout's site/, and vitest from site/ too; the root is the nearest folder
-// at or above the working directory that holds the structure file.
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -32,7 +32,7 @@ Which skill owns what:
 | a whole design case study with known faults: sums, blocks that disagree, English | **kb-design-fix** |
 | any block of a design case study | **kb-design-problem**, **kb-design-requirements**, **kb-design-sizing**, **kb-design-entities**, **kb-design-interface**, **kb-design-architecture**, **kb-design-tradeoffs**, **kb-design-levels**; regrouping its relationships block, **kb-edit** |
 | the `explain` block: one expert-grade explanation in plain words and one example | **kb-explain** |
-| a code sketch — its language, its highlighting, open vs collapsed | **kb-sketch** |
+| a code sketch — its language, its caption, its highlighting | **kb-sketch** |
 | the closed vocabularies, the glossary and tag references, and the search synonyms | **kb-vocab** |
 | a page's tags: applying one from the closed set (`kb.mjs set <id> --tags`) / adding or retiring one in `TAGS` ([field rules](../../.claude/rules/markdown-authoring.md#field-rules)) | **kb-edit** / **kb-vocab** |
 | merging a pattern found on the web | **kb-intake**, fed by **kb-harvest** |

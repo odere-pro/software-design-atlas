@@ -1,55 +1,7 @@
-/**
- * A page's route from its content file path, and the hubs above it.
- *
- * The cases are the shapes a loader hands over — a page, a hub, the home page,
- * a path that names no page — and a trail read off a small structure, so the
- * suite does not move when the real file does.
- */
 import { describe, expect, it } from 'vitest';
 
 import type { Structure } from '../../../tools/src/lib/site-routes';
-import {
-  areaLabel,
-  areaOfRoute,
-  crumbsOf,
-  isHub,
-  isMenuOnly,
-  isPage,
-  isTool,
-  pagerLabel,
-  routeOf,
-  topAreaOf,
-  topAreaOfRoute,
-  trailOf,
-  upOf,
-} from './routes';
-
-describe('routeOf', () => {
-  it('turns a content file into the file route it builds', () => {
-    expect(routeOf('/repo/site/src/content/docs/patterns/caching/cache-aside.md')).toBe(
-      '/patterns/caching/cache-aside.html',
-    );
-  });
-
-  it('puts a hub beside its folder, and the home page at the root', () => {
-    expect(routeOf('site/src/content/docs/patterns/caching/index.mdx')).toBe(
-      '/patterns/caching.html',
-    );
-    expect(routeOf('site/src/content/docs/index.mdx')).toBe('/index.html');
-  });
-
-  it('accepts Windows separators', () => {
-    expect(routeOf('C:\\repo\\site\\src\\content\\docs\\hazards\\god-object.md')).toBe(
-      '/hazards/god-object.html',
-    );
-  });
-
-  it('answers null for anything outside the collection', () => {
-    expect(routeOf(undefined)).toBeNull();
-    expect(routeOf('')).toBeNull();
-    expect(routeOf('docs/patterns/caching/cache-aside.md')).toBeNull();
-  });
-});
+import { areaOfRoute, crumbsOf, isHub, isTool, topAreaOf, trailOf, upOf } from './routes';
 
 const hub = { description: 'd', intro: 'i', tags: [] };
 const tiny: Structure = {
@@ -159,49 +111,6 @@ describe('upOf', () => {
   });
 });
 
-describe('pagerLabel', () => {
-  it('names a hub by its area, and leaves a page its own title', () => {
-    expect(pagerLabel('/patterns/caching.html', 'Overview', tiny)).toBe('Caching');
-    expect(pagerLabel('/patterns.html', 'Overview', tiny)).toBe('Patterns');
-    expect(pagerLabel('/patterns/caching/cache-aside.html', 'Cache-Aside', tiny)).toBe(
-      'Cache-Aside',
-    );
-  });
-});
-
-describe('isPage', () => {
-  const tiny: Structure = {
-    areas: [
-      {
-        id: 'patterns',
-        label: 'Patterns',
-        hub,
-        pages: [{ slug: 'a', label: 'A', source: 'docs/patterns/a.md' }],
-      },
-      {
-        id: 'map',
-        label: 'Map',
-        nav: 'link',
-        generated: 'gen',
-        hub,
-        pages: [{ slug: 'stack', label: 'S', source: 'generated', route: '/map/stack.html' }],
-      },
-    ],
-  };
-
-  it('answers yes for a page of the page tree only', () => {
-    expect(isPage('/patterns/a.html', tiny)).toBe(true);
-    expect(isPage('/patterns.html', tiny)).toBe(false);
-    expect(isPage('/index.html', tiny)).toBe(false);
-    expect(isPage('/map/stack.html', tiny)).toBe(false);
-    expect(isPage(null, tiny)).toBe(false);
-  });
-
-  it('reads the real structure file by default', () => {
-    expect(isPage('/patterns/distributed/resilience/circuit-breaker.html')).toBe(true);
-  });
-});
-
 describe('the kind of a route', () => {
   it('names the outermost area an area nests under, itself for a top one', () => {
     expect(topAreaOf('caching', tiny)).toBe('patterns');
@@ -209,19 +118,10 @@ describe('the kind of a route', () => {
     expect(topAreaOf('nowhere', tiny)).toBeUndefined();
   });
 
-  it('knows a hub from a page and reads a route of either to its outermost area', () => {
+  it('knows a hub from a page', () => {
     expect(isHub('/patterns/caching.html', tiny)).toBe(true);
     expect(isHub('/patterns/caching/cache-aside.html', tiny)).toBe(false);
     expect(isHub(null, tiny)).toBe(false);
-    expect(topAreaOfRoute('/patterns/caching.html', tiny)).toBe('patterns');
-    expect(topAreaOfRoute('/index.html', tiny)).toBeUndefined();
-  });
-
-  it('reads the real structure file by default', () => {
-    expect(topAreaOfRoute('/hazards/god-object.html')).toBe('hazards');
-    expect(topAreaOfRoute('/patterns/distributed/resilience/circuit-breaker.html')).toBe(
-      'patterns',
-    );
   });
 });
 
@@ -237,14 +137,6 @@ describe('the tool pages', () => {
     expect(trailOf('patterns', '/marks.html', tiny)).toEqual([]);
     expect(upOf('patterns', '/marks.html', tiny)).toEqual({ href: '/index.html', label: 'Home' });
     expect(trailOf('patterns', '/patterns/a.html', tiny)).toHaveLength(1);
-  });
-
-  it('holds the phone menu on the home page and the tool pages alone', () => {
-    expect(isMenuOnly('/index.html')).toBe(true);
-    expect(isMenuOnly('/marks.html')).toBe(true);
-    expect(isMenuOnly('/404.html')).toBe(true);
-    expect(isMenuOnly('/hazards/god-object.html')).toBe(false);
-    expect(isMenuOnly(null)).toBe(false);
   });
 });
 
@@ -268,11 +160,5 @@ describe('the area of a route', () => {
     expect(areaOfRoute('/patterns/caching.html', small)).toBe('caching');
     expect(areaOfRoute('/index.html', small)).toBeUndefined();
     expect(areaOfRoute('/marks.html', small)).toBeUndefined();
-  });
-
-  it('names an area by its label', () => {
-    expect(areaLabel('caching', small)).toBe('Caching');
-    expect(areaLabel('nowhere', small)).toBeUndefined();
-    expect(areaLabel('hazards')).toBe('Hazards & Antipatterns');
   });
 });

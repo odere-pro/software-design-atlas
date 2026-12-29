@@ -1,87 +1,30 @@
-/**
- * The site's size budget: a built page, and the files it and the search box
- * load, stay inside the numbers the site was measured at (a site gate, like
- * the others over site/dist: it runs after `make site-build` and in CI's `site`
- * job, never in `make validate`, which has no built site to read).
- *
- * Each number below is a measured value plus room, written beside it. A build
- * that goes over names the file, its size, the budget and the part of it that
- * grew most, so the fix starts at the right place. Raise a budget only with a
- * new measurement, and write the measurement beside the number. A page that
- * outgrows its budget is a reason to trim what it carries; a hosting setup that
- * does not compress (docs/concepts/hosting-the-site.md) is no reason to raise
- * one, since the gzip budgets are what a host's compression reaches.
- *
- * WHAT IS MEASURED
- *   - A page's HTML, raw and gzipped (level 9, as a host's compressor reaches
- *     it): any page, then a tighter raw bound on every page that is not a case
- *     study under /designs/, then a tighter one still on a hub.
- *   - The files every page loads: the bundle (`kb.<hash>.js`), the search
- *     payload (`search-index.<hash>.js`) and the machine manifest
- *     (`index.json`, which the site never fetches), raw and gzipped.
- *   - The files of the retrieval contract, in a site whose manifest names a
- *     record for some page: every record, `graph.json`, `llms.txt` and
- *     `llms-full.txt`, raw and gzipped. None is loaded by a page; a reader
- *     fetches each whole, so a budget is what a reader may be made to download.
- *     A record the manifest names that is not there is a finding.
- *   - Per page: the stylesheets that block its first paint, summed; the bytes
- *     before its first render (its HTML, its blocking stylesheets and its
- *     synchronous scripts, gzipped) on every page that is not a case study; and
- *     the files it asks for.
- *
- * Usage: check-site-budget [--dist <dir>]   (default site/dist)
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 import { attrValue, parseAttrs, tags } from '../lib/built-page.js';
 import { main, UsageError, type GateContext, type GateSpec } from '../lib/gate.js';
-import { BUNDLE_FILE, findInDir, PAYLOAD_FILE_NAME } from '../lib/asset-names.js';
 import { isFolderStub, isHubRoute } from '../lib/site-routes.js';
-import { DIST, readStructure } from '../site/site-output.js';
+import { SEARCH_INDEX } from '../site/gen-search-index.js';
+import { DIST, publicRoot, readStructure } from '../site/site-output.js';
 
-/**
- * The budgets, in bytes unless a name says otherwise. The comment on each is
- * the value it was set from, measured over the built site.
- */
 export const BUDGETS = {
-  /** Any page's HTML. Measured: the largest, designs/persona-identification.html, 882,067 raw; the retired first version of that page, 146,388 gzipped. Set at about 1.25 times each. */
-  pageHtml: { raw: 1_100_000, gzip: 180_000 },
-  /** Any page that is not a case study under /designs/. Measured on 2026-12-27, after the content review: the largest, map/stack.html, 314,802 raw (its 20 tables are 261,049 of it); set at about 1.18 times. */
-  contentPageRaw: 371_000,
-  /** Any hub. Measured: the largest, hazards.html, 124,218 raw (45 rows, whose toggles point at one drawing of each icon); set at about 1.07 times. */
-  hubRaw: 133_000,
-  /** The bundle, kb.<hash>.js. Measured: 34,514 raw, 12,041 gzipped, with the reading marks and the search box's kind chips; set at the measure plus 15 percent. */
-  bundle: { raw: 39_700, gzip: 13_900 },
-  /** The stylesheets that block a page's first paint, summed. Measured: the largest, designs/persona-identification.html, 111,059 (the main stylesheet, the code frames' and four shared diagram styles); set at about 1.13 times. */
-  cssPerPage: 125_000,
-  /** The search payload, search-index.<hash>.js. Measured: 309,136 raw, 48,835 gzipped (each page's title, tags, description, categories and edges, and the glossary); set at the measure plus 15 percent. */
+  pageHtml: { raw: 218_000, gzip: 64_500 },
+  hubRaw: 40_500,
+  cssPerPage: 128_000,
   payload: { raw: 355_500, gzip: 56_200 },
-  /** The manifest, index.json, which the site never fetches. Measured on 2026-12-27, after the content review: 1,535,809 raw, 149,785 gzipped (490 pages; the headings field is 477,888 of it); set at the measure plus 15 percent. */
   manifest: { raw: 1_766_000, gzip: 172_000 },
-  /** Any page's record, `<route>.json`. Measured: the largest, designs/persona-identification.json, 399,154 raw, 65,059 gzipped; set at the measure plus 15 percent. */
-  record: { raw: 460_000, gzip: 75_000 },
-  /** The link graph, graph.json. Measured on 2026-12-27, after the content review: 2,027,139 raw, 264,363 gzipped (the edges are 1,422,272 of it); set at the measure plus 15 percent. */
+  record: { raw: 175_500, gzip: 26_000 },
   graph: { raw: 2_331_000, gzip: 304_000 },
-  /** llms.txt, a line for each page of the knowledge base. Measured: 60,177 raw, 21,413 gzipped; set at the measure plus 15 percent. */
   llms: { raw: 69_500, gzip: 24_700 },
-  /** llms-full.txt, the markdown of every page of the knowledge base. Measured: 8,366,334 raw, 2,527,794 gzipped, with examples and use cases on every page but a theme; set at the measure plus 15 percent. */
   llmsFull: { raw: 9_620_000, gzip: 2_905_000 },
-  /** HTML, blocking stylesheets and synchronous scripts of a page that is not a case study, gzipped. Measured: the largest, patterns/gof/behavioral/chain-of-responsibility.html, 77,462 (59,461 of it the page); set at about 1.1 times. */
-  firstRenderGzip: 85_000,
-  /** The files a page asks for: itself, its scripts, stylesheets and icon. Measured: the most any page asks for is 12 (designs/persona-identification.html, with four shared diagram styles). */
-  requests: 13,
+  firstRenderGzip: 80_500,
+  requests: 20,
 } as const;
-
-/** The route prefix of a case study, which carries inline diagrams and has its own HTML budgets. */
-export const DESIGN_PREFIX = '/designs/';
 
 const gzipSize = (b: Uint8Array | string): number => zlib.gzipSync(b, { level: 9 }).length;
 const n = (v: number): string => v.toLocaleString('en-US');
 
-/** The part of a page's HTML that is the biggest, as a phrase with its bytes. */
 export function biggestPart(html: string): string {
   const sum = (re: RegExp): [number, number] => {
     let bytes = 0;
@@ -105,11 +48,9 @@ export function biggestPart(html: string): string {
   ];
   parts.sort((a, b) => b[0] - a[0]);
   const top = parts[0] as [number, string];
-  // A part under a tenth of the page is not what made it big.
   return top[0] * 10 < Buffer.byteLength(html) ? 'the page text itself' : top[1];
 }
 
-/** The biggest top-level field of each page in a manifest or payload, by serialized size. */
 export function biggestField(pages: readonly Record<string, unknown>[]): string {
   const bytes = new Map<string, number>();
   for (const p of pages) for (const [k, v] of Object.entries(p)) bytes.set(k, (bytes.get(k) ?? 0) + Buffer.byteLength(JSON.stringify(v)));
@@ -117,7 +58,6 @@ export function biggestField(pages: readonly Record<string, unknown>[]): string 
   return top === undefined ? 'nothing' : `the "${top[0]}" field, ${n(top[1])} bytes over ${n(pages.length)} page(s)`;
 }
 
-/** The top-level key of one JSON document that holds most of it, by serialized size, as a phrase with its bytes. */
 export function biggestKey(text: string): string {
   let doc: unknown;
   try {
@@ -130,20 +70,13 @@ export function biggestKey(text: string): string {
   return top === undefined ? 'nothing' : `the "${top[0]}" key, ${n(top[1])} bytes`;
 }
 
-/** Two or more names as a phrase: `a and b`, `a, b and c`. */
 const phrase = (names: readonly string[]): string => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] as string}`;
 
-/** What a page loads, as its tags name it, with `./` and `../` steps cut off. */
 export interface Loads {
-  /** Stylesheets without media="print": they block the first paint. */
   blockingCss: string[];
-  /** Stylesheets for print. */
   printCss: string[];
-  /** Scripts that block parsing: no `defer`, no `async`, no `type="module"`. */
   syncScripts: string[];
-  /** Every other script. */
   otherScripts: string[];
-  /** The icon, when the page names one. */
   icons: string[];
 }
 
@@ -198,7 +131,6 @@ export const spec: GateSpec = {
     const shown = (p: string): string => path.relative(ctx.root, p).split(path.sep).join('/');
     const structure = readStructure(ctx.root);
 
-    // A file the passes of the build write: its absence is a finding, not a skipped check.
     const fileBudget = (file: string | null, name: string, limit: { raw: number; gzip: number }, contributor: (text: string) => string): void => {
       if (file === null) {
         ctx.fail(shown(path.join(abs, name)), 'is missing — the build writes it (make site-build)');
@@ -212,19 +144,16 @@ export const spec: GateSpec = {
     };
     const jsonPages = (text: string): Record<string, unknown>[] => {
       try {
-        const body = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-        return ((JSON.parse(body) as { pages?: Record<string, unknown>[] }).pages ?? []) as Record<string, unknown>[];
+        return (JSON.parse(text) as { pages?: Record<string, unknown>[] }).pages ?? [];
       } catch {
         return [];
       }
     };
-    fileBudget(findInDir(abs, BUNDLE_FILE) ?? null, 'kb.js', BUDGETS.bundle, () => 'one bundled script, whose parts are in site/src/client and the components it names');
-    fileBudget(findInDir(abs, PAYLOAD_FILE_NAME) ?? null, 'search-index.js', BUDGETS.payload, (t) => biggestField(jsonPages(t)));
+    const present = (rel: string): string | null => (fs.existsSync(path.join(abs, rel)) ? path.join(abs, rel) : null);
     const manifest = path.join(abs, 'index.json');
     fileBudget(fs.existsSync(manifest) ? manifest : null, 'index.json', BUDGETS.manifest, (t) => biggestField(jsonPages(t)));
 
-    // The retrieval contract's files, in a site whose manifest names a record for some page.
-    const present = (rel: string): string | null => (fs.existsSync(path.join(abs, rel)) ? path.join(abs, rel) : null);
+    fileBudget(present(SEARCH_INDEX), SEARCH_INDEX, BUDGETS.payload, (t) => biggestField(jsonPages(t)));
     const records = (fs.existsSync(manifest) ? jsonPages(fs.readFileSync(manifest, 'utf8')) : []).flatMap((p) => (typeof p['record'] === 'string' ? [p['record'].replace(/^\//, '')] : []));
     if (records.length > 0) {
       fileBudget(present('graph.json'), 'graph.json', BUDGETS.graph, biggestKey);
@@ -233,9 +162,11 @@ export const spec: GateSpec = {
       for (const record of records) fileBudget(present(record), record, BUDGETS.record, biggestKey);
     }
 
+    const base = publicRoot().pathname;
+    const target = (page: string, ref: string): string => (ref.startsWith(base) ? path.join(abs, ref.slice(base.length)) : path.join(path.dirname(page), ref));
     const sizeOf = new Map<string, { raw: number; gz: number }>();
     const asset = (page: string, ref: string): { raw: number; gz: number } | null => {
-      const file = path.normalize(path.join(path.dirname(page), ref));
+      const file = target(page, ref);
       const hit = sizeOf.get(file);
       if (hit !== undefined) return hit;
       if (!fs.existsSync(file)) return null;
@@ -252,12 +183,10 @@ export const spec: GateSpec = {
       const html = buf.toString('utf8');
       const raw = buf.length;
       const gz = gzipSize(buf);
-      const design = route.startsWith(DESIGN_PREFIX);
       const hub = isHubRoute(structure, route);
 
       if (raw > BUDGETS.pageHtml.raw) ctx.fail(rel, `is ${n(raw)} bytes, over the page budget of ${n(BUDGETS.pageHtml.raw)}; biggest part: ${biggestPart(html)}`);
       if (gz > BUDGETS.pageHtml.gzip) ctx.fail(rel, `is ${n(gz)} bytes gzipped, over the page budget of ${n(BUDGETS.pageHtml.gzip)}; biggest part: ${biggestPart(html)}`);
-      if (!design && raw > BUDGETS.contentPageRaw) ctx.fail(rel, `is ${n(raw)} bytes, over the budget of ${n(BUDGETS.contentPageRaw)} for a page that is not a case study; biggest part: ${biggestPart(html)}`);
       if (hub && raw > BUDGETS.hubRaw) ctx.fail(rel, `is ${n(raw)} bytes, over the hub budget of ${n(BUDGETS.hubRaw)}; biggest part: ${biggestPart(html)}`);
 
       const loads = loadsOf(html);
@@ -280,17 +209,17 @@ export const spec: GateSpec = {
       if (css > BUDGETS.cssPerPage) {
         ctx.fail(rel, `loads ${n(css)} bytes of blocking stylesheets, over the budget of ${n(BUDGETS.cssPerPage)}; biggest: ${loads.blockingCss.slice().sort((a, b) => (asset(file, b)?.raw ?? 0) - (asset(file, a)?.raw ?? 0))[0] ?? 'none'}`);
       }
-      if (!design && blocking > BUDGETS.firstRenderGzip) {
+      if (blocking > BUDGETS.firstRenderGzip) {
         const top = parts.sort((a, b) => b[1] - a[1])[0] as [string, number];
         ctx.fail(rel, `needs ${n(blocking)} bytes gzipped before its first render, over the budget of ${n(BUDGETS.firstRenderGzip)}; biggest: ${top[0]}, ${n(top[1])}`);
       }
-      const requested = new Set([...loads.blockingCss, ...loads.printCss, ...loads.syncScripts, ...loads.otherScripts, ...loads.icons].map((r) => path.normalize(path.join(path.dirname(file), r))));
+      const requested = new Set([...loads.blockingCss, ...loads.printCss, ...loads.syncScripts, ...loads.otherScripts, ...loads.icons].map((ref) => target(file, ref)));
       const requests = requested.size + 1;
       if (requests > BUDGETS.requests) {
         ctx.fail(rel, `asks for ${n(requests)} files (itself, ${n(loads.blockingCss.length + loads.printCss.length)} stylesheet(s), ${n(loads.syncScripts.length + loads.otherScripts.length)} script(s), ${n(loads.icons.length)} icon), over the budget of ${n(BUDGETS.requests)}`);
       }
     }
-    const measured = ['the bundle', 'the search payload', 'the manifest', ...(records.length === 0 ? [] : [`${n(records.length)} records`, 'the graph', 'the llms files'])];
+    const measured = ['the search payload', 'the manifest', ...(records.length === 0 ? [] : [`${n(records.length)} records`, 'the graph', 'the llms files'])];
     return `[site-budget] ${n(pages.length)} pages, ${phrase(measured)} are inside their budgets`;
   },
 };

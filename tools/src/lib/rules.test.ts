@@ -1,10 +1,3 @@
-/**
- * The scoped-rule reader, and the rules folder it is written for. The
- * scenario runs over a sandbox holding the real core rules plus a plant; the
- * rest runs over the real tree, because a rule's globs are only right or
- * wrong against the files that actually exist.
- */
-
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -52,7 +45,6 @@ describe('scoped-rules-O1', () => {
 });
 
 describe('ruleFrontmatter, through the one parser', () => {
-  /** Write each rule into the sandbox's rules folder and read the folder back. */
   const read = (rules: Record<string, string>): Record<string, Rule['fm']> => {
     for (const [name, text] of Object.entries(rules)) sb.write(`${RULES_DIR}/${name}`, text);
     return Object.fromEntries(readRules(sb.dir).map((r) => [path.posix.basename(r.file), r.fm]));
@@ -149,18 +141,16 @@ describe('the real rules folder', () => {
       expect(claims, f).toContain(f);
     }
     const comment = scopeOf(core('comment'), files);
-    for (const f of ['Makefile', 'scripts/kb.mjs', 'scripts/fm-json.sh', 'tools/src/lib/gate.ts', '.githooks/pre-commit', 'site/src/lib/store.ts', 'site/astro.config.mjs']) {
+    for (const f of ['Makefile', 'scripts/kb.mjs', 'scripts/fm-json.sh', 'tools/src/lib/gate.ts', '.githooks/pre-commit', 'site/src/lib/store.ts']) {
       expect(comment, f).toContain(f);
     }
     expect(scopeOf(core('workflow'), files)).toEqual(files.filter((f) => f.startsWith('.github/')));
-    // The page and component rules govern the Astro workspace: its source and
-    // config, never a page under docs/.
     const page = scopeOf(core('page'), files);
-    expect(page).toContain('site/astro.config.mjs');
+    expect(page).toContain('site/astro.config.ts');
     expect(page).toContain('site/src/lib/types.ts');
-    expect(page.filter((f) => f !== 'site/astro.config.mjs' && !f.startsWith('site/src/'))).toEqual([]);
+    expect(page.filter((f) => f !== 'site/astro.config.ts' && !f.startsWith('site/src/'))).toEqual([]);
     const component = scopeOf(core('component'), files);
-    expect(component).toContain('site/src/components/Head/Head.astro');
+    expect(component).toContain('site/src/components/SiteBar/SiteBar.astro');
     expect(component.filter((f) => !f.startsWith('site/src/components/'))).toEqual([]);
   });
 

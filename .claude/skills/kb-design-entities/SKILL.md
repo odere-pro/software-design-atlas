@@ -8,10 +8,9 @@ description: "Write or review the entities block (\"Core entities & data design\
 **The entities block *is* the data design, and it is read as the prerequisite for the
 interface block.** A reader who has scanned it must be able to design the API: what the
 resources are, who owns them, which store each lives in, and which constraints carry the
-business rules. Every schema ships **collapsed** — a sketch fence, which the site renders
-as a closed `<details>`: sixteen expanded schemas push the argument that owns the page off
-the screen, and the reader scrolls past the prose to reach the next one. What makes that readable rather than
-hidden is the fence's `summary`, so it names its table. Two sections, in order: a short
+business rules. Every schema is a sketch fence, which the site shows open: sixteen
+long schemas push the argument that owns the page off the screen, so trim each one. The fence's
+`summary` is the caption the reader scans, so it names its table. Two sections, in order: a short
 observations lead, then the entities in groups.
 
 ## The markup
@@ -37,8 +36,8 @@ fact on the line under it. The block is hand-written markdown in the page under
 `docs/designs/` — no `kb.mjs` writer exists for it; the `kb-shape` gate in `make validate`
 checks its structure, not its content. A group is a `###` heading and a `-` list; an entity
 is one item of that list, its sketch fence nested under it (indented to the item's text).
-Each fence's `summary` names its table (`schema — flow`): collapsed, that line is the whole
-entity's schema, so `schema` alone costs the reader a click to find out which table. The
+Each fence's `summary` names its table (`schema — flow`): `schema` alone does not say
+which table. The
 fence's language (`sql`) is what the site highlights and what the `kb-shape` gate checks
 against the closed sketch-language list (KB-010) — a fence with no language renders the
 schema in flat ink and fails the gate.
@@ -79,7 +78,7 @@ Every entity appears in **exactly one** group, as one list item with three parts
   short ones. The rule is the point: "written *before* the presigned upload so a failed
   upload leaves a visible stub" earns its line; "stores document metadata" does not.
 - **Schema** — trimmed DDL in a `sql` sketch fence nested under the item, whose `summary`
-  names the table; collapsed by default, opened by the reader one at a time.
+  names the table.
 
 ### Trimmed-DDL rules
 

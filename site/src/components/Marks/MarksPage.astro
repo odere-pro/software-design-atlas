@@ -1,0 +1,81 @@
+---
+import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
+import ButtonGroup from '@odere-pro/ui-components-kit-astro/ButtonGroup.astro';
+import Dialog from '@odere-pro/ui-components-kit-astro/Dialog.astro';
+import FileField from '@odere-pro/ui-components-kit-astro/FileField.astro';
+import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+
+import Document from '../../layouts/Document.astro';
+import { siteFacts } from '../../lib/page-meta';
+import { MARKS } from '../../lib/routes';
+import { HOME, to } from '../../site';
+
+const sections = [
+  { id: 'progress', title: 'Progress', empty: 'No pages to count.' },
+  { id: 'favourites', title: 'Favourites', empty: 'You have no favourites yet.' },
+  { id: 'practiced', title: 'Practiced', empty: 'You practiced no page yet.' },
+  { id: 'read', title: 'Read', empty: 'You read no page yet.' },
+  { id: 'suggested', title: 'Suggested', empty: 'No suggested pages are left.' },
+  { id: 'gone', title: 'No longer in the site', empty: '' },
+];
+const facts = siteFacts({
+  route: MARKS,
+  title: 'My marks',
+  description:
+    'Your progress, your favourites, the pages you practiced and read, and the suggested pages. Export, import and reset them.',
+  area: 'patterns',
+  tags: ['composition'],
+  trail: [
+    { href: HOME, label: 'Home' },
+    { href: null, label: 'My marks' },
+  ],
+});
+---
+
+<Document facts={facts}>
+  <Lead class="opening" text="The site marks a page as read when you reach its end. Mark it as practiced when you used it in real work. Your marks stay in this browser." />
+  <div data-marks={to('/search-index.json')}>
+    <div class="marks-tools">
+    <ButtonGroup label="Your marks">
+      <Button label="Export the marks" data-marks-export />
+      <Button label="Clear all the marks" data-ui-dialog-open="clear-marks" />
+    </ButtonGroup>
+    <FileField
+      label="Import marks"
+      name="marks"
+      accept=".json,application/json"
+      help="The file that Export the marks made"
+      data-marks-file
+    />
+    <p class="hub-count" role="status" data-marks-message></p>
+    </div>
+    {sections.map(({ id, title, empty }) => <Section id={id} title={title} level={2} hidden={id === 'gone'}>
+      <List data-marks-list={id} data-empty={empty}>
+        <Fragment slot="itemsContent"><li>{empty}</li></Fragment>
+      </List>
+    </Section>)}
+    <template data-marks-row>
+      <li><Link href={to(HOME)} label="Page" /> <span class="row-text"></span></li>
+    </template>
+    <template data-marks-gone>
+      <li><span></span> <Button label="Remove" data-marks-remove /></li>
+    </template>
+  </div>
+  <Dialog
+    id="clear-marks"
+    title="Clear all the marks?"
+    text="Each favourite, practiced and read mark in this browser goes away. You cannot undo this. Export the marks first to keep them."
+    confirmLabel="Clear all the marks"
+    cancelLabel="Cancel"
+    destructive
+  />
+</Document>
+
+<script>
+  import { bindMarks } from './marks.client';
+
+  void bindMarks(window);
+</script>

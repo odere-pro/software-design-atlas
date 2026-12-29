@@ -1,8 +1,3 @@
-/**
- * The reasons on the prerequisite card: a relation's note is read from the
- * side of the page the reader is on, as plain text, and missing notes or a
- * missing file leave the link bare.
- */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { allowlistJson, LAYER_SETTINGS, layersTree, layerText, POINTER_TEXT, ROOT_LAYER, todoText } from '../lib/fixtures.js';
 import { capture, expectFail, expectMisuse, expectPass, makeSandbox, REPO_ROOT, type Sandbox } from '../lib/sandbox.js';
-import { ALLOWLIST, COMPONENT_MAX_LINES, findLayers, governedDirs, lineCount, longLines, scopeOf, spec } from './check-context-layers.js';
+import { ALLOWLIST, findLayers, governedDirs, lineCount, longLines, scopeOf, spec } from './check-context-layers.js';
 
 let sb: Sandbox;
 beforeEach(() => {
@@ -34,7 +34,7 @@ describe('a clean tree', () => {
     const r = await sb.run(spec);
     expectPass(r);
     expect(r.err).toBe('');
-    expect(r.out).toMatch(/^\[context-layers\] root \d+\/40 lines, 2 folders within 30, 0 component layers, 0 allowlist entries applied, \d+ links resolve$/);
+    expect(r.out).toMatch(/^\[context-layers\] root \d+\/40 lines, 2 folders within 30, 0 allowlist entries applied, \d+ links resolve$/);
   });
 
   it('is the real tree', async () => {
@@ -136,30 +136,6 @@ describe('a feature root', () => {
       'tools/src/AGENTS.md: kb has no row in the feature map',
       'tools/src/lib/AGENTS.md: a.ts has no row in the file table',
       'tools/src/lib/AGENTS.md: the file table names b.ts, which does not exist',
-    ]);
-  });
-});
-
-describe('a component folder', () => {
-  const layer = (omit = '', pad = 0): string =>
-    `# Term\n${['Intent', 'Purpose', 'Gotchas', 'Tradeoffs']
-      .filter((h) => h !== omit)
-      .map((h) => `\n## ${h}\n\nTrue.\n`)
-      .join('')}${'\nFiller.\n'.repeat(pad)}`;
-
-  beforeEach(() => {
-    layersTree(sb, ['docs', 'scripts', 'site']);
-    sb.mkdir('site/src/components/Term');
-  });
-
-  it('keeps its CLAUDE.md with four filled headings and a line budget', async () => {
-    expect(await failures()).toEqual(['site/src/components/Term/CLAUDE.md: folder site/src/components/Term/ has no component layer (see docs/concepts/context-layering.md)']);
-    sb.write('site/src/components/Term/CLAUDE.md', layer());
-    expectPass(await sb.run(spec));
-    sb.write('site/src/components/Term/CLAUDE.md', layer('Gotchas', COMPONENT_MAX_LINES));
-    expect(await failures(['site/src/components/Term/term.css'])).toEqual([
-      `site/src/components/Term/CLAUDE.md: 47 lines, budget ${COMPONENT_MAX_LINES}`,
-      'site/src/components/Term/CLAUDE.md: "Gotchas" is missing or empty — a component layer answers all four',
     ]);
   });
 });

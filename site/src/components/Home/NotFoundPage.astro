@@ -1,0 +1,31 @@
+---
+import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+
+import Document from '../../layouts/Document.astro';
+import { topAreas } from '../../lib/library';
+import { siteFacts } from '../../lib/page-meta';
+import { NOT_FOUND } from '../../lib/routes';
+import { HOME, to } from '../../site';
+
+const facts = siteFacts({
+  route: NOT_FOUND,
+  title: 'Page not found',
+  description: 'The address that you opened is not a page of this site.',
+  area: 'patterns',
+  tags: ['composition', 'decoupling'],
+  trail: [],
+});
+---
+
+<Document facts={facts} hidden>
+  <Lead class="opening" text="The address that you opened is not a page of this site. Use the search, or start from one of these pages." />
+  <List>
+    <Fragment slot="itemsContent">
+      {[{ label: 'Home', route: HOME }, ...topAreas].map((area) => <li>
+        <Link href={to(area.route)} label={area.label} />
+      </li>)}
+    </Fragment>
+  </List>
+</Document>

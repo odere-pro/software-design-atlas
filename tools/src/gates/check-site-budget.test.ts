@@ -1,14 +1,9 @@
-/**
- * The size budget gate (tools/src/gates/check-site-budget.ts) over the built
- * fixture site: a pass, one failure for each kind of budget, and misuse.
- */
-
 import { randomBytes } from 'node:crypto';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
-import { builtPage, builtSite, BUILT } from '../site/site-fixtures.js';
+import { builtPage, builtSite, BUILT, PAGE_CSS } from '../site/site-fixtures.js';
 import { BUDGETS, biggestField, biggestKey, biggestPart, loadsOf, spec } from './check-site-budget.js';
 
 let sb: Sandbox;
@@ -18,32 +13,27 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** `bytes` of text no compressor shrinks much: base64 of random bytes. */
 const dense = (bytes: number): string => randomBytes(Math.ceil((bytes * 3) / 4)).toString('base64').slice(0, bytes);
-/** `bytes` of text a compressor reduces to almost nothing. */
 const flat = (bytes: number): string => 'a'.repeat(bytes);
 
-/** Text that gzips to at least `bytes`: base64 holds six bits in eight. */
 const denseGz = (bytes: number): string => dense(Math.ceil(bytes * 1.4));
 
 const ALPHA = 'site/dist/patterns/caching/alpha.html';
 const HUB = 'site/dist/patterns.html';
 const DESIGN = 'site/dist/designs/big.html';
 
-/** A fixture page with `filler` inside its article. */
 const withBody = (route: string, filler: string): string => {
   const page = BUILT.find((p) => p.route === route) ?? { route, title: 'Big', area: 'patterns', body: '' };
   return builtPage({ ...page, body: `${page.body}<p>${filler}</p>` });
 };
 
-/** The findings of a failing run, one string each. */
 const found = (r: { err: string }): string[] => r.err.trim().split('\n');
 
 describe('check-site-budget', () => {
   it('passes the fixture site, naming how many pages it read', async () => {
     const r = await sb.run(spec);
     expectPass(r);
-    expect(r.out).toBe('[site-budget] 7 pages, the bundle, the search payload and the manifest are inside their budgets');
+    expect(r.out).toBe('[site-budget] 7 pages, the search payload and the manifest are inside their budgets');
   });
 
   it('weighs only the stylesheets and scripts that exist: a reference to a missing file adds nothing', async () => {
@@ -57,7 +47,7 @@ describe('check-site-budget', () => {
     expectFail(r);
     expect(found(r)).toHaveLength(1);
     expect(found(r)[0]).toMatch(
-      /^\[site-budget\] FAIL site\/dist\/designs\/big\.html: is [\d,]+ bytes, over the page budget of 1,100,000; biggest part: inline diagrams and icons, [\d,]+ bytes in 1 svg element\(s\)/,
+      /^\[site-budget\] FAIL site\/dist\/designs\/big\.html: is [\d,]+ bytes, over the page budget of [\d,]+; biggest part: inline diagrams and icons, [\d,]+ bytes in 1 svg element\(s\)/,
     );
   });
 
@@ -66,17 +56,7 @@ describe('check-site-budget', () => {
     const r = await sb.run(spec);
     expectFail(r);
     expect(found(r)).toHaveLength(1);
-    expect(found(r)[0]).toMatch(/designs\/big\.html: is [\d,]+ bytes gzipped, over the page budget of 180,000; biggest part: the page text itself$/);
-  });
-
-  it('holds a page that is not a case study to its tighter raw budget, and a case study to the page budget alone', async () => {
-    sb.write(ALPHA, withBody('/patterns/caching/alpha.html', flat(BUDGETS.contentPageRaw + 1_000)));
-    sb.write(DESIGN, withBody('/designs/big.html', flat(BUDGETS.contentPageRaw + 1_000)));
-    const r = await sb.run(spec);
-    expectFail(r);
-    expect(found(r)).toHaveLength(1);
-    expect(found(r)[0]).toContain('patterns/caching/alpha.html: is ');
-    expect(found(r)[0]).toContain(`over the budget of ${BUDGETS.contentPageRaw.toLocaleString('en-US')} for a page that is not a case study`);
+    expect(found(r)[0]).toMatch(/designs\/big\.html: is [\d,]+ bytes gzipped, over the page budget of [\d,]+; biggest part: the page text itself$/);
   });
 
   it('holds a hub to the hub budget', async () => {
@@ -88,21 +68,15 @@ describe('check-site-budget', () => {
     expect(found(r)[0]).toContain(`over the hub budget of ${BUDGETS.hubRaw.toLocaleString('en-US')}`);
   });
 
-  it('fails the bundle, the payload and the manifest over their raw or gzipped budgets, each naming its biggest part', async () => {
-    sb.write('site/dist/kb.js', flat(BUDGETS.bundle.raw + 1));
-    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/kb\.js: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: one bundled script/);
-    sb.write('site/dist/kb.js', denseGz(BUDGETS.bundle.gzip));
-    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/kb\.js: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
-    sb.write('site/dist/kb.js', 'var payload = "search-index.js";\n');
-
-    const payload = (filler: string): string => `window.kb = ${JSON.stringify({ pages: [{ route: '/a.html', description: filler, title: 'T' }], terms: [] })};\n`;
-    sb.write('site/dist/search-index.js', payload(flat(BUDGETS.payload.raw)));
+  it('fails the payload and the manifest over their raw or gzipped budgets, each naming its biggest part', async () => {
+    const payload = (filler: string): string => JSON.stringify({ pages: [{ route: '/a.html', description: filler, title: 'T' }], terms: [] });
+    sb.write('site/dist/search-index.json', payload(flat(BUDGETS.payload.raw)));
     const rawFail = found(await sb.run(spec));
     expect(rawFail).toHaveLength(1);
-    expect(rawFail[0]).toMatch(/site\/dist\/search-index\.js: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the "description" field, [\d,]+ bytes over 1 page\(s\)$/);
-    sb.write('site/dist/search-index.js', payload(denseGz(BUDGETS.payload.gzip)));
-    expect(found(await sb.run(spec))[0]).toMatch(/search-index\.js: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
-    sb.write('site/dist/search-index.js', 'window.kb = {"pages":[],"terms":[]};\n');
+    expect(rawFail[0]).toMatch(/site\/dist\/search-index\.json: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the "description" field, [\d,]+ bytes over 1 page\(s\)$/);
+    sb.write('site/dist/search-index.json', payload(denseGz(BUDGETS.payload.gzip)));
+    expect(found(await sb.run(spec))[0]).toMatch(/search-index\.json: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
+    sb.write('site/dist/search-index.json', '{"pages":[],"terms":[]}');
 
     sb.write('site/dist/index.json', JSON.stringify({ pages: [{ route: '/a.html', description: flat(BUDGETS.manifest.raw) }] }));
     expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/index\.json: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the "description" field/);
@@ -110,28 +84,32 @@ describe('check-site-budget', () => {
     expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/index\.json: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
   });
 
-  it('reads the hashed bundle and payload, and fails one that is missing', async () => {
-    sb.rm('site/dist/kb.js');
-    sb.write('site/dist/kb.3fa9c1d2.js', 'var a = 1;\n');
-    expectPass(await sb.run(spec));
-    sb.rm('site/dist/kb.3fa9c1d2.js');
-    sb.rm('site/dist/search-index.js');
+  it('fails a payload or a manifest that is missing', async () => {
+    sb.rm('site/dist/search-index.json');
     sb.rm('site/dist/index.json');
     const r = await sb.run(spec);
     expectFail(r);
     expect(found(r)).toEqual([
-      '[site-budget] FAIL site/dist/kb.js: is missing — the build writes it (make site-build)',
-      '[site-budget] FAIL site/dist/search-index.js: is missing — the build writes it (make site-build)',
       '[site-budget] FAIL site/dist/index.json: is missing — the build writes it (make site-build)',
+      '[site-budget] FAIL site/dist/search-index.json: is missing — the build writes it (make site-build)',
     ]);
   });
 
   it('fails the blocking stylesheets over their total, naming the biggest', async () => {
-    sb.write('site/dist/_astro/style.fixture.css', flat(BUDGETS.cssPerPage + 1));
+    sb.write(`site/dist/${PAGE_CSS}`, flat(BUDGETS.cssPerPage + 1));
     const r = await sb.run(spec);
     expectFail(r);
     expect(found(r)).toHaveLength(7);
-    expect(found(r).find((l) => l.includes('patterns/caching/alpha.html'))).toMatch(/loads [\d,]+ bytes of blocking stylesheets, over the budget of 125,000; biggest: (?:\.\.\/)*_astro\/style\.fixture\.css$/);
+    expect(found(r).find((l) => l.includes('patterns/caching/alpha.html'))).toMatch(/loads [\d,]+ bytes of blocking stylesheets, over the budget of [\d,]+; biggest: \/software-design-atlas\/_astro\/[\w.]+\.css$/);
+  });
+
+  it('adds the stylesheets of one page together, and names the bigger one', async () => {
+    sb.write(`site/dist/${PAGE_CSS}`, flat(BUDGETS.cssPerPage - 1_000));
+    sb.write('site/dist/_astro/small.css', flat(1_001));
+    sb.write(ALPHA, sb.read(ALPHA).replace('</head>', '<link rel="stylesheet" href="../../_astro/small.css"></head>'));
+    const r = await sb.run(spec);
+    expectFail(r);
+    expect(found(r)).toEqual([expect.stringMatching(/alpha\.html: loads [\d,]+ bytes of blocking stylesheets, over the budget of [\d,]+; biggest: \/software-design-atlas\/_astro\/style\.fixture\.css$/)]);
   });
 
   it('counts the stylesheets of a print medium out of the blocking total', async () => {
@@ -140,13 +118,14 @@ describe('check-site-budget', () => {
     expectPass(await sb.run(spec));
   });
 
-  it('fails a page whose HTML, blocking stylesheets and synchronous scripts need too many gzipped bytes before the first render, but not a case study', async () => {
-    sb.write(ALPHA, withBody('/patterns/caching/alpha.html', denseGz(BUDGETS.firstRenderGzip)));
-    sb.write(DESIGN, withBody('/designs/big.html', denseGz(BUDGETS.firstRenderGzip)));
+  it('fails a page whose HTML, blocking stylesheets and synchronous scripts need too many gzipped bytes before the first render', async () => {
+    const half = Math.ceil(BUDGETS.firstRenderGzip / 2);
+    sb.write('site/dist/_astro/big.css', denseGz(half - 2_000));
+    sb.write(ALPHA, withBody('/patterns/caching/alpha.html', denseGz(half + 2_000)).replace('</head>', '<link rel="stylesheet" href="../../_astro/big.css"></head>'));
     const r = await sb.run(spec);
     expectFail(r);
     expect(found(r)).toHaveLength(1);
-    expect(found(r)[0]).toMatch(/patterns\/caching\/alpha\.html: needs [\d,]+ bytes gzipped before its first render, over the budget of 85,000; biggest: its HTML, [\d,]+$/);
+    expect(found(r)[0]).toMatch(/patterns\/caching\/alpha\.html: needs [\d,]+ bytes gzipped before its first render, over the budget of [\d,]+; biggest: its HTML, [\d,]+$/);
   });
 
   it('counts a synchronous script toward the first render and a deferred one out of it', async () => {
@@ -167,7 +146,7 @@ describe('check-site-budget', () => {
     const r = await sb.run(spec);
     expectFail(r);
     expect(found(r)).toHaveLength(1);
-    expect(found(r)[0]).toMatch(/caching\/beta\.html: asks for 16 files \(itself, 1 stylesheet\(s\), 14 script\(s\), 0 icon\), over the budget of 13$/);
+    expect(found(r)[0]).toMatch(/caching\/beta\.html: asks for [\d,]+ files \(itself, 1 stylesheet\(s\), [\d,]+ script\(s\), [\d,]+ icon\), over the budget of [\d,]+$/);
   });
 
   it('exits 2 with no built site, with an empty one and on an unknown flag', async () => {
@@ -184,7 +163,6 @@ describe('check-site-budget', () => {
 });
 
 describe('the files of the retrieval contract', () => {
-  /** A manifest that names a record for each of `records`, and the small files the build writes beside it. */
   function withRecords(records: readonly string[]): void {
     const pages = records.map((record) => ({ route: record.replace(/\.json$/, '.html'), record: `/${record}` }));
     sb.write('site/dist/index.json', `${JSON.stringify({ pages }, null, 2)}\n`);
@@ -194,20 +172,19 @@ describe('the files of the retrieval contract', () => {
     sb.write('site/dist/llms-full.txt', '<!-- kb:page id=a route=/a.html -->\n');
   }
   const RECORD = 'patterns/caching/alpha.json';
-  /** A document of one key holding `value`. */
   const doc = (key: string, value: string): string => `${JSON.stringify({ [key]: value })}\n`;
 
   it('are measured when the manifest names a record, and the summary counts the records', async () => {
     withRecords([RECORD, 'hazards/gamma.json']);
     const r = await sb.run(spec);
     expectPass(r);
-    expect(r.out).toBe('[site-budget] 7 pages, the bundle, the search payload, the manifest, 2 records, the graph and the llms files are inside their budgets');
+    expect(r.out).toBe('[site-budget] 7 pages, the search payload, the manifest, 2 records, the graph and the llms files are inside their budgets');
   });
 
   it('are not asked of a site whose manifest names no record', async () => {
     const r = await sb.run(spec);
     expectPass(r);
-    expect(r.out).toBe('[site-budget] 7 pages, the bundle, the search payload and the manifest are inside their budgets');
+    expect(r.out).toBe('[site-budget] 7 pages, the search payload and the manifest are inside their budgets');
     expect(sb.exists('site/dist/graph.json')).toBe(false);
   });
 
@@ -216,29 +193,29 @@ describe('the files of the retrieval contract', () => {
     sb.write(`site/dist/${RECORD}`, doc('blocks', flat(BUDGETS.record.raw)));
     const raw = found(await sb.run(spec));
     expect(raw).toHaveLength(1);
-    expect(raw[0]).toMatch(/^\[site-budget\] FAIL site\/dist\/patterns\/caching\/alpha\.json: is [\d,]+ bytes, over its budget of 460,000; biggest part: the "blocks" key, [\d,]+ bytes$/);
+    expect(raw[0]).toMatch(/^\[site-budget\] FAIL site\/dist\/patterns\/caching\/alpha\.json: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the "blocks" key, [\d,]+ bytes$/);
     sb.write(`site/dist/${RECORD}`, doc('blocks', denseGz(BUDGETS.record.gzip)));
-    expect(found(await sb.run(spec))[0]).toMatch(/alpha\.json: is [\d,]+ bytes gzipped, over its budget of 75,000; biggest part: the "blocks" key/);
+    expect(found(await sb.run(spec))[0]).toMatch(/alpha\.json: is [\d,]+ bytes gzipped, over its budget of [\d,]+; biggest part: the "blocks" key/);
   });
 
   it('fail the graph, llms.txt and llms-full.txt over their raw or gzipped budgets', async () => {
     withRecords([RECORD]);
     sb.write('site/dist/graph.json', doc('edges', flat(BUDGETS.graph.raw)));
-    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/graph\.json: is [\d,]+ bytes, over its budget of 2,331,000; biggest part: the "edges" key/);
+    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/graph\.json: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the "edges" key/);
     sb.write('site/dist/graph.json', doc('edges', denseGz(BUDGETS.graph.gzip)));
-    expect(found(await sb.run(spec))[0]).toMatch(/graph\.json: is [\d,]+ bytes gzipped, over its budget of 304,000/);
+    expect(found(await sb.run(spec))[0]).toMatch(/graph\.json: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
     sb.write('site/dist/graph.json', '{"edges": []}\n');
 
     sb.write('site/dist/llms.txt', flat(BUDGETS.llms.raw + 1));
-    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/llms\.txt: is [\d,]+ bytes, over its budget of 69,500; biggest part: one line for each page of the knowledge base$/);
+    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/llms\.txt: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: one line for each page of the knowledge base$/);
     sb.write('site/dist/llms.txt', denseGz(BUDGETS.llms.gzip));
-    expect(found(await sb.run(spec))[0]).toMatch(/llms\.txt: is [\d,]+ bytes gzipped, over its budget of 24,700/);
+    expect(found(await sb.run(spec))[0]).toMatch(/llms\.txt: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
     sb.write('site/dist/llms.txt', '# Software Design Atlas\n');
 
     sb.write('site/dist/llms-full.txt', flat(BUDGETS.llmsFull.raw + 1));
-    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/llms-full\.txt: is [\d,]+ bytes, over its budget of 9,620,000; biggest part: the markdown of every page, copied whole$/);
+    expect(found(await sb.run(spec))[0]).toMatch(/site\/dist\/llms-full\.txt: is [\d,]+ bytes, over its budget of [\d,]+; biggest part: the markdown of every page, copied whole$/);
     sb.write('site/dist/llms-full.txt', denseGz(BUDGETS.llmsFull.gzip));
-    expect(found(await sb.run(spec))[0]).toMatch(/llms-full\.txt: is [\d,]+ bytes gzipped, over its budget of 2,905,000/);
+    expect(found(await sb.run(spec))[0]).toMatch(/llms-full\.txt: is [\d,]+ bytes gzipped, over its budget of [\d,]+/);
   });
 
   it('name each file the manifest or the build should have written and did not', async () => {

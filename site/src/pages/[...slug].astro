@@ -1,0 +1,44 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+
+import { hubIds } from '../components/Hub/hub-data';
+import HubPage from '../components/Hub/HubPage.astro';
+import { drawPages } from '../components/PageBody/drawn';
+import KbPage from '../components/PageParts/KbPage.astro';
+import StackPage from '../components/Stack/StackPage.astro';
+import { corpus, hubs, pages } from '../lib/library';
+import { slugOf } from '../site';
+
+export const getStaticPaths = (async () => {
+  const only = process.env['ATLAS_PAGES']?.split(',');
+  const known = corpus.pages.filter((page) => only?.includes(page.slug) ?? true);
+  if (!import.meta.env.DEV) await drawPages(known.map((page) => page.slug));
+  const shown = new Set(hubIds());
+  return [
+    ...known.map((page) => ({
+      params: { slug: slugOf(page.route) },
+      props: { kind: 'page' as const, id: page.slug, route: page.route, title: '' },
+    })),
+    ...hubs
+      .filter((hub) => shown.has(hub.area))
+      .map((hub) => ({
+        params: { slug: slugOf(hub.route) },
+        props: { kind: 'hub' as const, id: hub.area, route: hub.route, title: '' },
+      })),
+    ...pages
+      .filter((page) => page.slug === 'stack')
+      .map((page) => ({
+        params: { slug: slugOf(page.route) },
+        props: { kind: 'stack' as const, id: page.slug, route: page.route, title: page.label },
+      })),
+  ];
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { kind, id, route, title } = Astro.props as Props;
+---
+
+{kind === 'page' && <KbPage id={id} />}
+{kind === 'hub' && <HubPage id={id} route={route} />}
+{kind === 'stack' && <StackPage title={title} route={route} />}

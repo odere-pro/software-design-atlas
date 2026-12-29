@@ -1,0 +1,91 @@
+---
+import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
+import StatTiles from '@odere-pro/ui-components-kit-astro/StatTiles.astro';
+import Table from '@odere-pro/ui-components-kit-astro/Table.astro';
+import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
+
+import { SERVICE_COLUMNS, stackData } from '../../../../tools/src/lib/site-map';
+import Document from '../../layouts/Document.astro';
+import { repo, structure } from '../../lib/library';
+import { siteFacts } from '../../lib/page-meta';
+import { crumbsOf } from '../../lib/routes';
+import { to } from '../../site';
+import { cellMarkup } from './cell';
+
+interface Props {
+  title: string;
+  route: string;
+}
+
+const { title, route } = Astro.props;
+const area = structure.areas.find(({ id }) => id === 'map');
+const data = await stackData(repo);
+const head = ['Pattern', ...SERVICE_COLUMNS.map(({ label }) => label)];
+const facts = siteFacts({
+  route,
+  title,
+  description:
+    'Every pattern against the cloud service that sells it: AWS, Azure, Google Cloud and the open-source alternative, taken from the capability pages.',
+  area: 'map',
+  tags: ['cloud', 'integration'],
+  trail: crumbsOf('map', route, title),
+});
+---
+
+<Document facts={facts}>
+  {area !== undefined && <Lead class="opening" text={area.hub.description} />}
+  <StatTiles
+    tiles={[
+      { name: 'Patterns', value: String(data.patterns), detail: `In ${String(data.rows)} rows` },
+      { name: 'Sold ready-made', value: String(data.sold), detail: 'By one of the clouds' },
+      { name: 'Not for sale', value: String(data.byNature), detail: 'Code that you write' },
+      { name: 'Not mapped yet', value: String(data.open), detail: 'A gap in this index' },
+    ]}
+  />
+  <p>
+    Where a cloud sells the pattern ready-made, the cells name the product, and the link under the
+    pattern goes to the capability row that names it. A dash means that this index records no
+    product. The note of the band or the line under the pattern tells you when none exists. Any
+    other dash is a gap in the index, and it says nothing about the market.
+  </p>
+  {data.bands.map((band) => <Section id={band.id} title={band.label} level={2}>
+    <p>{band.description}</p>
+    {band.unbuyable !== undefined && <p><strong>No cloud sells these.</strong> {band.unbuyable}</p>}
+    {band.groups.map((group) => {
+      const caption = group.label === undefined ? band.label : `${band.label}: ${group.label}`;
+      const rows = group.rows.map((row) => [row.pattern.title, ...row.cells]);
+      return <Table caption={caption} head={head} rows={rows} class="stack-table">
+        <Fragment slot="rowsContent">
+          <thead>
+            <tr>{head.map((name) => <th scope="col">{name}</th>)}</tr>
+          </thead>
+          <tbody>
+            {group.rows.map((row) => <tr id={row.id}>
+              <th scope="row">
+                <Link href={to(row.pattern.href)} label={row.pattern.title} />
+                {row.reason !== undefined && <span class="row-text">No product: {row.reason}</span>}
+                {row.source !== undefined && <span class="row-text">
+                  From <Link href={to(row.source.href)} label={row.source.title}>
+                    <Fragment slot="labelContent" set:html={row.source.html} />
+                  </Link>
+                </span>}
+                {row.compare.map((page) => <span class="row-text">
+                  Compare <Link href={to(page.href)} label={page.title} />
+                </span>)}
+              </th>
+              {row.cells.map((cell) => <td set:html={cellMarkup(cell)} />)}
+            </tr>)}
+          </tbody>
+        </Fragment>
+      </Table>;
+    })}
+  </Section>)}
+  <Toc
+    slot="right"
+    part="1"
+    label="Bands of patterns"
+    items={data.bands.map(({ id, label }) => ({ id, label }))}
+  />
+</Document>

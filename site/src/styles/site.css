@@ -1,0 +1,96 @@
+.atlas .diagram {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--ui-space-4);
+  border: var(--ui-border-width) solid var(--ui-color-line);
+  border-radius: var(--ui-radius-large);
+}
+
+.atlas .diagram:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.atlas .diagram > svg {
+  display: block;
+  block-size: auto;
+  margin-inline: auto;
+}
+
+.page-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-4);
+  align-items: center;
+  margin-block: var(--ui-space-5);
+  color: var(--ui-color-muted);
+  font-size: var(--ui-type-small-size);
+  line-height: var(--ui-type-small-line-height);
+}
+
+.page-marks > p {
+  margin: 0;
+}
+
+.read-first {
+  max-inline-size: var(--ui-width-measure);
+  margin-block-end: var(--ui-space-6);
+}
+
+.connections {
+  margin-block-start: var(--ui-space-8);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--ui-space-5);
+}
+
+.hub-count,
+.row-text,
+.row-mark {
+  color: var(--ui-color-muted);
+  font-size: var(--ui-type-small-size);
+  line-height: var(--ui-type-small-line-height);
+}
+
+.row-text {
+  display: block;
+}
+
+.row-mark {
+  color: var(--ui-color-text);
+}
+
+.stack-table th[scope='row'] {
+  min-inline-size: 12rem;
+}
+
+.stack-table {
+  margin-block-end: var(--ui-space-6);
+}
+
+.opening {
+  margin-block-end: var(--ui-space-5);
+}
+
+.card-grid > * {
+  align-content: start;
+}
+
+.filter-space [role='status']:empty::before {
+  content: '\200b';
+}
+
+.page-rows {
+  max-inline-size: var(--ui-width-measure);
+  margin-block-start: var(--ui-space-5);
+}
+
+.marks-tools {
+  display: grid;
+  gap: var(--ui-space-5);
+  max-inline-size: var(--ui-width-measure);
+  margin-block-end: var(--ui-space-7);
+}

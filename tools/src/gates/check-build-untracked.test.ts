@@ -1,8 +1,3 @@
-/**
- * The built-output gate. What matters here is that a forced `git add -f` of a built file is
- * caught from the index, and that a dropped `.gitignore` line is named by its text.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
@@ -13,7 +8,7 @@ beforeEach(() => {
   sb = makeSandbox();
   sb.write('.gitignore', `${IGNORE_LINES.join('\n')}\n`);
   sb.write('docs/a.md', '# a\n');
-  sb.write('site/src/content/docs/index.mdx', '# home\n');
+  sb.write('site/src/pages/index.astro', '<p>home</p>\n');
 });
 afterEach(() => sb.cleanup());
 
@@ -23,12 +18,8 @@ describe('the rules', () => {
     expect(ruleFor('site/dist/a.js')).toContain('site/dist/');
     expect(ruleFor('site/.astro/a.json')).toContain('site/.astro/');
     expect(ruleFor('site/coverage/a.json')).toContain('site/coverage/');
-    expect(ruleFor('site/public/kb.js')).toContain('bundled');
-    expect(ruleFor('site/src/content/docs/a/b.md')).toContain('mirror');
-    expect(ruleFor('site/src/content/docs/index.mdx')).toBeNull();
-    expect(ruleFor('site/src/content/docs/404.mdx')).toBeNull();
     expect(ruleFor('site/src/lib/a.ts')).toBeNull();
-    expect(ruleFor('site/public/kb.json')).toBeNull();
+    expect(ruleFor('site/public/og.png')).toBeNull();
   });
 });
 
@@ -53,8 +44,8 @@ describe('the finding', () => {
   });
 
   it('fails an .gitignore that lacks a required line, and one that is missing', async () => {
-    sb.write('.gitignore', IGNORE_LINES.filter((l) => l !== 'site/public/kb.js').join('\n'));
-    expectFail(await sb.run(spec), '.gitignore: lacks the line site/public/kb.js');
+    sb.write('.gitignore', IGNORE_LINES.filter((l) => l !== 'site/.astro/').join('\n'));
+    expectFail(await sb.run(spec), '.gitignore: lacks the line site/.astro/');
     sb.rm('.gitignore');
     const r = await sb.run(spec);
     expectFail(r, 'lacks the line site/dist/');

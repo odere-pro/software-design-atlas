@@ -1,0 +1,21 @@
+---
+import Badge from '@odere-pro/ui-components-kit-astro/Badge.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+
+import { to } from '../../site';
+import type { Entry } from './hub-groups';
+
+interface Props {
+  entry: Entry;
+  topic?: string;
+}
+
+const { entry, topic } = Astro.props;
+---
+
+<li data-values={topic}>
+  <Link href={to(entry.route)} label={entry.title} />{' '}
+  {entry.status !== 'stable' && <Badge label={entry.status} tone="warn" />}
+  <span class="row-text">{entry.description}</span>
+  <span class="row-mark" data-mark-of={entry.id}></span>
+</li>

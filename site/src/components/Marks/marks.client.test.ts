@@ -1,330 +1,193 @@
-/**
- * The marks page: the lists drawn from the stores and the payload, stale
- * marks under their own heading with a remove control, and Export, Import and
- * Reset. The stores' own rules are src/lib/store.ts's, tested there.
- */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fixture } from '../../lib/dom-fixture';
-import { FAVOURITES_KEY, PRACTICED_KEY, READ_KEY } from '../../lib/store';
-import { init } from './marks.client';
+import {
+  FAVOURITES_KEY,
+  PRACTICED_KEY,
+  READ_KEY,
+  readFlags,
+  type Flags,
+  writeFlags,
+} from '../../lib/store';
+import { bindMarks, EXPORT_FILE } from './marks.client';
 
+const LISTS = ['progress', 'favourites', 'practiced', 'read', 'suggested', 'gone'];
 const MARKUP = `
-  <script data-kb="bundle" src="../kb.js"></script>
-  <div data-kb-marks>
-    <button data-kb-marks-export></button>
-    <button data-kb-marks-import></button>
-    <input type="file" data-kb-marks-file />
-    <button data-kb-marks-reset></button>
-    <p data-kb-marks-message></p>
-    <ul data-kb-marks-list="progress"></ul>
-    <ul data-kb-marks-list="favourites"></ul>
-    <ul data-kb-marks-list="suggested"></ul>
-    <ul data-kb-marks-list="practiced"></ul>
-    <ul data-kb-marks-list="read"></ul>
-    <h2 data-kb-marks-gone-head hidden></h2>
-    <ul data-kb-marks-list="gone" hidden></ul>
+  <div data-marks="/atlas/search-index.json">
+    <button data-marks-export></button>
+    <input type="file">
+    <p data-marks-message></p>
+    ${LISTS.map((name) => `<section id="${name}"${name === 'gone' ? ' hidden' : ''}><ul data-marks-list="${name}" data-empty="No ${name}."></ul></section>`).join('')}
+    <template data-marks-row><li><a href="/atlas/">Page</a> <span></span></li></template>
+    <template data-marks-gone><li><span></span> <button data-marks-remove>Remove</button></li></template>
   </div>
-`;
+  <div id="clear-marks"></div>`;
 
-const PAYLOAD = {
-  pages: [
-    {
-      route: '/patterns/bulkhead.html',
-      title: 'Bulkhead',
-      kind: 'patterns',
-      categories: ['Patterns', 'pattern'],
-    },
-    {
-      route: '/designs/bitly.html',
-      title: 'Bitly',
-      kind: 'designs',
-      categories: ['Case Studies', 'case study'],
-    },
-    {
-      route: '/patterns/circuit-breaker.html',
-      title: 'Circuit Breaker',
-      kind: 'patterns',
-      categories: ['Patterns', 'pattern'],
-      favourite: true,
-    },
-    {
-      route: '/hazards/split-brain.html',
-      title: 'Split-Brain',
-      kind: 'hazards',
-      categories: ['Hazards', 'hazard'],
-      favourite: true,
-    },
-    {
-      route: '/marks.html',
-      title: 'My marks',
-      kind: 'patterns',
-      categories: ['Patterns', 'pattern'],
-    },
-    { title: 'no route' },
-  ],
-};
+const page = (route: string, title: string, shelf: string, over: object = {}) => ({
+  route,
+  title,
+  kind: 'patterns',
+  categories: [shelf],
+  ...over,
+});
+const PAGES = [
+  page('/patterns/bulkhead.html', 'Bulkhead', 'Patterns'),
+  page('/designs/bitly.html', 'Bitly', 'Case Studies'),
+  page('/patterns/circuit-breaker.html', 'Circuit Breaker', 'Patterns', { favourite: true }),
+  page('/map/stack.html', 'Stack', 'Stack', { kind: 'map' }),
+];
 
-const make = (payload: unknown = PAYLOAD) => {
-  const f = fixture(MARKUP);
-  (f.window as unknown as { kb?: unknown }).kb = payload;
-  return f;
-};
-const set = (f: ReturnType<typeof make>, key: string, value: unknown): void =>
-  f.window.localStorage.setItem(key, JSON.stringify(value));
-const texts = (f: ReturnType<typeof make>, name: string): string[] =>
-  [...f.document.querySelectorAll(`[data-kb-marks-list="${name}"] li`)].map(
-    (li) => li.textContent ?? '',
-  );
-const click = (f: ReturnType<typeof make>, selector: string): void => {
-  f.document
-    .querySelector(selector)
-    ?.dispatchEvent(new f.window.MouseEvent('click', { bubbles: true }) as unknown as Event);
-};
-const answer = (f: ReturnType<typeof make>, yes: boolean): void => {
-  (f.window as unknown as { confirm: () => boolean }).confirm = () => yes;
-};
-const message = (f: ReturnType<typeof make>): string =>
-  f.document.querySelector('[data-kb-marks-message]')?.textContent ?? '';
+async function open(
+  flags: Record<string, Flags> = {},
+  get = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ pages: PAGES }) }),
+  body = MARKUP,
+) {
+  const { window, document } = fixture(body);
+  const view = window as unknown as Window & typeof globalThis;
+  for (const [key, value] of Object.entries(flags)) writeFlags(view, key, value);
+  await bindMarks(view, get);
+  const rows = (name: string): string[] =>
+    [...document.querySelectorAll(`[data-marks-list='${name}'] > li`)].map(
+      (row) => row.textContent ?? '',
+    );
+  const message = (): string => document.querySelector('[data-marks-message]')?.textContent ?? '';
+  const choose = (name: string, text: () => Promise<string>): void => {
+    const field = document.querySelector('input');
+    Object.defineProperty(field, 'files', { configurable: true, value: [{ name, text }] });
+    field?.dispatchEvent(new view.Event('change'));
+  };
+  return { view, document, rows, message, choose };
+}
 
-describe('the marks page', () => {
-  it('returns quietly on a page with no marks block', () => {
-    const f = fixture('<p>x</p>');
-    expect(() => init(f.document)).not.toThrow();
+beforeEach(() => vi.restoreAllMocks());
+
+describe('bindMarks', () => {
+  it('lists the marked pages by title, each with its area and its address under the base', async () => {
+    const { document, rows } = await open({
+      [FAVOURITES_KEY]: { bulkhead: true, bitly: true },
+      [PRACTICED_KEY]: { bitly: true },
+    });
+    expect(rows('favourites')).toEqual(['Bitly Case Studies', 'Bulkhead Patterns']);
+    expect(rows('practiced')).toEqual(['Bitly Case Studies']);
+    expect(rows('read')).toEqual(['No read.']);
+    expect(document.querySelector("[data-marks-list='practiced'] a")?.getAttribute('href')).toBe(
+      '/atlas/designs/bitly.html',
+    );
   });
 
-  it("lists the reader's stars and practiced pages with title, kind and a link relative to the bundle", () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { bulkhead: true, bitly: false });
-    set(f, PRACTICED_KEY, { bitly: true });
-    init(f.document);
-    expect(texts(f, 'favourites')).toEqual(['BulkheadPatterns']);
-    expect(texts(f, 'practiced')).toEqual(['BitlyCase Studies']);
-    expect(
-      f.document.querySelector('[data-kb-marks-list="favourites"] a')?.getAttribute('href'),
-    ).toBe('../patterns/bulkhead.html');
-    expect(f.document.querySelector<HTMLElement>('[data-kb-marks-list="gone"]')?.hidden).toBe(true);
-  });
-
-  it('lists the read pages, and totals every page and each section', () => {
-    const f = make();
-    set(f, READ_KEY, { bulkhead: true, bitly: true });
-    set(f, PRACTICED_KEY, { bulkhead: true });
-    init(f.document);
-    expect(texts(f, 'read')).toEqual(['BitlyCase Studies', 'BulkheadPatterns']);
-    expect(texts(f, 'progress')).toEqual([
-      'All pages2 read, 1 practiced of 4',
-      'Patterns1 read, 1 practiced of 2',
-      'Case Studies1 read, 0 practiced of 1',
-      'Hazards0 read, 0 practiced of 1',
+  it('counts the pages of each area, and leaves out the pages of the site itself', async () => {
+    const { rows } = await open({
+      [READ_KEY]: { bulkhead: true },
+      [PRACTICED_KEY]: { bitly: true },
+    });
+    expect(rows('progress')).toEqual([
+      'All pages: 2 read, 1 practiced of 3',
+      'Patterns: 1 read, 0 practiced of 2',
+      'Case Studies: 1 read, 1 practiced of 1',
     ]);
   });
 
-  it('says so when there is nothing marked, and still suggests the editors’ picks', () => {
-    const f = make();
-    init(f.document);
-    expect(texts(f, 'favourites')).toEqual(['No stars of your own yet.']);
-    expect(texts(f, 'practiced')).toEqual(['Nothing practiced yet.']);
-    expect(texts(f, 'suggested')).toEqual(['Circuit BreakerPatterns', 'Split-BrainHazards']);
+  it('suggests a pick of the editors until the reader decides on it', async () => {
+    expect((await open()).rows('suggested')).toEqual(['Circuit Breaker Patterns']);
+    const off = await open({ [FAVOURITES_KEY]: { 'circuit-breaker': false } });
+    expect(off.rows('suggested')).toEqual(['No suggested.']);
+    expect(off.rows('favourites')).toEqual(['No favourites.']);
   });
 
-  it('lists an editors’ pick under Suggested until the reader unstars it, and never in both groups', () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { 'split-brain': false, 'circuit-breaker': true, bulkhead: true });
-    init(f.document);
-    expect(texts(f, 'suggested')).toEqual(['No suggested pages left.']);
-    expect(texts(f, 'favourites')).toEqual(['BulkheadPatterns', 'Circuit BreakerPatterns']);
-  });
-
-  it('puts a star on a page with no flag in Yours and leaves the picks alone', () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { bitly: true });
-    init(f.document);
-    expect(texts(f, 'favourites')).toEqual(['BitlyCase Studies']);
-    expect(texts(f, 'suggested')).toHaveLength(2);
-  });
-
-  it('lists a mark whose page is gone under its own heading, and removes it from both stores', () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { retired: true });
-    set(f, PRACTICED_KEY, { retired: true, bulkhead: true });
-    init(f.document);
-    expect(texts(f, 'gone')[0]).toContain('retired');
-    expect(texts(f, 'gone')[0]).toContain('favourite and practiced');
-    expect(f.document.querySelector<HTMLElement>('[data-kb-marks-gone-head]')?.hidden).toBe(false);
-    click(f, '[data-kb-marks-remove="retired"]');
-    expect(texts(f, 'gone')).toEqual([]);
-    expect(f.document.querySelector<HTMLElement>('[data-kb-marks-list="gone"]')?.hidden).toBe(true);
-    expect(JSON.parse(f.window.localStorage.getItem(FAVOURITES_KEY) ?? '')).toEqual({});
-    expect(JSON.parse(f.window.localStorage.getItem(PRACTICED_KEY) ?? '')).toEqual({
-      bulkhead: true,
+  it('shows the marks of a page that is gone, and removes them from each store', async () => {
+    const { view, document, rows, message } = await open({
+      [FAVOURITES_KEY]: { retired: true },
+      [READ_KEY]: { retired: true, bitly: true },
     });
-    expect(message(f)).toBe('Removed retired.');
+    const section = document
+      .querySelector("[data-marks-list='gone']")
+      ?.closest<HTMLElement>('section');
+    expect(section?.hidden).toBe(false);
+    expect(rows('gone')).toEqual(['retired (favourite, read) Remove']);
+    const button = document.querySelector<HTMLElement>('[data-marks-remove]');
+    expect(button?.getAttribute('aria-label')).toBe('Remove retired');
+    button?.click();
+    expect(section?.hidden).toBe(true);
+    expect([readFlags(view, FAVOURITES_KEY), readFlags(view, READ_KEY)]).toEqual([
+      {},
+      { bitly: true },
+    ]);
+    expect(message()).toContain('retired');
   });
 
-  it('names a page of no category by its kind, leaves it out of the totals, and reads no mark from a false', () => {
-    const f = make({
-      pages: [
-        { route: '/map/stack.html', title: 'Stack', kind: 'map' },
-        { route: '/x.html', title: 'X' },
-      ],
+  it('writes the marks to a file', async () => {
+    const { view, document, message } = await open({ [READ_KEY]: { bitly: true } });
+    let file: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      file = blob as Blob;
+      return 'blob:marks';
     });
-    set(f, READ_KEY, { stack: true, x: false, zeta: true, eta: true });
-    init(f.document);
-    expect(texts(f, 'read')).toEqual(['Stackmap']);
-    expect(texts(f, 'progress')).toEqual(['No pages to count.']);
-    expect(texts(f, 'gone')).toEqual(['etareadRemove', 'zetareadRemove']);
-  });
-
-  it('loads the payload by adding its script once, and draws when it has run', () => {
-    const f = fixture(MARKUP);
-    set(f, PRACTICED_KEY, { bulkhead: true });
-    init(f.document);
-    const script = f.document.head.querySelector('script[data-kb="search-index"]');
-    expect(script?.getAttribute('src')).toBe('../search-index.js');
-    (f.window as unknown as { kb?: unknown }).kb = PAYLOAD;
-    script?.dispatchEvent(new f.window.Event('load') as unknown as Event);
-    expect(message(f)).toBe('');
-    expect(texts(f, 'practiced')).toEqual(['BulkheadPatterns']);
-  });
-
-  it('says the list did not load when the script fails or carries no pages, and draws nothing stale', () => {
-    const f = fixture(MARKUP);
-    set(f, PRACTICED_KEY, { bulkhead: true });
-    init(f.document);
-    const script = f.document.head.querySelector('script[data-kb="search-index"]');
-    script?.dispatchEvent(new f.window.Event('error') as unknown as Event);
-    expect(message(f)).toContain('did not load');
-    script?.dispatchEvent(new f.window.Event('load') as unknown as Event);
-    expect(message(f)).toContain('did not load');
-    expect(texts(f, 'gone')).toEqual([]);
-  });
-
-  it('ignores a payload that is not a page list', () => {
-    const f = make({ pages: 'x' });
-    init(f.document);
-    expect(f.document.head.querySelector('script[data-kb="search-index"]')).not.toBeNull();
-  });
-
-  it("follows another tab's change to any store, and no other key", () => {
-    const f = make();
-    init(f.document);
-    set(f, FAVOURITES_KEY, { bulkhead: true });
-    f.window.dispatchEvent(new f.window.StorageEvent('storage', { key: 'other' }));
-    expect(texts(f, 'favourites')).toEqual(['No stars of your own yet.']);
-    f.window.dispatchEvent(new f.window.StorageEvent('storage', { key: FAVOURITES_KEY }));
-    expect(texts(f, 'favourites')).toEqual(['BulkheadPatterns']);
-  });
-});
-
-describe('Export, Import and Reset', () => {
-  it('exports the stores as a versioned file download', async () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { bulkhead: true });
-    set(f, PRACTICED_KEY, { bitly: true });
-    let blob: Blob | undefined;
-    f.window.URL.createObjectURL = ((b: Blob) => {
-      blob = b;
-      return 'blob:x';
-    }) as typeof f.window.URL.createObjectURL;
-    f.window.URL.revokeObjectURL = () => undefined;
-    const names: string[] = [];
-    f.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-      names.push(this.download);
-    };
-    init(f.document);
-    click(f, '[data-kb-marks-export]');
-    expect(names).toEqual(['kb-marks.json']);
-    expect(JSON.parse((await blob?.text()) ?? '')).toEqual({
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(view.HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    document.querySelector<HTMLElement>('[data-marks-export]')?.click();
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((await file?.text()) ?? '')).toMatchObject({
       version: 2,
-      favourites: { bulkhead: true },
-      practiced: { bitly: true },
-      read: {},
+      read: { bitly: true },
     });
-    expect(message(f)).toBe('Exported to kb-marks.json.');
+    expect(message()).toContain(EXPORT_FILE);
+    await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:marks'));
   });
 
-  const importFile = async (f: ReturnType<typeof make>, text: string): Promise<void> => {
-    const input = f.document.querySelector<HTMLInputElement>(
-      '[data-kb-marks-file]',
-    ) as HTMLInputElement;
-    const file = new f.window.File([text], 'marks.json', { type: 'application/json' });
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
-    Object.defineProperty(input, 'value', { value: '', writable: true, configurable: true });
-    input.dispatchEvent(new f.window.Event('change') as unknown as Event);
-    await vi.waitFor(() => expect(message(f)).not.toBe(''));
-  };
-
-  it('merges a valid file into the stores and redraws', async () => {
-    const f = make();
-    set(f, PRACTICED_KEY, { bitly: true });
-    init(f.document);
-    await importFile(
-      f,
-      JSON.stringify({ version: 1, favourites: { bulkhead: true }, practiced: { gone: true } }),
+  it('adds the marks of a file to the marks in the browser', async () => {
+    const { view, rows, message, choose } = await open({ [READ_KEY]: { bitly: true } });
+    choose('mine.json', () =>
+      Promise.resolve(
+        JSON.stringify({ version: 2, favourites: {}, practiced: {}, read: { bulkhead: true } }),
+      ),
     );
-    expect(message(f)).toBe('Imported 1 favourites, 1 practiced and 0 read.');
-    expect(texts(f, 'favourites')).toEqual(['BulkheadPatterns']);
-    expect(JSON.parse(f.window.localStorage.getItem(PRACTICED_KEY) ?? '')).toEqual({
-      bitly: true,
-      gone: true,
-    });
-    expect(texts(f, 'gone')[0]).toContain('gone');
+    await vi.waitFor(() => expect(message()).toContain('mine.json'));
+    expect(readFlags(view, READ_KEY)).toEqual({ bitly: true, bulkhead: true });
+    expect(rows('read')).toHaveLength(2);
   });
 
-  it('rejects a file that is not a marks file, storing nothing', async () => {
-    const f = make();
-    init(f.document);
-    await importFile(f, '{"hello":1}');
-    expect(message(f)).toContain('Not imported');
-    expect(f.window.localStorage.getItem(FAVOURITES_KEY)).toBeNull();
+  it('says what is wrong with a file, and changes no mark', async () => {
+    const { view, document, message, choose } = await open({ [READ_KEY]: { bitly: true } });
+    choose('other.json', () => Promise.resolve('{"version": 9}'));
+    await vi.waitFor(() => expect(message()).toContain('other.json is not a file of marks'));
+    choose('lost.json', () => Promise.reject(new Error('gone')));
+    await vi.waitFor(() => expect(message()).toContain('did not read lost.json'));
+    expect(readFlags(view, READ_KEY)).toEqual({ bitly: true });
+    const field = document.querySelector('input');
+    Object.defineProperty(field, 'files', { configurable: true, value: [] });
+    field?.dispatchEvent(new view.Event('change'));
+    expect(message()).toContain('lost.json');
   });
 
-  it('says so when the file cannot be read, and ignores an empty choice', async () => {
-    const f = make();
-    init(f.document);
-    const input = f.document.querySelector<HTMLInputElement>(
-      '[data-kb-marks-file]',
-    ) as HTMLInputElement;
-    Object.defineProperty(input, 'files', { value: [], configurable: true });
-    input.dispatchEvent(new f.window.Event('change') as unknown as Event);
-    expect(message(f)).toBe('');
-    const broken = { text: () => Promise.reject(new Error('unreadable')) };
-    Object.defineProperty(input, 'files', { value: [broken], configurable: true });
-    input.dispatchEvent(new f.window.Event('change') as unknown as Event);
-    await vi.waitFor(() => expect(message(f)).toContain('could not be read'));
+  it('clears every mark after the reader confirms', async () => {
+    const { view, document, rows, message } = await open({ [READ_KEY]: { bitly: true } });
+    document.getElementById('clear-marks')?.dispatchEvent(new view.Event('confirm'));
+    expect(readFlags(view, READ_KEY)).toEqual({});
+    expect(rows('read')).toEqual(['No read.']);
+    expect(message()).toContain('no marks');
   });
 
-  it('opens the file chooser from the Import button', () => {
-    const f = make();
-    init(f.document);
-    let opened = 0;
-    f.document.querySelector('[data-kb-marks-file]')?.addEventListener('click', () => {
-      opened += 1;
-    });
-    click(f, '[data-kb-marks-import]');
-    expect(opened).toBe(1);
+  it('follows another tab', async () => {
+    const { view, rows } = await open();
+    writeFlags(view, READ_KEY, { bitly: true });
+    view.dispatchEvent(new view.Event('storage'));
+    expect(rows('read')).toEqual(['Bitly Case Studies']);
   });
 
-  it('clears every store only when the reader confirms', () => {
-    const f = make();
-    set(f, FAVOURITES_KEY, { bulkhead: true });
-    set(f, PRACTICED_KEY, { bitly: true });
-    init(f.document);
-    answer(f, false);
-    click(f, '[data-kb-marks-reset]');
-    expect(texts(f, 'favourites')).toEqual(['BulkheadPatterns']);
-    answer(f, true);
-    click(f, '[data-kb-marks-reset]');
-    expect(texts(f, 'favourites')).toEqual(['No stars of your own yet.']);
-    expect(JSON.parse(f.window.localStorage.getItem(PRACTICED_KEY) ?? '')).toEqual({});
-    expect(message(f)).toBe('All marks cleared.');
+  it('says that the list of pages did not load', async () => {
+    const failed = await open({}, () => Promise.reject(new Error('offline')));
+    expect(failed.message()).toContain('did not load');
+    const refused = await open({}, () =>
+      Promise.resolve({ ok: false, json: () => Promise.resolve({ pages: [] }) }),
+    );
+    expect(refused.message()).toContain('did not load');
   });
 
-  it('ignores a click on nothing it owns', () => {
-    const f = make();
-    init(f.document);
-    click(f, '[data-kb-marks-message]');
-    expect(message(f)).toBe('');
+  it('does nothing on another page', async () => {
+    const get = vi.fn();
+    await open({}, get, '<p>Other</p>');
+    expect(get).not.toHaveBeenCalled();
   });
 });

@@ -602,9 +602,9 @@ the CI `site` job. **Deploy** means the run after each deploy to GitHub Pages.
 | The HTTP routes' bodies fit `kb-http-1.json`, and every status and security check holds | [http-surface.test.ts](../../tools/src/contract/http-surface.test.ts), [http.test.ts](../../tools/src/mcp/http.test.ts) | Commit |
 | The command line, MCP and HTTP answer every operation with one JSON payload and fail it in one class | [surface-parity.test.ts](../../tools/src/contract/surface-parity.test.ts) | Commit |
 | Retrieval finds the right pages | the `covers` cases of [search-oracle.json](../../docs/data/search-oracle.json) and the floors of [relevance.test.ts](../../tools/src/kb/relevance.test.ts) | Commit |
-| The site serves what `kb.mjs` prints: records byte for byte, `graph.json`, `schema/`, `llms.txt`, `llms-full.txt`, `index.json` and the links in each head | gate `site-portable`, check 8, [check-site-portable.ts](../../tools/src/gates/check-site-portable.ts) | Site build |
+| The site serves what `kb.mjs` prints: records byte for byte, `graph.json`, `schema/`, `llms.txt`, `llms-full.txt`, `index.json` and the links in each head | gate `site-files`, [check-site-files.ts](../../tools/src/gates/check-site-files.ts) | Site build |
 | The corpus holds what the pages say: every document, `docs.jsonl` and `rag.json` equal what the builder writes from the records, no file under `rag/` is unlisted, and each fits `kb-rag-1.json` | gate `site-rag`, [check-site-rag.ts](../../tools/src/gates/check-site-rag.ts) | Site build |
-| The HTML data layer says what the record says | gate site-parity, [check-site-parity.ts](../../tools/src/gates/check-site-parity.ts) | Site build |
+| The built page says what the record says | gate site-parity, [check-site-parity.ts](../../tools/src/gates/check-site-parity.ts) | Site build |
 | The live site answers as the contract says | [site-smoke.ts](../../tools/src/site/site-smoke.ts), the `smoke` job of [pages.yml](../../.github/workflows/pages.yml) | Deploy |
 
 ## Known limits

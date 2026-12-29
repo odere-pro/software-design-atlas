@@ -1,0 +1,32 @@
+---
+import Callout from '@odere-pro/ui-components-kit-astro/Callout.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+
+import { loadCards } from '../../../../tools/src/lib/site-prerequisites';
+import { repo } from '../../lib/library';
+import { loadNotes, reasonFor } from '../../lib/relation-notes';
+import { to } from '../../site';
+
+interface Props {
+  id: string;
+  route: string;
+}
+
+const { id, route } = Astro.props;
+const notes = loadNotes(repo);
+const links = loadCards(repo).get(route)?.requires ?? [];
+---
+
+{links.length > 0 && <Callout label="Read first" class="read-first">
+  <List>
+    <Fragment slot="itemsContent">
+      {links.map((link) => {
+        const reason = reasonFor(notes, id, link.id);
+        return <li>
+          <Link href={to(link.route)} label={link.label} />{reason === undefined ? '' : `: ${reason}`}
+        </li>;
+      })}
+    </Fragment>
+  </List>
+</Callout>}

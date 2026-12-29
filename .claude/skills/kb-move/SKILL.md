@@ -78,8 +78,8 @@ page's **route**, not its file path, so they survive a file move as long as the 
 
 ## What moves with it, that you did not edit
 
-- **The hubs, the map and the breadcrumbs**, which the site build reads from the structure
-  file — both the old area's hub and the new one change on the next `make site-build`.
+- **The hubs, the map and the list of neighbours**, which the site build reads from the
+  structure file — both the old area's hub and the new one change on the next `make site-build`.
 - **`docs/data/learning-paths.json`**, whose stages name the page's route: when the route
   changes, change it there in the same commit, or the `learning-paths` gate fails.
 
@@ -100,6 +100,6 @@ anyone's progress or favourites.
    it under the new band.
 3. `git diff --stat` shows the moved file, its `area:` change, the structure file, and
    `learning-paths.json` when the route moved — **nothing else**.
-4. `make site-build` is green, and on `make site-dev` the moved page's breadcrumb and
-   prev/next lead where they should. Those come from the row, and are the first place a
+4. `make site-build` is green, and on `make site-dev` the moved page's neighbours and its
+   previous and next links lead where they should. Those come from the row, and are the first place a
    row in the wrong area shows up.

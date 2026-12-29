@@ -1,10 +1,3 @@
-/**
- * The search and preview gate: over a small built site, every page's title
- * is its own, its description fits a result, its canonical link, og:url and
- * JSON-LD url are one address under the published root, its og:image is a
- * file the build wrote, and the sitemap lists exactly the indexable pages.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,7 +53,6 @@ describe('the search and preview gate', () => {
   });
   afterEach(() => sb.cleanup());
 
-  /** Write one page of the fixture site again, with some of its facts changed. */
   const rewrite = (p: Parameters<typeof seoPage>[0]): void => {
     sb.write(`site/dist${p.route}`, seoPage(p));
   };
@@ -99,13 +91,16 @@ describe('the search and preview gate', () => {
     seoSite(sb);
     const away = 'https://elsewhere.test/a.html';
     rewrite({ route: '/patterns/a.html', title: 'A pattern', canonical: away, ogUrl: away, ldUrl: away });
-    expectFail(await sb.run(spec), 'outside the published root');
+    expectFail(await sb.run(spec), `has canonical link ${away}, not its own address ${ROOT}patterns/a.html`);
     rewrite({ route: '/patterns/a.html', title: 'A pattern', ogUrl: null, ldUrl: `${ROOT}patterns/x.html` });
     const r = await sb.run(spec);
-    expectFail(r, 'has og:url (none), not its canonical');
-    expect(r.output).toContain(`has JSON-LD url ${ROOT}patterns/x.html, not its canonical`);
+    expectFail(r, `has og:url (none), not its own address ${ROOT}patterns/a.html`);
+    expect(r.output).toContain(`has JSON-LD url ${ROOT}patterns/x.html, not its own address`);
     rewrite({ route: '/patterns/a.html', title: 'A pattern', canonical: null });
-    expectFail(await sb.run(spec), 'site/dist/patterns/a.html: has no canonical link');
+    expectFail(await sb.run(spec), 'site/dist/patterns/a.html: has canonical link (none), not its own address');
+    rewrite({ route: '/patterns/a.html', title: 'A pattern' });
+    rewrite({ route: '/marks.html', title: 'My marks', noindex: true, canonical: null });
+    expectPass(await sb.run(spec));
   });
 
   it('names a missing og:image, one outside the root, and one the build did not write', async () => {

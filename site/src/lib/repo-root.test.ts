@@ -1,7 +1,3 @@
-/**
- * Finding the repository a build runs in: the nearest folder at or above the
- * working directory holding the structure file.
- */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

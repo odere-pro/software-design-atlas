@@ -1,19 +1,8 @@
-/**
- * The published surface, read from the structure file of the measured tree.
- * Every consumer reads it through here at run time (structure-C9), so a fixture
- * tree is what these readers must answer about — never this checkout.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   areaRoute,
-  GENERATED,
-  mirrored,
   pageRoute,
-  publishedPages,
-  routesBySource,
-  SITE,
   STRUCTURE,
   structure,
   tupleLiteral,
@@ -32,10 +21,10 @@ const FILE = {
       hub,
       pages: [
         { slug: 'cache-aside', label: 'Cache-Aside', source: 'docs/patterns/cache-aside.md', route: '/patterns/caching/cache-aside.html' },
-        { slug: 'home-tour', label: 'Tour', source: SITE },
+        { slug: 'home-tour', label: 'Tour', source: 'docs/tour.md' },
       ],
     },
-    { id: 'map', label: 'Map', nav: 'link', generated: 'gen-map', hub, pages: [{ slug: 'stack', label: 'Stack', source: GENERATED }] },
+    { id: 'map', label: 'Map', nav: 'link', generated: 'gen-map', hub, pages: [{ slug: 'stack', label: 'Stack', source: 'generated' }] },
     {
       id: 'reference',
       label: 'Reference',
@@ -72,26 +61,6 @@ describe('routes', () => {
     expect(pageRoute('patterns', { slug: 'x' })).toBe('/patterns/x/');
     expect(pageRoute('patterns', { slug: 'x', route: '/p/x.html' })).toBe('/p/x.html');
   });
-
-  it('lists every row in area order then page order, resolved', () => {
-    expect(publishedPages(sb.dir)).toEqual([
-      { area: 'patterns', slug: 'cache-aside', label: 'Cache-Aside', source: 'docs/patterns/cache-aside.md', route: '/patterns/caching/cache-aside.html' },
-      { area: 'patterns', slug: 'home-tour', label: 'Tour', source: SITE, route: '/patterns/home-tour/' },
-      { area: 'map', slug: 'stack', label: 'Stack', source: GENERATED, route: '/map/stack/' },
-    ]);
-  });
-
-  it('leaves the rows of an unpublished (`none`) area out of the list and the link map', () => {
-    expect(publishedPages(sb.dir).some((p) => p.area === 'reference')).toBe(false);
-    expect(routesBySource(sb.dir).has('docs/reference/glossary.md')).toBe(false);
-  });
-
-  it('maps only a mirrored page\'s source to its route', () => {
-    expect(mirrored({ source: SITE })).toBe(false);
-    expect(mirrored({ source: GENERATED })).toBe(false);
-    expect(mirrored({ source: 'docs/x.md' })).toBe(true);
-    expect([...routesBySource(sb.dir)]).toEqual([['docs/patterns/cache-aside.md', '/patterns/caching/cache-aside.html']]);
-  });
 });
 
 describe('tupleLiteral', () => {
@@ -119,14 +88,14 @@ describe('tupleLiteral', () => {
 
   it('answers null for a body that is not one flat list of quoted ids', () => {
     for (const text of [
-      `export const TAGS = [['a', 'b'], 'c'];`, // nested
-      `export const TAGS = [...BASE, 'c'];`, // a spread
-      `export const TAGS = ['a', b];`, // a bare word
-      `export const TAGS = ['a' 'b'];`, // no comma between two ids
-      `export const TAGS = [, 'a'];`, // a comma before any id
-      `export const TAGS = ['a',, 'b'];`, // two commas
-      `export const TAGS = ['a', 'b'`, // never closed
-      `export const TAGS = ['a', /* never closed ];`, // a comment never closed
+      `export const TAGS = [['a', 'b'], 'c'];`,
+      `export const TAGS = [...BASE, 'c'];`,
+      `export const TAGS = ['a', b];`,
+      `export const TAGS = ['a' 'b'];`,
+      `export const TAGS = [, 'a'];`,
+      `export const TAGS = ['a',, 'b'];`,
+      `export const TAGS = ['a', 'b'`,
+      `export const TAGS = ['a', /* never closed ];`,
     ]) {
       expect(tupleLiteral(text, 'TAGS'), text).toBeNull();
     }

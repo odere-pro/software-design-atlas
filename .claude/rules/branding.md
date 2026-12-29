@@ -29,8 +29,7 @@ worktrees' hook paths with it, so leave the folder as it is.
 
 Internal names are handles, not the brand, and stay as they are: `scripts/kb.mjs`, the `kb-*`
 skills and agents, the `data-kb-*` attributes and `kb:*` meta names on a built page,
-`window.kb`, the `kb`, `kb-site` and `kb-tools` packages, the `KB_*` environment variables, and
-`site/src/lib/atlas.ts`, which is the retired home hub, not the brand. Renaming one is a
+the `kb`, `kb-site` and `kb-tools` packages and the `KB_*` environment variables. Renaming one is a
 refactor in its own change, never part of a wording edit.
 
 ## Where each piece is decided
@@ -38,7 +37,7 @@ refactor in its own change, never part of a wording edit.
 | Piece | Source |
 | --- | --- |
 | Site name: the header, the title suffix, `og:site_name`, the heading of `llms.txt`, the JSON-LD WebSite | `SITE_NAME` in `tools/src/site/site-output.ts` |
-| Home page h1 | `title` in `site/src/content/docs/index.mdx` |
+| Home page h1 | the same `SITE_NAME`, in `site/src/components/Home/HomePage.astro` |
 | Every page's `<title>` | `titleFor()` in `site/src/lib/page-title.ts` |
 | Repository and site URLs | `REPO_OWNER` and `REPO_NAME` in `tools/src/site/site-output.ts` |
 | Author's address, content licence, social image | `AUTHOR_URL`, `CONTENT_LICENSE`, `SOCIAL_IMAGE` in the same file |

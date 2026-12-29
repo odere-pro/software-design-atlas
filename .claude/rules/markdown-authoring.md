@@ -344,8 +344,8 @@ cited to it ([KB-016](../../docs/reference/page-rules.md#KB-016)). It sits just 
 > must tune, see [con 1](circuit-breaker.md#tradeoffs-con-1).
 ```
 
-Exactly three blockquotes and nothing else; each folds to a `<details>` on the site, its bold
-question the summary. The question is at most 25 words and ends in `?`; the answer is one or
+Exactly three blockquotes and nothing else; the site shows each as a quote
+that opens with its bold question. The question is at most 25 words and ends in `?`; the answer is one or
 two sentences of at most 60 words with at least one link to `page.md#element-id` (find ids with
 `kb.mjs get <id> --block tradeoffs`; the link gate resolves them). Ask what tests
 understanding: a tradeoff, a when-not-to-use, a failure mode, never a definition the heading

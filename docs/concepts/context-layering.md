@@ -24,9 +24,6 @@ plugin's own check.
 | `TODO.md` | beside each of them but the root and a feature root | the open items of that place, with who decides |
 | `CLAUDE.md` | the root only | front matter and the line `@AGENTS.md`, because Claude Code reads that name |
 
-Until the site moves to the component kit, each folder under `site/src/components` keeps a
-`CLAUDE.md` with the four headings Intent, Purpose, Gotchas and Tradeoffs.
-
 ## Routed context
 
 Every fact has one home. The root holds only what is true everywhere: the source of truth,

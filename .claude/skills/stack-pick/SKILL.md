@@ -35,8 +35,8 @@ technologies; this one composes a whole stack. Never open a page file — `docs/
    open-source stack, or when the user asks "which of these products", switch to the
    comparison page: `kb.mjs get <comparison> --block matrix` for the facts and
    `--block choosing` for the verdict logic. The site's stack page
-   (`map/stack.html`, built by `tools/src/site/gen-map-pages.ts`, one top-level sidebar link
-   named From Pattern to Product) is the reader-facing flat index of the same join — point the
+   (`map/stack.html`, built by `site/src/components/Stack/`, in the list of areas as From Pattern
+   to Product) is the reader-facing flat index of the same join — point the
    user at it.
 
 5. **Answer as a stack table, then a verdict.** Columns: `Need | Pattern | Service | Why`.

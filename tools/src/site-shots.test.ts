@@ -1,9 +1,3 @@
-/**
- * The matrix, the guards and the order, never the pixels: whether Chromium drew
- * the right picture is the audit's question, and a person answers it. The run
- * goes through a fake browser that records what it was asked, in order.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,16 +13,16 @@ import {
   shots,
   shotName,
   spec,
-  THEMES,
+  MODES,
   WIDTHS,
   type ShotBrowser,
   type ShotPage,
 } from './site-shots.js';
 
 describe('the matrix', () => {
-  it('is every page at every width in both themes, and nothing twice', () => {
+  it('is every page at every width in both modes, and nothing twice', () => {
     const names = matrix();
-    expect(names).toHaveLength(PAGES.length * WIDTHS.length * THEMES.length);
+    expect(names).toHaveLength(PAGES.length * WIDTHS.length * MODES.length);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -37,12 +31,11 @@ describe('the matrix', () => {
     expect(matrix()).toContain('phone-home-light.png');
   });
 
-  it('puts one width in each band site/src/styles/layout.css sets', () => {
+  it('puts a width on each side of the two points where the frame of the kit changes', () => {
     const widths = WIDTHS.map((w) => w.width);
-    expect(widths.some((w) => w < 800)).toBe(true); // the narrow content pad
-    expect(widths.some((w) => w >= 800 && w < 1152)).toBe(true); // no reading rail
-    expect(widths.some((w) => w >= 1216 && w < 1560)).toBe(true); // both rails pinned, the narrowest column
-    expect(widths.some((w) => w >= 1560)).toBe(true); // both rails pinned, the widest column
+    expect(widths.some((w) => w < 880)).toBe(true);
+    expect(widths.some((w) => w >= 880 && w < 1266)).toBe(true);
+    expect(widths.some((w) => w >= 1266)).toBe(true);
   });
 
   it('says why each page is in the set', () => {
@@ -74,7 +67,7 @@ describe('the picks', () => {
     expect(new Set(PAGES.map((p) => p.name)).size).toBe(PAGES.length);
   });
 
-  it('include the polarity-card pattern page and a design page', () => {
+  it('include the singleton pattern page and a design page', () => {
     expect(PAGES.map((p) => p.route)).toEqual(
       expect.arrayContaining(['patterns/gof/creational/singleton.html', 'designs/bitly.html']),
     );
@@ -182,22 +175,21 @@ describe('the run', () => {
 
   it('writes every cell of the matrix, once, under the name a record cites', async () => {
     const { launch, log } = fake(blank());
-    const written = await shoot('/dist', '/out', launch);
+    const written = await shoot('http://127.0.0.1:1/atlas/', '/out', launch);
     expect(written).toBe(matrix().length);
     expect(log.shots).toEqual(matrix());
   });
 
   it('opens one page per width, at that width, and closes each before the next', async () => {
     const { launch, log } = fake(blank());
-    await shoot('/dist', '/out', launch);
+    await shoot('http://127.0.0.1:1/atlas/', '/out', launch);
     expect(log.viewports).toEqual(WIDTHS.map((w) => ({ width: w.width, height: w.height })));
     expect(log.pagesClosed).toBe(WIDTHS.length);
   });
 
-  it('sets the theme before the shutter, never after', async () => {
+  it('sets the mode before the shutter, never after', async () => {
     const { launch, log } = fake(blank());
-    await shoot('/dist', '/out', launch);
-    // Every shot is immediately preceded by the theme it is a shot of.
+    await shoot('http://127.0.0.1:1/atlas/', '/out', launch);
     const pairs = log.calls.filter((c) => c.startsWith('theme:') || c.startsWith('shot:'));
     for (let i = 0; i < pairs.length; i += 2) {
       expect(pairs[i]).toMatch(/^theme:/);
@@ -207,9 +199,9 @@ describe('the run', () => {
     expect(log.themes).toHaveLength(matrix().length);
   });
 
-  it('loads each page from the dist it was given, not from the output directory', async () => {
+  it('loads each page from the address it was given', async () => {
     const { launch, log } = fake(blank());
-    await shoot('/dist', '/out', launch);
+    await shoot('http://127.0.0.1:1/atlas/', '/out', launch);
     const routes = PAGES.map((p) => p.route.split('/').pop());
     for (const r of routes) expect(log.calls).toContain(`goto:${r}`);
   });
@@ -219,7 +211,7 @@ describe('the run', () => {
     const { launch } = fake(log, (n) => {
       if (n === 3) throw new Error('disk full');
     });
-    await expect(shoot('/dist', '/out', launch)).rejects.toThrow('disk full');
+    await expect(shoot('http://127.0.0.1:1/atlas/', '/out', launch)).rejects.toThrow('disk full');
     expect(log.closed).toBe(1);
     expect(log.shots).toHaveLength(2);
   });
@@ -229,14 +221,14 @@ describe('the run', () => {
     const { launch } = fake(log, (n) => {
       if (n === 5) throw new Error('stop');
     });
-    await expect(shoot('/dist', '/out', launch)).rejects.toThrow('stop');
+    await expect(shoot('http://127.0.0.1:1/atlas/', '/out', launch)).rejects.toThrow('stop');
     expect(log.shots.length).toBeLessThan(matrix().length);
   });
 
-  it('covers both themes for every page at every width', async () => {
+  it('covers both modes for every page at every width', async () => {
     const { launch, log } = fake(blank());
-    await shoot('/dist', '/out', launch);
-    for (const t of THEMES) {
+    await shoot('http://127.0.0.1:1/atlas/', '/out', launch);
+    for (const t of MODES) {
       expect(log.themes.filter((x) => x === t)).toHaveLength(PAGES.length * WIDTHS.length);
     }
   });
@@ -258,7 +250,7 @@ describe('the run', () => {
       expect(status).toBe(0);
       expect(fs.existsSync(target)).toBe(true);
       expect(lines).toEqual([
-        `[site-shots] wrote ${matrix().length} screenshot(s) to ${target} — ${PAGES.length} page(s) × ${WIDTHS.length} width(s) × ${THEMES.length} theme(s)`,
+        `[site-shots] wrote ${matrix().length} screenshot(s) to ${target} — ${PAGES.length} page(s) × ${WIDTHS.length} width(s) × ${MODES.length} mode(s)`,
       ]);
       expect(log.closed).toBe(1);
     } finally {

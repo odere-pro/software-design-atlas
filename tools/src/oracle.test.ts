@@ -1,16 +1,3 @@
-/**
- * The oracle scenarios that span more than one gate (spec:
- * acceptance/oracle.md: kb.gates, kb.data, kb.harness, kb.learning and the
- * real-tree half of kb.generation). Each scenario that belongs to a single
- * unit lives in that unit's own suite, named by its id; these are the ones
- * about the whole set — the driver running real gate programs over a
- * sandbox, and every registered row keeping the contract.
- *
- * The sandbox borrows the real `node_modules` by link so `tsx` resolves, and
- * runs the real gate programs from this checkout by absolute path, so every
- * trial exercises the code that ships.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,7 +11,63 @@ import { programsOf } from './gates/check-gates-sync.js';
 import { ALLOWLIST } from './gates/check-test-colocation.js';
 import { spec as genGates, SRC, TRIAGE, type Gate, type Registry } from './gen/gen-gates.js';
 import { run } from './lib/exec.js';
-import { ALL_ROWS, allowlistJson, bashSuiteTree, claimsTree, colocationTree, DRIVER_MAKEFILE, e2eProject, EDGES, gatesRegistry, gatesTree, glossaryTree, harnessTree, HEADER, inboxEntry, inboxPage, inboxTree, json, kbExamplesTree, KIND_BODY, layersTree, layerText, learningPageText, learningPathsJson, learningTree, MAP_PAGE, mappedTree, matcherOwners, PAGE_ALPHA, PAGE_GUIDE, pagesTree, pageText, PREREQ_RECORDS, prereqTree, productsTree, record, relationsJson, relationsTree, row, rowOf, searchOracleTree, skillText, sourceTree, structureFileJson, structureTree, suiteProject, tagsTree, triagePage, type RegistryFixture, typesProject, VOCABULARY_ALLOWLIST, WIDGET_GATE, WORKFLOW_FILE, workflowYaml, writeRecordFixture } from './lib/fixtures.js';
+import {
+  ALL_ROWS,
+  allowlistJson,
+  bashSuiteTree,
+  claimsTree,
+  colocationTree,
+  DRIVER_MAKEFILE,
+  e2eProject,
+  EDGES,
+  gatesRegistry,
+  gatesTree,
+  glossaryTree,
+  harnessTree,
+  HEADER,
+  inboxEntry,
+  inboxPage,
+  inboxTree,
+  json,
+  kbExamplesTree,
+  KIND_BODY,
+  layersTree,
+  layerText,
+  learningPageText,
+  learningPathsJson,
+  learningTree,
+  MAP_PAGE,
+  mappedTree,
+  matcherOwners,
+  PAGE_ALPHA,
+  PAGE_GUIDE,
+  pagesTree,
+  pageText,
+  PREREQ_RECORDS,
+  prereqTree,
+  productsTree,
+  REAL_TREE_TIMEOUT,
+  record,
+  relationsJson,
+  relationsTree,
+  row,
+  rowOf,
+  searchOracleTree,
+  skillText,
+  sourceTree,
+  structureFileJson,
+  structureTree,
+  suiteProject,
+  tagsTree,
+  triagePage,
+  type RegistryFixture,
+  typesProject,
+  VOCABULARY_ALLOWLIST,
+  WIDGET_GATE,
+  WORKFLOW_FILE,
+  workflowYaml,
+  writeRecordFixture,
+} from './lib/fixtures.js';
 import type { GateSpec } from './lib/gate.js';
 import { spec as frontmatterGate } from './gates/check-doc-frontmatter.js';
 import { spec as prerequisitesGate } from './gates/check-prerequisites.js';
@@ -37,16 +80,13 @@ import { TRACKS_FILE } from './lib/tracks.js';
 import { frontmatterMany } from './lib/frontmatter.js';
 import { STATUSES } from './lib/page-block.js';
 import { markers } from './lib/generated.js';
-import { formatHtml } from './site/site-format.js';
-import { builtPage, builtSite, docsTree, formattedSite, seoSite } from './site/site-fixtures.js';
+import { builtPage, builtSite, docsTree, seoSite } from './site/site-fixtures.js';
 import { writeParitySite } from './site/parity-fixtures.js';
 import { OUT as SYNONYMS_PAGE, render as renderSynonyms, SRC as SYNONYMS } from './gen/gen-search-synonyms.js';
 import { OUT as TOOLS_PAGE } from './gen/gen-tools-reference.js';
 
-/** A page clean for both accessibility gates: a language, one title, words in <main>. */
-const A11Y_PAGE = `<!doctype html><html lang="en"><head><title>t</title></head><body><main><h1>t</h1><p>${'word '.repeat(40)}</p></main></body></html>`;
+const A11Y_PAGE = `<!doctype html><html lang="en"><head><title>t</title></head><body><a href="#main">Skip to content</a><main id="main"><h1>t</h1><p>${'word '.repeat(40)}</p></main></body></html>`;
 
-/** A theme's tour staging `stages` (slugs) beside one edge: a2a requires agent. */
 function tourOrderTree(s: Sandbox, stages: string[]): void {
   const slugs = ['tour', 'agent', 'a2a'];
   const route = (slug: string): string => `/patterns/${slug}.html`;
@@ -59,7 +99,6 @@ function tourOrderTree(s: Sandbox, stages: string[]): void {
 }
 import { capture, makeSandbox, REPO_ROOT, type Captured, type Sandbox } from './lib/sandbox.js';
 
-/** Six published theme pages, each a learning-paths profile, and four tracks, the first walking `firstTrack`. */
 function tracksTree(s: Sandbox, firstTrack: string[]): void {
   const slugs = ['t1', 't2', 't3', 't4', 't5', 't6'];
   const rows = slugs.map((slug) => row('themes', slug));
@@ -72,7 +111,6 @@ function tracksTree(s: Sandbox, firstTrack: string[]): void {
 }
 import { drive, shellQuote, type DriverIo } from './run-gates.js';
 
-/** Replace `from` with `to` in a sandbox file, failing loudly when the fixture no longer holds `from`. */
 function edit(sb: Sandbox, file: string, from: string, to: string): void {
   const cur = sb.read(file);
   if (!cur.includes(from)) throw new Error(`fixture drifted: ${file} no longer contains ${JSON.stringify(from)}`);
@@ -85,7 +123,6 @@ beforeEach(() => {
 });
 afterEach(() => sb.cleanup());
 
-/** The whole-set run: the driver over the sandbox's registry, captured. */
 async function wholeSet(argv: readonly string[] = []): Promise<Captured> {
   const out: string[] = [];
   const err: string[] = [];
@@ -94,11 +131,9 @@ async function wholeSet(argv: readonly string[] = []): Promise<Captured> {
   return { status, out: out.join('\n'), err: err.join('\n'), output: [...out, ...err].join('\n') };
 }
 
-/** A real gate program of this checkout, as a command the sandbox's driver can spawn. */
 const realProgram = (program: string): string =>
   `node_modules/.bin/tsx ${shellQuote(path.join(REPO_ROOT, program))}`;
 
-/** A row that runs a real program over the sandbox, locally, compared by eye. */
 function realRow(id: string, name: string, program: string): Gate {
   return {
     id,
@@ -115,10 +150,6 @@ function realRow(id: string, name: string, program: string): Gate {
     runbook: `${TRIAGE}#${name.toLowerCase().replace(/ /g, '-')}`,
   };
 }
-
-// ---------------------------------------------------------------------------
-// A tree with one gate carrying all five pieces
-// ---------------------------------------------------------------------------
 
 const WIDGET_PROGRAM = 'tools/src/gates/check-widget.ts';
 const WIDGET_TEST = 'tools/src/gates/check-widget.test.ts';
@@ -141,7 +172,6 @@ const WIDGET_SOURCE = [
   '',
 ].join('\n');
 
-/** The real Makefile's `gate` recipe, lifted as it is, minus the install stamp. */
 function realGateTarget(): string {
   const lines = fs.readFileSync(path.join(REPO_ROOT, 'Makefile'), 'utf8').split('\n');
   const start = lines.findIndex((l) => l.startsWith('gate:'));
@@ -153,11 +183,6 @@ function realGateTarget(): string {
   return ['gate:', ...recipe, ''].join('\n');
 }
 
-/**
- * The five pieces of the widget gate — program, test, row, CI step, triage
- * section — plus two real gates that check them: the sync gate and the
- * colocation gate.
- */
 function fivePieces(): RegistryFixture {
   const reg = gatesRegistry((r) => {
     r.gates.push(
@@ -197,24 +222,19 @@ describe('kb.gates', () => {
       expect((await wholeSet()).status).toBe(0);
     };
 
-    // A missing row: the sync gate names the program no row runs.
     await trial(() => {
       sb.write(SRC, `${JSON.stringify({ ...reg, gates: reg.gates.filter((g) => g.id !== 'widget-check') }, null, 2)}\n`);
       sb.write(TRIAGE, triagePage(reg.gates.map((g) => g.name), { ...reg, gates: reg.gates.filter((g) => g.id !== 'widget-check') }));
     }, `[gates-sync] FAIL ${WIDGET_PROGRAM}: is a check gate no registry entry runs`);
-    // A missing CI step: the sync gate names the workflow file.
     await trial(
       () => sb.write(WORKFLOW_FILE, workflowYaml([])),
       `[gates-sync] FAIL ${WORKFLOW_FILE}: no step named "Widget check"`,
     );
-    // A missing triage section: the sync gate names the triage page.
     await trial(
       () => sb.write(TRIAGE, triagePage(['Gate registry in sync', 'Test colocation'], reg)),
       `[gates-sync] FAIL ${TRIAGE}: has no heading "#widget-check"`,
     );
-    // A missing test: the colocation gate names the program.
     await trial(() => sb.rm(WIDGET_TEST), `[test-colocation] FAIL ${WIDGET_PROGRAM}: has no test`);
-    // A missing program: its row runs nothing, and the sync gate says so.
     await trial(() => sb.rm(WIDGET_PROGRAM), `widget-check runs ${WIDGET_PROGRAM}, which does not exist`);
   });
 
@@ -232,8 +252,6 @@ describe('kb.gates', () => {
     expect(whole.status).toBe(1);
     expect(whole.err.split('\n')).toContain(finding);
 
-    // The row's `command` — `make gate G=check-widget`, through the real
-    // Makefile's recipe — reproduces the same line.
     const viaMake = run('bash', ['-c', WIDGET_GATE.command], sb.dir);
     expect(viaMake.stderr.split('\n')).toContain(finding);
   });
@@ -267,7 +285,6 @@ describe('kb.gates', () => {
     expect(r.err).toContain(`[gates-sync] FAIL ${TRIAGE}: its gate count block is stale — the registry holds 2 gates`);
   });
 
-  /** The fixture pages, a synonym table over their words and its rendered page. */
   const synonymsTree = (s: Sandbox, expansions: Record<string, string[]> = { lag: ['performance'] }): void => {
     docsTree(s);
     const table = { curated: { cache: ['caching'] }, expansions };
@@ -275,12 +292,9 @@ describe('kb.gates', () => {
     s.write(SYNONYMS_PAGE, renderSynonyms(table));
   };
 
-  // A row's clean tree can be a real site build (RT-2), a few seconds each on an idle machine.
-  it('gates-O4: every registered row’s program exits 2 on --nope, 1 on a planted problem, 0 when clean', { timeout: 240_000 }, async () => {
+  it('gates-O4: every registered row’s program exits 2 on --nope, 1 on a planted problem, 0 when clean', { timeout: REAL_TREE_TIMEOUT }, async () => {
     const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, SRC), 'utf8')) as Registry;
 
-    /** How to make each row's program see a clean tree, and one with a problem. */
-    // `rules`: the row's findings are in the rule-id shape, `<RULE-ID> <file>:<line> <message>`.
     const trees: Record<string, { clean(s: Sandbox): void; plant(s: Sandbox): void; rules?: true }> = {
       typecheck: {
         clean: typesProject,
@@ -397,7 +411,6 @@ describe('kb.gates', () => {
           s.write(SYNONYMS_PAGE, `${s.read(SYNONYMS_PAGE)}hand-typed\n`);
         },
       },
-      // The tools reference builds its own fixture outside the tree, so a clean tree is any tree it has written.
       'tools-reference-fresh': {
         clean: (s) => {
           s.linkRepo(...fs.readdirSync(`${REPO_ROOT}/docs`).filter((n) => n !== 'reference').map((n) => `docs/${n}`));
@@ -411,7 +424,6 @@ describe('kb.gates', () => {
         clean: (s) => searchOracleTree(s, [{ q: 'breaker', top: ['breaker'], set: 'core' }]),
         plant: (s) => searchOracleTree(s, [{ q: 'breaker', top: ['queue'], set: 'core' }]),
       },
-      // The recall eval's keyword lane over the kb fixture: the one case holds, so a floor of 1 is met and a floor of 2 is not.
       'rag-eval': {
         clean: (s) => {
           searchOracleTree(s, [{ q: 'breaker', top: ['breaker'], set: 'core' }]);
@@ -419,7 +431,6 @@ describe('kb.gates', () => {
         },
         plant: (s) => s.write('docs/data/rag-floors.json', `${JSON.stringify({ version: 1, updated: '2026-11-08', note: 'fixture', floors: { keyword: { core: 2 } } })}\n`),
       },
-      // The tool budgets over the kb fixture: roomy ceilings pass, and a ceiling of 10 characters on a block is a planted problem.
       'tool-budget': {
         clean: (s) => {
           writeRecordFixture(s.dir);
@@ -427,7 +438,6 @@ describe('kb.gates', () => {
         },
         plant: (s) => s.write('docs/data/tool-budgets.json', `${JSON.stringify({ version: 1, updated: '2026-11-08', note: 'fixture', queries: ['threads hang dependency'], pages: ['breaker'], bands: ['distributed'], docs: ['breaker/summary'], cites: ['breaker#explain-1'], paths: [{ name: 'read', over: 'pages', steps: [{ tool: 'atlas_get', args: { block: 'explain' }, value: 'id' }], chars: 5000, refusals: 0 }], toolsList: 20000, shapes: [{ name: 'tiny', tool: 'atlas_get', args: { block: 'explain' }, over: 'pages', ceiling: 10 }] })}\n`),
       },
-      // The record gate over the kb fixture and the published schemas; the plant leaves a page's marked region open, which the record builder refuses.
       'kb-record-schema': {
         clean: (s) => {
           searchOracleTree(s, [{ q: 'breaker', top: ['breaker'], set: 'core' }]);
@@ -438,12 +448,10 @@ describe('kb.gates', () => {
           s.write(page, s.read(page).replace('<!-- relationships:end -->\n', ''));
         },
       },
-      // Two pages whose examples echo their own prose; the plant gives the second page the first one's lead.
       'kb-examples': {
         clean: (s) => kbExamplesTree(s),
         plant: (s) => kbExamplesTree(s, true),
       },
-      // One page whose sketch keeps its promise; the plant breaks the sketch, not the case.
       sketches: {
         clean: (s) => {
           s.write('docs/patterns/adder.md', '# Adder\n\n```typescript summary="adder"\nfunction add(a: number, b: number) { return a + b; }\n```\n');
@@ -463,12 +471,10 @@ describe('kb.gates', () => {
         clean: (s) => learningTree(s),
         plant: (s) => learningTree(s, [{ id: 'starting', label: 'Starting', stages: ['/patterns/gone.html'] }], null),
       },
-      // Four tracks over six published theme pages; the plant stages a theme with no page.
       tracks: {
         clean: (s) => tracksTree(s, ['t1', 't2', 't3']),
         plant: (s) => tracksTree(s, ['t1', 't2', 'ghost']),
       },
-      // A theme's tour holds a page after its prerequisite; the plant swaps the two stages.
       'tour-order': {
         clean: (s) => tourOrderTree(s, ['agent', 'a2a']),
         plant: (s) => tourOrderTree(s, ['a2a', 'agent']),
@@ -481,7 +487,6 @@ describe('kb.gates', () => {
         clean: (s) => sourceTree(s),
         plant: (s) => s.write(PREREQ_REFERENCE, `${s.read(PREREQ_REFERENCE)}hand-typed\n`),
       },
-      // The two block generators, each over the learning tree with its markers in place.
       'relations-fresh': {
         clean: (s) => {
           sourceTree(s, EDGES);
@@ -504,7 +509,6 @@ describe('kb.gates', () => {
         },
         plant: (s) => edit(s, rowOf('starting').source, 'Start here.', 'Start there.'),
       },
-      // The data lane's rows (P3b): the structure file, the tag list and its reference page.
       'site-structure': {
         clean: structureTree,
         plant: (s) => s.write('site/src/lib/types.ts', "export const AREAS = ['patterns'] as const;\n"),
@@ -517,39 +521,31 @@ describe('kb.gates', () => {
         clean: tagsTree,
         plant: (s) => s.write('docs/reference/tags.md', `${s.read('docs/reference/tags.md')}hand-typed\n`),
       },
-      // The site gates, over a small built site in the post-build shape.
-      'site-portable': {
-        clean: (s) => builtSite(s),
-        plant: (s) => edit(s, 'site/dist/patterns/caching/beta.html', '<p>Beta.</p>', '<p><a href="/x.html">x</a></p>'),
-      },
-      // The RAG corpus gate: with no content model the tree holds no knowledge base, so rag/ must be absent; the plant leaves a file there.
       'site-rag': {
         clean: (s) => builtSite(s),
         plant: (s) => s.write('site/dist/rag/extra.md', 'stray\n'),
       },
-      // The HTML, the record and the markdown of the parity fixture's twelve pages; the plant has a page say a word differently.
+      'site-files': {
+        clean: (s) => builtSite(s),
+        plant: (s) => s.rm('site/dist/search-index.json'),
+      },
       'site-parity': {
         clean: (s) => writeParitySite(s),
         plant: (s) => edit(s, 'site/dist/principles/boundary.html', 'Check each value once, at the edge.', 'Check each value twice, at the edge.'),
       },
       'site-absence': {
-        clean: (s) => formattedSite(s),
-        plant: (s) =>
-          s.write(
-            'site/dist/patterns/caching/beta.html',
-            formatHtml(builtPage({ route: '/patterns/caching/beta.html', title: 'Beta', area: 'caching', body: '<p class="note" data-topic="x">Beta.</p>' })),
-          ),
+        clean: (s) => builtSite(s),
+        plant: (s) => s.write('site/dist/_astro/old.js', ''),
       },
       'site-links': {
         clean: (s) => builtSite(s),
-        plant: (s) => edit(s, 'site/dist/patterns/caching/beta.html', '<p>Beta.</p>', '<p><a href="./gone.html">x</a></p>'),
+        plant: (s) => edit(s, 'site/dist/patterns/caching/beta.html', 'Beta.</p>', '<a href="./gone.html">x</a></p>'),
       },
       'site-budget': {
         clean: (s) => builtSite(s),
         plant: (s) =>
           s.write('site/dist/patterns/caching/beta.html', builtPage({ route: '/patterns/caching/beta.html', title: 'Beta', area: 'caching', body: `<p>${'x'.repeat(400_000)}</p>` })),
       },
-      // Search and preview facts over a small site that carries them; the plant removes the picture every page names.
       'site-seo': {
         clean: (s) => seoSite(s),
         plant: (s) => {
@@ -557,7 +553,6 @@ describe('kb.gates', () => {
           s.rm('site/dist/og.png');
         },
       },
-      // The two accessibility gates (P7): one clean page, then a planted defect.
       'site-accessibility': {
         clean: (s) => {
           s.write('site/dist/index.html', A11Y_PAGE);
@@ -565,32 +560,17 @@ describe('kb.gates', () => {
         },
         plant: (s) => s.write('site/dist/index.html', A11Y_PAGE.replace(' lang="en"', '')),
       },
-      // The registry loop runs the real browser gate, and whether a browser is
-      // installed differs by machine, so its plant is the one failure every
-      // machine shares: no built site. A planted violation, through a fake
-      // browser, is check-site-axe.test.ts's.
       'site-axe': {
         clean: (s) => s.write('site/dist/index.html', A11Y_PAGE),
         plant: (s) => s.rm('site/dist'),
       },
-      // The reader flows run the real browser too, so the plant is again the
-      // failure every machine shares; a failing flow is check-site-e2e.test.ts's.
       'site-e2e': {
         clean: (s) => e2eProject(s),
         plant: (s) => s.rm('site/dist'),
       },
-      // The two site gates that read source, not a build.
       'site-tokens': {
-        clean: (s) => s.write('site/src/components/Card/card.css', '.kb-card { color: var(--sl-color-text); }\n'),
-        plant: (s) => s.write('site/src/components/Card/card.css', '.kb-card { color: #336699; }\n'),
-      },
-      'site-hooks': {
-        clean: (s) => {
-          s.write('docs/data/allow/site-hooks.json', allowlistJson());
-          s.write('site/src/components/Menu/Menu.astro', '<nav data-kb-menu></nav>\n');
-          s.write('site/src/components/Menu/menu.client.ts', "export const start = (d: Document) => d.querySelector('[data-kb-menu]');\n");
-        },
-        plant: (s) => s.write('site/src/components/Menu/Menu.astro', '<nav data-kb-menus></nav>\n'),
+        clean: (s) => s.write('site/src/styles/site.css', '.atlas { color: var(--ui-color-text); }\n'),
+        plant: (s) => s.write('site/src/styles/site.css', '.atlas { color: #336699; }\n'),
       },
       'tests-bash': {
         clean: (s) => bashSuiteTree(s),
@@ -599,6 +579,14 @@ describe('kb.gates', () => {
       'tests-vitest': {
         clean: (s) => suiteProject(s),
         plant: (s) => s.write('tools/src/sign.test.ts', "import { it, expect } from 'vitest';\nit('fails', () => expect(1).toBe(2));\n"),
+      },
+      'no-comments': {
+        clean: (s) => {
+          for (const dir of ['.claude', '.githooks', 'scripts', 'site', 'tests', 'tools']) s.write(`${dir}/run.sh`, 'true\n');
+          s.write('.github/workflows/a.yml', 'on: push\n');
+          s.write('Makefile', 'all:\n\t@true\n');
+        },
+        plant: (s) => s.write('scripts/run.sh', '# why\ntrue\n'),
       },
     };
     expect(Object.keys(trees).sort()).toEqual(real.gates.map((g) => g.id).sort());
@@ -611,7 +599,6 @@ describe('kb.gates', () => {
       const s = makeSandbox();
       try {
         tree.clean(s);
-        // A generator's clean tree is one it has written.
         if (args.includes('--check')) await capture(mod.spec, [], s.dir);
 
         const before = s.snapshot();
@@ -632,8 +619,6 @@ describe('kb.gates', () => {
         const findings = planted.err.split('\n').filter((l) => l.startsWith(`[${row.id}] FAIL`) || (tree.rules === true && /^[A-Z]+-[0-9]+ /.test(l)));
         expect(findings.length, row.id).toBeGreaterThan(0);
         for (const line of findings) {
-          // A file-shaped finding matches exactly one pattern; `[name] FAIL: `
-          // names no file and matches none, by design.
           expect(matcherOwners(line), line).toHaveLength(line.startsWith(`[${row.id}] FAIL: `) ? 0 : 1);
         }
       } finally {
@@ -718,13 +703,11 @@ describe('kb.data', () => {
     sb.linkRepo('node_modules');
     sb.write('.gitignore', 'node_modules\n');
     sb.write(SRC, `${JSON.stringify(gatesRegistry((r) => (r.gates = [realRow('vocabulary', 'Vocabulary bans', 'tools/src/gates/check-vocabulary.ts')])), null, 2)}\n`);
-    // A gate over committed files runs clean, its allowlist empty.
     glossaryTree(sb);
     sb.commit('clean');
     const clean = await wholeSet();
     expect(clean.status, clean.output).toBe(0);
 
-    // One unrecognized thing is planted: exit 1, one finding naming that file.
     glossaryTree(sb, true);
     const planted = await wholeSet();
     expect(planted.status).toBe(1);
@@ -732,7 +715,6 @@ describe('kb.data', () => {
       '[vocabulary] FAIL docs/planted.md:3: use "widget" not "gizmo"',
     ]);
 
-    // An allowlist entry with a non-empty reason exits 0; blanking the reason exits 1.
     const entry = { name: 'planted-page', match: 'docs/planted.md', reason: 'Rewritten in the next change.', owner: 'O', since: '2026-09-24' };
     sb.write(VOCABULARY_ALLOWLIST, allowlistJson([entry]));
     const excused = await wholeSet();
@@ -743,7 +725,6 @@ describe('kb.data', () => {
     expect(blank.status).toBe(1);
     expect(blank.err).toContain(`[vocabulary] FAIL ${VOCABULARY_ALLOWLIST}: entry "planted-page" has an empty reason`);
 
-    // Deleting the plant but keeping its entry, the whole-set run exits 1, naming the entry.
     sb.write(VOCABULARY_ALLOWLIST, allowlistJson([entry]));
     sb.rm('docs/planted.md');
     const leftover = await wholeSet();
@@ -762,7 +743,6 @@ describe('kb.data', () => {
 });
 
 describe('kb.harness', () => {
-  /** The five harness gates (harness-C1): id, name and program. */
   const HARNESS = [
     ['context-layers', 'Context layers', 'tools/src/gates/check-context-layers.ts'],
     ['harness-shape', 'Harness shape', 'tools/src/gates/check-harness.ts'],
@@ -771,13 +751,8 @@ describe('kb.harness', () => {
     ['inbox-cap', 'Trap inbox cap', 'tools/src/gates/check-inbox.ts'],
   ] as const;
   const IDS = HARNESS.map(([id]) => id);
-  /** The same five, as real rows over the sandbox. */
   const harnessRows = (): Gate[] => HARNESS.map(([id, name, program]) => realRow(id, name, program));
 
-  /**
-   * A tree all five pass: layers, a harness under .claude/, a Makefile and a
-   * page fence that hold, an inbox of three.
-   */
   function harnessSandbox(): void {
     sb.linkRepo('node_modules');
     sb.write('.gitignore', 'node_modules\n');
@@ -813,7 +788,6 @@ describe('kb.harness', () => {
     }
     expect(lines.at(-1)).toBe(`✗ 5 of 5 gate(s) failed: ${IDS.join(', ')}`);
 
-    // Each holds one registry row in the real registry (harness-C2).
     const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, SRC), 'utf8')) as Registry;
     for (const [id, , program] of HARNESS) {
       const rows = real.gates.filter((g) => g.id === id);
@@ -832,7 +806,6 @@ describe('kb.harness', () => {
       expect(r.err.split('\n').filter((l) => l.includes(`  [${id}] `)), id).toHaveLength(1);
     }
 
-    // Each run alone, as its row runs it, with `--nope`: exit 2, changing no file.
     for (const row of harnessRows()) {
       const before = sb.snapshot();
       const alone = run('bash', ['-c', `${row.command} --nope`], sb.dir);
@@ -852,7 +825,6 @@ describe('kb.harness', () => {
     expect(green.status, green.output).toBe(0);
     expect(green.err).toContain('[harness-shape] 4 folders under .claude/, all listed; 1 skill');
 
-    /** Every finding line a whole-set run printed, from any gate. */
     const everyFinding = (err: string): string[] => err.split('\n').filter((l) => / FAIL /.test(l) && l.startsWith('['));
 
     sb.write('.claude/stray/notes.md', 'x\n');
@@ -874,7 +846,6 @@ describe('kb.harness', () => {
     expect(skill.status, skill.output).toBe(1);
     expect(everyFinding(skill.err)).toEqual([finding]);
     expect(skill.err.split('\n').at(-1)).toBe('✗ 1 of 2 gate(s) failed: harness-shape');
-    // The same tree, the gate alone: one finding, naming that skill's file.
     const alone = await capture(shapeGate, [], sb.dir);
     expect(alone.status).toBe(1);
     expect(alone.out).toBe('');
@@ -899,14 +870,6 @@ describe('kb.harness', () => {
 });
 
 describe('kb.learning', () => {
-  /**
-   * The learning set as real rows over the sandbox: the edges, the graph built
-   * from them and its check, the graph's own gate, the page block, and the
-   * paths. learning-O1 and learning-O2 name the frontmatter gate, which judges
-   * `status` and `level`, and the structure gate. The frontmatter gate is here;
-   * the stages are the learning-paths gate's, the one owner of that check
-   * decided at the wave-1 merge, so the structure gate has no part in this set.
-   */
   const learningRows = (): Gate[] => [
     realRow('relations', 'Relations closed and paired', 'tools/src/gates/check-relations.ts'),
     {
@@ -918,7 +881,6 @@ describe('kb.learning', () => {
     realRow('learning-paths', 'Learning paths resolve', 'tools/src/gates/check-learning-paths.ts'),
   ];
 
-  /** The source tree with the graph built from it, and the learning set registered. */
   async function built(edges: readonly unknown[] = EDGES, statuses: Readonly<Record<string, string | null>> = {}): Promise<void> {
     sb.linkRepo('node_modules');
     sb.write('.gitignore', 'node_modules\n');
@@ -930,7 +892,6 @@ describe('kb.learning', () => {
 
   it('learning-O1: both children built — each gate and the reference check exit 0 with one line and no stderr; the page regenerates byte for byte', async () => {
     await built();
-    // The scenario's tree: every record resolves (the gate below), and every page declares a status.
     const pages = frontmatterMany(sb.dir, ALL_ROWS.map((r) => r.source));
     for (const [page, fm] of pages) {
       expect(STATUSES, page).toContain(fm['status']);
@@ -960,12 +921,6 @@ describe('kb.learning', () => {
   });
 
   it('learning-O2: a cycle in the graph and one page without its status line — the whole set exits 1, exactly two findings, one per file', async () => {
-    // A recorded deviation: the graph is built from the relations file, and the
-    // relations gate reads a two-page cycle (a requires b, b requires a) as one
-    // directed edge written both ways round — a finding of its own beside the
-    // cycle. So the shortest cycle that is one finding is three pages long. The
-    // cycle's finding sits at its first edge in the relations file, the file an
-    // author changes, and names the others.
     await built([...EDGES, { a: 'delta', verb: 'prerequisite', b: 'alpha', note_a: '', note_b: '' }], { gamma: null });
     const r = await wholeSet();
     expect(r.status, r.output).toBe(1);
@@ -983,7 +938,6 @@ describe('kb.learning', () => {
 });
 
 describe('kb.generation, on the real tree', () => {
-  /** Every generator that owns committed text under docs/: each registered row under tools/src/gen that runs with --check. */
   async function generators(): Promise<GateSpec[]> {
     const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, SRC), 'utf8')) as Registry;
     const programs = real.gates
@@ -997,7 +951,7 @@ describe('kb.generation, on the real tree', () => {
     return specs;
   }
 
-  it('generation-O2 (real tree): every generator runs again over the committed tree — no byte changes, and every freshness check exits 0', { timeout: 180_000 }, async () => {
+  it('generation-O2 (real tree): every generator runs again over the committed tree — no byte changes, and every freshness check exits 0', { timeout: REAL_TREE_TIMEOUT }, async () => {
     sb.copyRepo('docs');
     const gens = await generators();
     expect(gens.map((g) => g.name)).toEqual(expect.arrayContaining(['gates-fresh', 'prerequisites-fresh', 'relations-fresh', 'tours-fresh']));

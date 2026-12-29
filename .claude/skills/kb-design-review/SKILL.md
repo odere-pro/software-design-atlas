@@ -108,7 +108,7 @@ Findings only, severity-ranked, every one anchored to a stable id.
 |---|---|
 | **CRITICAL** | a factual error or a fabricated product/API claim that ships to a public site |
 | **HIGH** | a contract violation the build cannot catch — an uncovered FR, a missing NFR dive, a block that renders wrong |
-| **MEDIUM** | shape drift — over-long list, essay where a ledger belongs, collapsed sketch |
+| **MEDIUM** | shape drift — over-long list, essay where a ledger belongs, a sketch longer than its point |
 | **LOW** | wording, register, a missing prose link |
 
 Each finding: the anchor (`…#tradeoffs-con-2`), the rule it fails — the owning skill plus the

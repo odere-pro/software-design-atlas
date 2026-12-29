@@ -1,10 +1,3 @@
-/**
- * Where pages and hubs land. The small structure below has every shape the
- * real file has — a nested chain, an area whose pages live in a sibling's
- * folder (explicit routes), a row with no route — and one case reads the real
- * file, so the suite notices if the real areas stop placing.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,12 +8,9 @@ import {
   areaChain,
   areaFolder,
   fromPageTree,
-  hubContentPath,
   isHubRoute,
-  isRoute,
   linkPage,
   navOf,
-  pageContentPath,
   isFolderStub,
   placedHubs,
   placedPages,
@@ -93,10 +83,10 @@ describe('areaChain', () => {
 describe('placedPages', () => {
   it('takes a row’s route when it has one, and builds one from the area folder otherwise', () => {
     const pages = placedPages(tiny);
-    expect(pages.map((p) => [p.route, p.contentPath, p.rank])).toEqual([
-      ['/patterns/distributed/routing/api-gateway.html', 'patterns/distributed/routing/api-gateway.md', 0],
-      ['/patterns/distributed/routing/sharding.html', 'patterns/distributed/routing/sharding.md', 1],
-      ['/hazards/god-object.html', 'hazards/god-object.md', 2],
+    expect(pages.map((p) => [p.route, p.rank])).toEqual([
+      ['/patterns/distributed/routing/api-gateway.html', 0],
+      ['/patterns/distributed/routing/sharding.html', 1],
+      ['/hazards/god-object.html', 2],
     ]);
     expect(pages[1]).toMatchObject({ area: 'distributed-scale', slug: 'sharding', label: 'Sharding' });
   });
@@ -104,12 +94,12 @@ describe('placedPages', () => {
 
 describe('placedHubs', () => {
   it('puts each hub beside its folder, a folder-less area where its folder would be', () => {
-    expect(placedHubs(tiny).map((h) => [h.area, h.route, h.contentPath])).toEqual([
-      ['patterns', '/patterns.html', 'patterns/index.mdx'],
-      ['distributed', '/patterns/distributed.html', 'patterns/distributed/index.mdx'],
-      ['distributed-routing', '/patterns/distributed/routing.html', 'patterns/distributed/routing/index.mdx'],
-      ['distributed-scale', '/patterns/distributed/scale.html', 'patterns/distributed/scale/index.mdx'],
-      ['hazards', '/hazards.html', 'hazards/index.mdx'],
+    expect(placedHubs(tiny).map((h) => [h.area, h.route])).toEqual([
+      ['patterns', '/patterns.html'],
+      ['distributed', '/patterns/distributed.html'],
+      ['distributed-routing', '/patterns/distributed/routing.html'],
+      ['distributed-scale', '/patterns/distributed/scale.html'],
+      ['hazards', '/hazards.html'],
     ]);
   });
 });
@@ -158,25 +148,9 @@ describe('isHubRoute', () => {
   });
 });
 
-describe('content paths and routes', () => {
-  it('maps a route onto the file Astro builds it from', () => {
-    expect(pageContentPath('/a/b/c.html')).toBe('a/b/c.md');
-    expect(hubContentPath('/a/b.html')).toBe('a/b/index.mdx');
-  });
-
-  it('tells a page route from anything else', () => {
-    expect(isRoute('/patterns/caching/cache-aside.html')).toBe(true);
-    expect(isRoute('patterns/x.html')).toBe(false);
-    expect(isRoute('/patterns/x/')).toBe(false);
-    expect(isRoute('/patterns/../x.html')).toBe(false);
-    expect(isRoute('//x.html')).toBe(false);
-  });
-});
-
 describe('rows from the page tree', () => {
-  it('tells a row copied from docs/ from one committed at its route or written by a generator', () => {
+  it('tells a page of docs/ from one that a program makes', () => {
     expect(fromPageTree({ source: 'docs/patterns/caching/cache-aside.md' })).toBe(true);
-    expect(fromPageTree({ source: 'site' })).toBe(false);
     expect(fromPageTree({ source: 'generated' })).toBe(false);
   });
 });
@@ -188,7 +162,7 @@ describe('the real structure file', () => {
     const hubs = placedHubs(real);
     const routes = [...pages.map((p) => p.route), ...hubs.map((h) => h.route)];
     expect(new Set(routes).size).toBe(routes.length);
-    for (const r of routes) expect(isRoute(r), r).toBe(true);
+    for (const r of routes) expect(r).toMatch(/^\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*\.html$/);
     expect(pages.length).toBeGreaterThan(300);
   });
 });

@@ -9,10 +9,9 @@ description: "Write or review the interface block (\"The interface — API desig
 data design must find no surprises here.** Endpoints are grouped by caller/audience,
 because the auth model follows the audience: the tenant's API key, the onboardee's
 magic-link token, the vendor's signed callback, the system's own outbound push. Every
-contract ships **collapsed** — a sketch fence, which the site renders as a closed
-`<details>`: eleven expanded contracts bury the grouping that is the block's actual
-argument. The surface has to be readable without opening anything, which is what the bold
-method+path and the one-line description are for. Two sections, in order: a short observations lead, then the endpoints in
+contract is a sketch fence, which the site shows open: eleven long contracts bury the grouping
+that is the block's actual argument, so trim each one. The surface has to be readable from the
+bold method+path and the one-line description alone. Two sections, in order: a short observations lead, then the endpoints in
 groups.
 
 ## The markup
@@ -82,7 +81,7 @@ Every endpoint appears in **exactly one** group, as one list item:
   two short ones. The rule is the point: "same `eventId`, so the client's dedup absorbs
   it" earns its line; "replays the webhook" does not.
 - **Contract** — an `http` sketch fence nested under the item (`summary=contract`),
-  holding trimmed HTTP; collapsed by default.
+  holding trimmed HTTP.
 
 ### Contract-sketch rules
 

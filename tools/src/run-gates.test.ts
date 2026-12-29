@@ -1,15 +1,3 @@
-/**
- * The collecting driver.
- *
- * What this suite defends is the reason the driver exists: `make validate`
- * reports EVERY finding in one run. The barrier to that is not the happy path
- * but the edits later made to this file, each of which could reintroduce a
- * first-failure exit. So the cases pin behaviour: three failing gates give
- * three findings and one exit; FAILFAST is the only way back to the old
- * behaviour; and a narrowed run never silently drops a gate it could not
- * narrow.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,9 +29,6 @@ describe('shellQuote', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Selection
-// ---------------------------------------------------------------------------
 const gate = (over: Partial<Gate>): Gate => ({
   id: 'g',
   name: 'G',
@@ -130,9 +115,6 @@ describe('parse', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The run
-// ---------------------------------------------------------------------------
 let sb: Sandbox;
 beforeEach(() => {
   sb = makeSandbox();
@@ -151,7 +133,6 @@ const writeRegistry = (gates: Gate[]): void => {
   sb.write('docs/data/gates.json', JSON.stringify(registry(gates), null, 2));
 };
 
-/** Run with the environment a test needs, and put it back whatever happens. */
 async function withEnv<T>(env: Record<string, string>, fn: () => Promise<T>): Promise<T> {
   const before = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
   Object.assign(process.env, env);
@@ -250,10 +231,6 @@ describe('drive', () => {
   });
 
   it('asks PATH for a tool once, not once per gate that needs it', async () => {
-    // A stand-in `bash` first on PATH logs every `command -v` it is handed,
-    // then runs the real one. The tool name is this test's own: the answers
-    // are kept for the life of the module, so a name another test asked
-    // about would be looked up zero times here.
     const bin = path.join(sb.dir, 'shim');
     fs.mkdirSync(bin);
     const log = path.join(sb.dir, 'lookups.log');
@@ -274,13 +251,19 @@ describe('drive', () => {
   });
 
   it('fails a gate a signal ended, and names the signal in the replay', async () => {
-    // `close` hands back a null code when a signal, not a return, ended the
-    // process. A gate the OOM killer took never said it was clean.
     writeRegistry([gate({ id: 'a', name: 'A', local_command: 'kill -TERM $$' })]);
     const r = await capture([]);
     expect(r.status).toBe(1);
     expect(r.err).toContain('\n   a was ended by SIGTERM before it exited\n');
     expect(r.err).toContain('✗ 1 of 1 gate(s) failed: a');
+  });
+
+  it('replays a character whose bytes came in two writes as that character', async () => {
+    const split = "printf '\\342' >&2; sleep 0.3; printf '\\234\\227 broken\\n' >&2; exit 1";
+    writeRegistry([gate({ id: 'a', name: 'A', local_command: split })]);
+    const r = await capture([]);
+    expect(r.err).toContain('✗ broken');
+    expect(r.err).not.toContain('\uFFFD');
   });
 
   it('--list prints the selection and runs nothing', async () => {
@@ -372,6 +355,16 @@ describe('changedFiles', () => {
     expect(changedFiles(sb.dir)).toEqual(['committed.md', 'untracked.md']);
   });
 
+  it('names a changed file whose name is not ASCII, as it is on disk', () => {
+    sb.write('base.md', 'base\n');
+    sb.commit('base');
+    sb.git('checkout', '-q', '-b', 'work');
+    sb.write('café.md', 'changed\n');
+    sb.commit('work');
+    sb.write('naïve.md', 'new\n');
+    expect(changedFiles(sb.dir)).toEqual(['café.md', 'naïve.md']);
+  });
+
   it('never names a file the change deleted — a gate cannot read one', () => {
     sb.write('gone.md', 'x\n');
     sb.commit('base');
@@ -415,8 +408,6 @@ describe('--changed with nothing to compare against', () => {
 
 describe('oracle scenarios', () => {
   it('driver-O1: every finding in registry order, narrowing by the merge base, repair ignoring change, misuse starting nothing', async () => {
-    // Rows a, b, c: a waits a second then fails with one finding, b prints one
-    // line and passes, c fails at once.
     const rows = [
       gate({
         id: 'a',
@@ -441,7 +432,6 @@ describe('oracle scenarios', () => {
     expect(whole.status).toBe(1);
     expect(whole.out).toBe('');
     const err = whole.err.split('\n');
-    // c finished first, but a's block comes first; b gets none.
     const aAt = err.indexOf('[a] FAIL docs/a.md: slow and wrong');
     const cAt = err.indexOf('[c] FAIL docs/c.md:3: fast and wrong');
     expect(aAt).toBeGreaterThan(-1);
@@ -461,8 +451,6 @@ describe('oracle scenarios', () => {
     const progress = err.filter((l) => /^ {2}[✓✗] /.test(l)).map((l) => l.trim()[2]);
     expect(progress.indexOf('C')).toBeLessThan(progress.indexOf('A'));
 
-    // --changed on a branch whose trunk moved: one changed page and one
-    // untracked, unignored file, and nothing after the merge base.
     const narrow = [
       gate({ id: 'pages', local_command: "printf '%s\\n' > pages-args.txt", scans: ['docs/**/*.md'], positional: true }),
       gate({ id: 'json', local_command: 'touch json-ran', scans: ['**/*.json'] }),
@@ -488,18 +476,15 @@ describe('oracle scenarios', () => {
     expect(sb.exists('json-ran')).toBe(false);
     expect(sb.read('globless-args.txt')).toBe('0\n');
 
-    // Nothing matching: exit 0 with a summary line.
     writeRegistry([narrow[1] as Gate]);
     const none = await capture(['--changed']);
     expect(none.status).toBe(0);
     expect(none.out.split('\n')).toHaveLength(1);
 
-    // The repair run ignores what changed.
     writeRegistry([gate({ id: 'fixer', local_command: "sh -c 'touch fixed' --", fixable: true, scans: ['nothing/**'] })]);
     expect((await capture(['--fix'])).status).toBe(0);
     expect(sb.exists('fixed')).toBe(true);
 
-    // An unknown flag exits 2, starting no gate.
     sb.rm('fixed');
     expect((await capture(['--fix', '--nope'])).status).toBe(2);
     expect(sb.exists('fixed')).toBe(false);
@@ -508,7 +493,6 @@ describe('oracle scenarios', () => {
 
 describe('the real registry', () => {
   it('drives every row that declares a local command, in registry order', async () => {
-    // testing-C4: the rows are recounted from the registry's JSON here.
     const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs/data/gates.json'), 'utf8')) as Registry;
     const local = real.gates.filter((g) => g.local_command !== undefined && (g.local_target ?? 'validate') === 'validate');
     sb.copyRepo('docs/data/gates.json');
@@ -520,7 +504,6 @@ describe('the real registry', () => {
 });
 
 describe('main', () => {
-  // Driven in-process with argv, the exit code, stdout and stderr restored.
   const MODULE = new URL('./run-gates.ts', import.meta.url).href;
 
   async function asEntry(args: string[], entry = fileURLToPath(MODULE)): Promise<{ code: unknown; out: string; err: string }> {
@@ -559,9 +542,6 @@ describe('main', () => {
   });
 
   it('reports a rejected drive() through the console, its message when it is an Error', async () => {
-    // repoRoot() throws synchronously, but drive() is async, so the throw
-    // reaches main()'s own rejection handler rather than the caller directly
-    // — the one path in this driver that is not a plain finding or a misuse.
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-no-git-'));
     const before = process.cwd();
     process.chdir(outside);
@@ -574,5 +554,4 @@ describe('main', () => {
       fs.rmSync(outside, { recursive: true, force: true });
     }
   });
-
 });

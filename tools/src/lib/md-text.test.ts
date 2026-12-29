@@ -1,14 +1,8 @@
-/**
- * The shared markdown text helpers: what they escape, and — through the one
- * parser — that what they write reads back as the same plain text.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { parseKb, plainText, type Paragraph } from './kb-attrs.js';
-import { AUTOLINK_BREAK, autolinkBreaks, escapeLineStart, escapeMdText, guardTrailingBrace, relativeMd } from './md-text.js';
+import { AUTOLINK_BREAK, autolinkBreaks, escapeLineStart, escapeMdText, guardTrailingBrace, metaInline, relativeMd } from './md-text.js';
 
-/** The one paragraph a line of markdown parses to. */
 function para(md: string): Paragraph {
   const node = parseKb(md).tree.children[0];
   if (node?.type !== 'paragraph') throw new Error(`not a paragraph: ${md}`);
@@ -42,7 +36,6 @@ describe('autolinkBreaks', () => {
     expect(autolinkBreaks('mail john@example.com')).toEqual([9]);
     expect(autolinkBreaks('www.example.com')).toEqual([3]);
     expect(autolinkBreaks('(https://a.io)')).toEqual([6]);
-    // GFM links `www.b` inside `a.www.b`: a `.` is an allowed previous character.
     expect(autolinkBreaks('a.www.b')).toEqual([5]);
   });
 
@@ -50,7 +43,6 @@ describe('autolinkBreaks', () => {
     expect(autolinkBreaks('plain words, a@b, 10:30, www, www.x_, /persons/{id}')).toEqual([]);
     expect(autolinkBreaks('path/john@example.com')).toEqual([]);
     expect(autolinkBreaks('xwww.example.com')).toEqual([]);
-    // A single-label host has fewer than the two domain parts the pass requires.
     expect(autolinkBreaks('visit https://localhost/page now')).toEqual([]);
   });
 
@@ -94,5 +86,20 @@ describe('relativeMd', () => {
   it('links between markdown files the way today links between pages', () => {
     expect(relativeMd('docs/patterns/a/x.md', 'docs/patterns/a/y.md')).toBe('./y.md');
     expect(relativeMd('docs/patterns/a/x.md', 'docs/themes/t.md')).toBe('../../themes/t.md');
+  });
+});
+
+describe('metaInline', () => {
+  it('splits fence meta text into words and code spans', () => {
+    expect(metaInline('a `b` c')).toEqual([
+      { type: 'text', value: 'a ' },
+      { type: 'inlineCode', value: 'b' },
+      { type: 'text', value: ' c' },
+    ]);
+    expect(metaInline('`` x`y `` end')).toEqual([
+      { type: 'inlineCode', value: 'x`y' },
+      { type: 'text', value: ' end' },
+    ]);
+    expect(metaInline('')).toEqual([]);
   });
 });

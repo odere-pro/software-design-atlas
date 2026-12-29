@@ -10,15 +10,55 @@ plan) is not touched.
 - [x] P0 — Safety and baseline
 - [x] P1 — Plugins, `devkit.toml`, three make targets
 - [x] P2 — Context docs: `AGENTS.md` + `TODO.md`
-- [ ] P3 U1 — Spike
-- [ ] P3 U2 — Shell
-- [ ] P3 U3 — Page parts
-- [ ] P3 U4 — Hubs, home, map pages, marks
-- [ ] P3 U5 — Tools, gates, local run
-- [ ] P3 U6 — Folder docs, rules, skills
-- [ ] P4 — No comments
-- [ ] P5 — Review
-- [ ] P6 — History
+- [x] P3 U1 — Spike (not committed)
+- [x] P3 U2 — Shell
+- [x] P3 U3 — Page parts
+- [x] P3 U4 — Hubs, home, map pages, marks
+- [x] P3 U5 — Tools, gates, local run
+- [x] P3 U6 — Folder docs, rules, skills
+- [x] P4 — No comments
+- [x] P5 — Review
+- [x] P6 — History
+
+### State on 2026-12-29
+
+P3 is done. The site has the kit only. Its gates, unit tests, browser flows and docs are new, and
+`make site-serve` runs it on this computer.
+
+P4 is done. No code of the repo has a comment, and the `no-comments` gate holds each folder but
+`plans/`. The reasons are in the `AGENTS.md` and `DESIGN.md` of each folder.
+
+P5 is done. The open findings are rows of the `TODO.md` files.
+
+The site. Each number is a measurement before and after the fix:
+
+| Finding | Before | After |
+|---|---|---|
+| The filter of a hub and the web font move the page on a phone (layout shift, `hazards.html`) | 0.115 | 0.018 |
+| The same on `marks.html` | 0.102 | 0.025 |
+| The live server reads all pages before it shows the first one | 50 s, then 56 s | 10.5 s, then 0.3 s |
+| An edit under `docs/` does not show on the live server | never | after a reload |
+| A page that the browser keeps for Back shows old marks | old marks | new marks |
+| A new version of Mermaid shows the old drawings | old drawings | draws again |
+
+No fault: 492 loads (each fourth page at 320, 390, 768 and 1280 px) have no sideways scroll, no
+control under 24 px and no motion with reduced motion on. One key in the search costs 1 ms. Marks
+in 2 tabs agree. Two builds can write the diagram cache at the same time.
+
+The tools engine:
+
+| Finding | After |
+|---|---|
+| Two `kb.mjs` writers at the same time lost an edge | Each edge stays, or the second writer gets an error |
+| A stopped sync left vectors of two model builds | One build only |
+| A client that left kept its HTTP slot | The slot is free, and a write runs on |
+| Two processes could take one stale lock | One process takes it |
+| `kb.mjs ls` used 63 ms of processor time for each call | 7.3 ms |
+| `kb.mjs find` and `brief` used 60 ms and 59 ms | 33.5 ms and 32.8 ms |
+| The file store wrote 3,488 MB for one sync | 191 MB |
+
+The gates and the driver have no fault. On a loaded machine the test suite passed its time limits, so
+a test that reads each page has 30 minutes. The limit only stops a test that hangs.
 
 ## Baseline
 
@@ -35,8 +75,6 @@ Measured on the untouched tree (`5bb1045`), 2026-12-29.
 | Main stylesheet | 80,171 bytes |
 | Pictures | 7 pages, 4 widths, 2 themes, in `~/Git/_backups/atlas-shots-2026-12-29` |
 
-- npm 11.17 does not link the `esbuild` command, because its install script is denied. A build then
-  stops with exit 127. Until U5 removes the bundle: `ln -s ../esbuild/bin/esbuild node_modules/.bin/esbuild`.
 - The whole `make validate` took 26 minutes under a load of 200 and six tests timed out. They pass
   on a quiet machine, so time it again in P5.
 
