@@ -1,0 +1,888 @@
+{
+ "skill": "kb-design-fix",
+ "kind": "design",
+ "how": "Export the tree at `before`, put the skill of today in it, and give one new agent the page id and `faults`. A second new agent judges each fault of `must_be_gone` and looks for new ones with references/change-check.md. A case passes when each is gone and the fix made none at MEDIUM or above.",
+ "sets": "`tuned`: the skill was written with these faults, so a pass shows only that it still works on known faults. `test`: the six pages of the test. `unseen`: pages that no rule of the skill comes from; only these say something about a new page. The six `test` cases hold the faults of the first blind read of 2026-12-26, so they are now known faults too: rules of the skill come from them. The two `unseen` cases ran one time on 2026-12-26: each given fault closed, the fix made 5 new faults at MEDIUM or above that were mended, and the blind read after gave 3.8 and 3.4.",
+ "cases": [
+  {
+   "id": "bitly",
+   "set": "tuned",
+   "before": "97615db9",
+   "after": "9b621c99",
+   "source": "second fresh review of November 2026 and its fix round",
+   "faults": [
+    {
+     "key": "F-A-A1",
+     "severity": "HIGH",
+     "section": "sizing",
+     "quote": "above the 12,000 IOPS baseline of a 600 GB general-purpose volume (ebs-gp3, RDS note, comfort line)",
+     "problem": "The 12,000 IOPS figure is the volume's baseline, but build picks db.r8g.xlarge, whose EBS-optimized baseline is about 6,000 IOPS (40,000 only as a 30-minute daily burst). Sustained uncached capacity is then 6,000 / 2 = 3,000 reads/s, not 12,000 / 2 = 6,000: off by 2x. The growth step-1 threshold (6,000/s) and the 10,000 IOPS watch line rest on the higher figure.",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-1",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "An allocated code that lands on an alias fails its insert, and the instance retries with its next id.",
+     "problem": "An allocated code that collides with an alias is handled by a silent retry in dive 1, but the upkeep block pages someone and advances the sequence on any allocated-code collision",
+     "state_in_november": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "F-A-A1",
+    "X-1"
+   ]
+  },
+  {
+   "id": "design-distributed-cache",
+   "set": "tuned",
+   "before": "97615db9",
+   "after": "9b621c99",
+   "source": "second fresh review of November 2026 and its fix round",
+   "faults": [
+    {
+     "key": "F-A-A1",
+     "severity": "MEDIUM",
+     "section": "requirements",
+     "quote": "Set a key only if it is absent. Of concurrent callers, exactly one succeeds.",
+     "problem": "Dive 2 (deepdives-li-6) says for up to 20 s two clients may name different owners and both store the key; a set-if-absent in that window, or after the lock's owner dies and returns empty, lets two callers succeed. FR-4 holds only within one ring view, so the two blocks contradict.",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "F-B-B3",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "The deploy tool reboots one node through the cloud API, then waits until the fleet hit ratio is within 0.5 point of its earlier value.",
+     "problem": "The cache nodes are 60 managed ElastiCache replication groups, and the service also restarts nodes itself for maintenance and service updates in each group's maintenance window. The page never says to stagger those windows or apply updates through the deploy tool, so several nodes can restart together, breaking NFR-6.",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-1",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "Set a key only if it is absent. Of concurrent callers, exactly one succeeds.",
+     "problem": "Set-if-absent promises exactly one winner, but during a ring change two clients can each store the key on different owners",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-2",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "etcd would be a cluster to run for 60 small items.",
+     "problem": "The architecture argues against etcd for the membership store, while the build stack offers etcd as the alternative",
+     "state_in_november": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "F-A-A1",
+    "F-B-B3",
+    "X-1",
+    "X-2"
+   ]
+  },
+  {
+   "id": "instagram",
+   "set": "tuned",
+   "before": "97615db9",
+   "after": "9b621c99",
+   "source": "second fresh review of November 2026 and its fix round",
+   "faults": [
+    {
+     "key": "F-A-A2",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "At 200 queries of half a unit each, a cap of 400/s costs 40,000 read units/s.",
+     "problem": "Dive 4 rebuilds celebs 'from the follow list and flags', and the celebrity flag lives on the User item (entities-li-1), so each rebuild also reads 200 followee User items: 200 x 0.5 = 100 units, plus about 1.5 for the follow-list query. Per rebuild about 201 units, not 100; at the 400/s cap 400 x 201 = 80,400 units/s. Store reads become 49,000 + 80,400 = 129,400 units/s, over the 100,000/s raise in build-stack-8.",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "F-A-A3",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A read rebuilds the feed from each followee's newest 3 posts and celebs from the follow list and flags, once per user, capped at the Right-sizing rate.",
+     "problem": "FR 3 promises the newest 200 posts from followed accounts with none skipped, but a rebuilt feed holds at most 3 posts per followee, and a celebrity contributes at most its newest 20 (entities-li-6). A user following 20 accounts gets at most 60 posts after a rebuild, and older posts appear while newer ones from busy accounts are missing. Neither requirements nor tradeoffs state this degradation.",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-1",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "Serve a page in three round trips of a few milliseconds each: feed range, celebrity lists, one batched metadata read.",
+     "problem": "Hydration is described as one batched read, but braced post:{post_id} keys each land on their own slot, so a multi-key read per slot is one key per read (up to 20 reads per page)",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-2",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "Read a feed of the newest 200 posts from the accounts you follow, newest first, paged by cursor; no post repeats or is skipped while new posts arrive.",
+     "problem": "FR 3 fixes the feed at the newest 200 posts, while the scaling dive allows shortening the 200-entry feed instead of adding shards",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-3",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "Read a feed of the newest 200 posts from the accounts you follow, newest first, paged by cursor; no post repeats or is skipped while new posts arrive.",
+     "problem": "FR 3 promises the newest 200 posts from followed accounts, but a rebuilt feed (5% of daily users after a week away) holds only each followee's newest 3 posts",
+     "state_in_november": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "F-A-A2",
+    "F-A-A3",
+    "X-1",
+    "X-2",
+    "X-3"
+   ]
+  },
+  {
+   "id": "robinhood",
+   "set": "tuned",
+   "before": "97615db9",
+   "after": "9b621c99",
+   "source": "second fresh review of November 2026 and its fix round",
+   "faults": [
+    {
+     "key": "X-1",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "The gateway sends it on its recorded session, with the client order id, within a 1 s deadline.",
+     "problem": "Gateway deadline: a 1 s send deadline versus deadline refusal that is said to keep the 200 ms budget",
+     "state_in_november": "closed"
+    },
+    {
+     "key": "X-2",
+     "severity": "HIGH",
+     "section": "",
+     "quote": "The gateway sends it on its recorded session, with the client order id, within a 1 s deadline.",
+     "problem": "Gateway send deadline is 1 s, yet refusing past the deadline is said to keep the 200 ms order budget",
+     "state_in_november": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "X-1",
+    "X-2"
+   ]
+  },
+  {
+   "id": "bookmyshow",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "bd17b402",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k9",
+     "severity": "HIGH",
+     "section": "sizing",
+     "quote": "Recovery. Reading 3.1 million rows at an assumed 200,000 a second takes 16 s, inside NFR-7.",
+     "problem": "The start-up purge in dive 5 is not counted. It calls delete once per ended reservation, and each delete is one store transaction of about 5 ms: 131,040 × 0.9 = 117,936 × 5 ms = 590 s. If a crash causes the first restart of the day, the service is back after about 10 minutes, not 60 s.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k15",
+     "severity": "HIGH",
+     "section": "deepdives",
+     "quote": "A row whose screening is absent from the schedule has ended: BookingSystem calls delete(confirmationId) for it before any Showtime exists.",
+     "problem": "Absence does not prove the end. The schedule runs from today, so a restart just after midnight drops a late show still running, against NFR-6. A truncated or wrong schedule file would delete live bookings for good. No entity holds an end time to check.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k3",
+     "severity": "MEDIUM",
+     "section": "tradeoffs",
+     "quote": "Serial commits. One store writer caps it near 100 commits a second.",
+     "problem": "At 5 ms a commit, one writer reaches 1 / 0.005 = 200 a second. Dive 3 gives 100 a second as the 50% busy point at which to move, not as the cap.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "requirements",
+     "quote": "a reservation is deleted at the first nightly restart after its screening ends",
+     "problem": "This and the rolling seven-day schedule depend on a nightly restart, but build names only systemd Restart=always or supervisord (build-stack-6), which restart a process after it exits. No block says what triggers the nightly restart, when, or that calls fail for at least 16 s meanwhile.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "requirements",
+     "quote": "a reservation is deleted at the first nightly restart after its screening ends, so the store holds at most 3.1 million rows.",
+     "problem": "3.1 million follows from the average of 60% sold and 2 seats a booking, so it is an expected size and not a maximum. Full houses at 2 seats a booking give 6,400 × 546 × 1.5 = 5.2 million rows, or 26 s to read. The page therefore states a limit that the design does not hold.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k13",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Validate, check all, store, then append. With A6 taken, A5 to A7 fails with SeatUnavailable([A6]) and changes nothing.",
+     "problem": "Neither the validation nor book checks startMs, so a screening that has already started or ended can still be booked until the next nightly restart, though search shows only future ones.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "tradeoffs",
+     "quote": "One disk. Losing it loses every reservation until a restore.",
+     "problem": "A restore is assumed, but build names no backup tool, schedule or destination, so there is nothing to restore from.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k22",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "The shopper never sees the confirmation id. At most one confirmation is lost for each call in flight at the crash.",
+     "problem": "The seats stay booked under an id nobody holds. A retry gets SeatUnavailable for the shopper's own seats, and they cannot be cancelled. No idempotency key or lookup is offered.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k9",
+    "k15",
+    "k3",
+    "k4",
+    "k6",
+    "k13",
+    "k16",
+    "k22"
+   ]
+  },
+  {
+   "id": "logging-service",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "bd17b402",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k3",
+     "severity": "HIGH",
+     "section": "build",
+     "quote": "FileSink — a FileChannel opened with APPEND, one write(ByteBuffer) per record.",
+     "problem": "FileChannel is interruptible: if a calling thread is interrupted before or during write, Java closes the channel and throws ClosedByInterruptException. One cancelled request thread therefore ends the file output for all 32 threads. The guard only counts the later failures, and nothing reopens the file.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k11",
+     "severity": "HIGH",
+     "section": "interface",
+     "quote": "write(text) -> None  # one system call; may raise",
+     "problem": "FileChannel.write returns the number of bytes written and may write only part of a record, for example as the disk fills, without an exception. The guard counts it as a success, and the next record joins the broken line. NFR-1 and the failed-write count both miss it.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "entities",
+     "quote": "Text line — 2026-11-16T09:30:00.123456Z INFO [worker-7] payment failed.",
+     "problem": "A message or thread name that contains a line break makes several text lines, and the later ones can look like real records. FR-4 asks for one plain-text line a record. JSON escapes the break, but no block says what the text formatter does.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Sink and ConsoleSink — an unbuffered FileOutputStream on FileDescriptor.out, one write(byte[]) per record.",
+     "problem": "FR-5 and GuardedSink.close() close every sink. Closing this stream closes the process's stdout, so all other output of the application fails after logger.close().",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "entities",
+     "quote": "GuardedSink — one per sink object, built by Logger: the lock, the failed-write count, a down flag, the last report time and a closed flag.",
+     "problem": "Each Logger builds its own guards, and ConfigError compares targets only inside one Logger. Two Logger objects in a process, both on stdout, hold two locks, so nothing in the design keeps their bytes apart. NFR-1 promises 0 mixed records on any output.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Watch — any \"write failed\" line on stderr; p99 of a log call above 50 µs; a caller stuck over 1 s; free disk under two days of file, 46 GB.",
+     "problem": "Nothing in the design or build measures call latency or detects a stuck caller, yet tradeoffs-con-1 says the stuck-caller alarm is the only guard against a stall.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k12",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "A remote output planned for later**: You want the network target to land as one new sink.",
+     "problem": "The guard holds its lock through a synchronous write. A healthy network write of 1 ms at 9,000 records a second needs 9 seconds of lock time a second, so NFR-2 fails. A remote output needs the queue rejected in dive 5, not one new sink. The trade-offs name only a stalled output.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "try_stderr(f\"logger {self.sink.target()}: {what}, {self.failed} failed\")\n        self.last_report, self.failed = now(), 0",
+     "problem": "report() sets the count to 0 even when try_stderr fails to print. Those failed writes then appear in no line, although NFR-3 says every failed write is counted in some line.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k17",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Formatter and PlainTextFormatter — a Java interface with DateTimeFormatter.ISO_INSTANT.",
+     "problem": "ISO_INSTANT prints 0, 3, 6 or 9 fraction digits, as the value needs. On Java 21 the clock can give nanoseconds, so lines show 9 digits, and sometimes 3 or none. FR-2 and the sample line need exactly microseconds.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k3",
+    "k11",
+    "k2",
+    "k4",
+    "k6",
+    "k9",
+    "k12",
+    "k16",
+    "k17"
+   ]
+  },
+  {
+   "id": "online-auction",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "refs/rescue/design-online-auction-round-1-page",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k3",
+     "severity": "HIGH",
+     "section": "deepdives",
+     "quote": "The API sets received_at and appends within 2 s or answers 503; its delivery timeout is 2 s, so no copy lands later.",
+     "problem": "A Kafka delivery timeout only stops the producer waiting; a request already sent can still be written later. The interface's '503 not appended' is then false: the bid may win, or land after the close marker.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k9",
+     "severity": "HIGH",
+     "section": "sizing",
+     "quote": "10M ÷ 50,000 per host, under the 65,535 file-descriptor bound (conn-ws-host, comfort line) = 200 stream hosts.",
+     "problem": "No spare hosts. Losing one of three zones leaves about 133 hosts; 10M / 133 = 75,000 each, over the page's own 65,535 bound, so NFR-4 fails despite the three-zone design.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "interface",
+     "quote": "POST /auctions { \"item\": { \"name\": \"…\", \"description\": \"…\", \"imageUrl\": \"…\" },  // or \"itemId\"",
+     "problem": "Creating a new item and auction carries no client id, and the two rows can sit on different shards. A retry after a lost reply lists the item twice; a crash between writes leaves one row.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Pub/sub — ElastiCache for Valkey, two cache.m7g.large shards plus replicas; or Valkey.",
+     "problem": "In a Valkey cluster an ordinary PUBLISH is forwarded to every node, so a second shard does not halve the load that Right-sizing divides by two. Only sharded pub/sub (SPUBLISH and SSUBSCRIBE) keeps a channel on one shard, and the page never names it.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "entities",
+     "quote": "reason text,                     -- low | late | unknown",
+     "problem": "A bid on an auction that does not exist gets reason 'unknown', but listed_month comes from the auction row and is part of the primary key. With no auction the insert has a null key and fails the whole batch, which the judge then replays without end and blocks its partition.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "PostgreSQL with Patroni on 16 EC2 m8g.4xlarge, a primary and standby per shard; or Citus.",
+     "problem": "Patroni needs a separate consensus store, such as a three-node etcd cluster, to elect a primary. It is not in the stack, the board or the cost, so automatic failover cannot run as listed.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k10",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "SELECT max_bid, end_at, status, version, listed_month\n  FROM auction WHERE auction_id = :a;",
+     "problem": "FR 2 accepts a bid only if it is at least the starting price. The judge's read does not fetch starting_price, and max_bid is null before the first bid, so the judge as written cannot reject a first bid below the starting price. No other block makes the check.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k13",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Pub/sub delivers at most once, so a client re-reads on reconnect and fetches its bid after 2 s without a result.",
+     "problem": "A watcher who stays connected never learns of a dropped high, for example when a judge dies after commit and before publish; replay republishes stored results only. The auction may see no further bid.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Services are stateless, and each shard fails over to its standby. Rejected: an asynchronous standby, which loses judged bids.",
+     "problem": "Each shard has one primary and one synchronous standby. The page does not say what happens when the standby is lost or after a failover: either commits stop, so results stop for that shard, or the primary runs alone and a second loss drops judged bids whose log offset is already committed.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k18",
+     "severity": "MEDIUM",
+     "section": "architecture",
+     "quote": "Auction store — relational shards, each with a readable synchronous standby. Forced by the row-write figure.",
+     "problem": "A PostgreSQL synchronous commit waits for the standby's flush, not its apply, by default. Standby reads can miss a committed high or bid result, including the re-read after reconnect.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k22",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "About $49,000 a month — at the stated peak all month, 14 months of bids kept; AWS list prices as of 2026-11, illustrative.",
+     "problem": "Internet data transfer for 500M views a day and live pushes to 10M streams is not priced or named as excluded, and it can change the total materially.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k3",
+    "k9",
+    "k1",
+    "k4",
+    "k6",
+    "k8",
+    "k10",
+    "k13",
+    "k16",
+    "k18",
+    "k22"
+   ],
+   "note": "The fix closed each fault, but the new text lost the page's own search case in the RAG recall gate, so the page is back at `before`. A pass on this case also needs a green `rag-eval`."
+  },
+  {
+   "id": "file-system",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "bd17b402",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "requirements",
+     "quote": "A path starts with / and has no empty segment and no trailing /.",
+     "problem": "Read literally, this rule rejects the path / itself, which has a trailing /. FR-3, FR-5 and the interface need / to parse so that delete and rename can raise IllegalOperation, and list(\"/\") is the only way to list the root. The error for createFolder(\"/\") or for a move to / is also not stated.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k7",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "FileSystem — no AWS service; Java 21 with ReentrantReadWriteLock, or C# 12 on .NET 8 with ReaderWriterLockSlim.",
+     "problem": "NFR-2 asks for every call within 1 ms, but both runtimes stop threads for garbage collection. With the default collectors and about 120 MB of live data, plus 400 copied lists of 10,000 entries a second, one pause can pass 1 ms. The page never mentions it.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k2",
+    "k7"
+   ]
+  },
+  {
+   "id": "camelcamelcamel",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "bd17b402",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k3",
+     "severity": "HIGH",
+     "section": "growth",
+     "quote": "Load balancer, two API instances, the notifier and a single-zone store. Meets FR 1 to 3 at 385 row writes/s at peak.",
+     "problem": "FR 3 includes 'If that price proves false, get a correction'. Step 2 says that before it 'No report is checked, so a false drop is never corrected'. Step 1 therefore does not meet FR 3.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k12",
+     "severity": "HIGH",
+     "section": "deepdives",
+     "quote": "re-arms thresholds where not armed and threshold_cents < cents;",
+     "problem": "A false drop to 1 cent disarms a 1,000-cent threshold and emails. The crawl finds 900 cents, still below the threshold, so nothing re-arms. The user gets a correction but never an alert for the true crossing to 900, which FR 3 promises.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A flagged change inserts a verify task in the ingest transaction. The crawler's reading goes through normal ingest without the flag check, so the true price becomes current.",
+     "problem": "Four crawler hosts share verify_task, but the page never says how a task is claimed, when it is deleted, or what a failed or blocked crawl does.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Crawler — four EC2 c8g.large, 16 public IPv4 addresses each; or Scrapy.",
+     "problem": "Sixteen public addresses on one instance need Elastic IPs on secondary private addresses. The default quota is 5 Elastic IPs a region, so 64 cannot be allocated without a raise, which the page does not mention.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k5",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "2 years = 14,600 index entries, about 54 pages of 8 KB. All cold, 174 × 54 = 9,400 IOPS",
+     "problem": "54 pages means about 30 bytes an entry. The price_chart entry is 8 header + 11 item code + padding + 8 time + 4 cents + 1 flag, aligned to 40, plus a 4-byte pointer = 44 bytes. That is at most 185 a page, so 79 pages or more, and 174 × 79 = 13,700 IOPS, over the 12,000 baseline.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "re-arms thresholds where not armed and threshold_cents < cents;",
+     "problem": "A false higher price re-arms thresholds within 10 s, before verification. The true low reading then sends a second email for the same crossing, against FR-3, and no correction covers it.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Each hour the crawler lists watched products with last_seen_at over 20 hours old, oldest first, and reads them after any verify tasks.",
+     "problem": "A product row is created only by a first view, and POST /subscriptions gives no answer for a product with no row. A threshold set from the website on such a product has no last_seen_at, so the backstop never lists it and the 24-hour coverage requirement fails.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k10",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Email, not included — 333,000 a day; no email price is listed.",
+     "problem": "10M emails a month at the SES list price of about $0.10 per 1,000 is about $1,000, two thirds of the $1,500 headline. The omission is stated, but its size is not, so the headline misleads.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "assume each threshold fires once a month: 10M ÷ 30 = 333,000 emails a day, 12/s at peak.",
+     "problem": "The design sends 333,000 emails a day, 12/s at peak and more on a sale day. A new SES account starts in a sandbox, and the usual first production quota is about 50,000 a day and 14/s. The page does not say to raise it.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "interface",
+     "quote": "The report endpoint is public, so every report carries a reporter token.",
+     "problem": "POST /reporters is open and has no limit. One script can take many tokens, and every change report from a new token makes a verify task. Tasks go before the backstop, so a flood over 64 a second breaks both the 5-minute check and the 24-hour coverage.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k3",
+    "k12",
+    "k2",
+    "k4",
+    "k5",
+    "k6",
+    "k8",
+    "k10",
+    "k15",
+    "k16"
+   ]
+  },
+  {
+   "id": "dropbox",
+   "set": "test",
+   "before": "cc5218ad",
+   "after": "bd17b402",
+   "source": "first blind read of 2026-12-26 (two readers, one checker) and the fix of round 1; data in plans/content-review/fable/kinds/design/data/loop1",
+   "faults": [
+    {
+     "key": "k3",
+     "severity": "CRITICAL",
+     "section": "deepdives",
+     "quote": "After a crash between steps 2 and 3, the upload id is gone but an object of the declared size exists at blobKey, so the retry continues at step 3.",
+     "problem": "A retry sent while the first complete still runs also reaches step 3. Nothing locks the Upload row. For an edit, the second call sees the new blobKey as the replaced one and deletes the live blob; for a new file, the name conflict deletes the object.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k18",
+     "severity": "HIGH",
+     "section": "deepdives",
+     "quote": "Peak leaves 3,090/s spare: 100,000 fetches drain in 32 s, inside NFR-3's 60 s. NFR-4 is waived during this drain.",
+     "problem": "The same dive says database failover takes about 2 minutes with metadata calls returning 503. If the lost zone held the primary, GET /changes fails for those 2 minutes, so devices cannot catch up within NFR-3's 60 s.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "When a gateway fails, its 25,000 devices reconnect after a random delay of up to 30 s: 833 fetches/s, inside one instance's 2,000.",
+     "problem": "NFR-3 allows 60 s for devices of a failed gateway, but the time to notice the failure is not counted. Keep-alive frames come every 30 s, so a device may need 30 s or more to see a silent loss. 30 + 30 s already uses the whole 60 s before the fetch. The zone-loss drain of 32 s in dive 3 has the same gap.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A device with an older cursor, or none, calls GET /files for the list and seq, then follows /changes.",
+     "problem": "GET /files is paged and each page returns a seq. If a file on page 1 changes while the device reads page 3, a device that keeps the last page's seq never sees that change. This breaks FR-5 and the claim that no change is skipped.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k5",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "(1) List parts and check the count and that sizes add up to the declared size, else return 409.",
+     "problem": "FR-1 allows 0-byte files, which give zero parts by this rule. S3 cannot complete a multipart upload with no parts, and nothing says the client sends one empty part.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Storage, $970 — 15,000 GB × $0.023 = 345, 120M writes × $0.005 per 1,000 = 600, 60M GETs × $0.0004 per 1,000 = 24.",
+     "problem": "15,000 GB is the mean of the first month only. Storage grows 30 TB a month, about $690 more on each later month's bill: near 360 TB and $8,300 a month after a year. The page gives only month 1, so the reader misses that storage overtakes egress.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k11",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Blob storage — S3, or MinIO. 7-day abort rule.",
+     "problem": "MinIO's open community edition was put into maintenance mode, with no new features and no regular community builds, so it is a poor open alternative for a new system.",
+     "state_after_round_1": "closed"
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "growth",
+     "quote": "a restore after one database loss can outlast NFR-5's budget (assumed). Add a synchronous standby in a second zone.",
+     "problem": "Step 2 is there to meet NFR-5, but devices still poll every 30 s, which sizing puts at 6,910 calls/s and 4 instances. One lost instance leaves 6,000/s and a lost zone leaves 4,000/s, both under the peak. NFR-5 therefore fails until step 3, and the page does not say so.",
+     "state_after_round_1": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k3",
+    "k18",
+    "k1",
+    "k4",
+    "k5",
+    "k8",
+    "k11",
+    "k15"
+   ]
+  },
+  {
+   "id": "ad-click-aggregator",
+   "set": "unseen",
+   "before": "7e87c45d",
+   "after": "c99bc766",
+   "source": "blind read of 2026-12-26 and one fix with the skill as it stood; no rule of the skill comes from this page. Data in plans/content-review/fable/kinds/design/data/loop4",
+   "faults": [
+    {
+     "key": "k1",
+     "severity": "HIGH",
+     "section": "sizing",
+     "quote": "Sketches at three grains: ≤36.5B × 4 B (a device, sparse) × 3 = 0.44 TB. 1.6 TB before compression: a 2 TB volume.",
+     "problem": "The minute rows include their keys, but the sketch rows do not. The ad_devices key is 8 + 8 + 1 + 8 = 25 B, so the sum is 36.5B × 3 × 29 B = 3.2 TB, and the total before compression is about 4.3 TB, not 1.6 TB. The 2 TB volume, the 4.4 GB recount write and the 4-hour rebuild all use the low figure. At 125 MiB/s, 4.3 TB takes about 9 h, over the 8.8 h yearly query budget.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k2",
+     "severity": "HIGH",
+     "section": "deepdives",
+     "quote": "A read keeps the highest version, so the recount wins over live rows and later replays.",
+     "problem": "The recount replaces only the keys that it writes. Take a double tap across a minute boundary: the first click is spilled at 12:00:59, the second is streamed at 12:01:00. Live counts the 12:01 row. The recount keeps the first click and writes only a 12:00 row, so the version 1 row at 12:01 stays and a read sums both. That breaks the at-most-once rule of NFR 8. Rows left by a stream-job bug stay in the same way.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k18",
+     "severity": "HIGH",
+     "section": "build",
+     "quote": "Lake writer — a second Flink job on that cluster; or Amazon Data Firehose.",
+     "problem": "Dive 4 starts the recount only when the lake writer's hourly marker objects exist. Firehose writes no watermark-closed markers, so with this choice the recount never starts, or starts on an incomplete day.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k7",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "ReplacingMergeTree rows, AggregatingMergeTree uniqCombined64(12) sketches, recount by cron; or Apache Pinot.",
+     "problem": "The design needs the store to run the recount as SQL over the lake and to merge sketches built from hashes on write. Pinot does not do the recount this way; the alternative would need a batch engine the page rejects.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "Recount — reads 2 days, 40 GB, ≤200M ids: 80 s at 500 MB/s (assumed). Writes 4.4 GB: 34 s.",
+     "problem": "A stream outage spills one object per click: one hour at the mean 1,160/s is about 4.2M tiny objects. Listing and reading them is not in the 80 s, and the 02:00 deadline is not checked for this case.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k12",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Rejected: a dedup set at the Click service: one more tier, which two concurrent copies both pass.",
+     "problem": "A shared set with an atomic set-if-absent lets only one of two concurrent copies pass, so the stated reason is false as written.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k13",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "Apache Flink on Amazon ECS: one m8g.large, three m8g.xlarge with 50 GB gp3; or Flink on Kubernetes.",
+     "problem": "There is one job manager. Flink's high-availability services need ZooKeeper or Kubernetes, and on ECS the page names neither. If the job manager is lost, a new one does not find the latest checkpoint by itself, so the job stays down or starts without its state until someone restores it.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k14",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "Spill — 200 ms of retries + a put under 100 ms p99 (assumed) = 300 ms.",
+     "problem": "NFR 3 asks for a p99 under 300 ms. This sum already equals 300 ms and leaves nothing for the load balancer, the signature check or the network. While the stream refuses, every click takes this path, so the target fails for the whole outage, although dive 3 says that it stays inside 300 ms.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "sizing",
+     "quote": "(dense: 4,096 registers × 6 bits) = 26 MB: 43 MB ÷ 125 MiB/s (ebs-gp3, comfort line) = 0.33 s.",
+     "problem": "This is one query alone on an idle volume. The same volume serves 170 queries a second and takes the live writes, the store's background merges and the recount. Four uncached year queries at once already take 1.3 s, over the target for any range up to one year.",
+     "state_after_the_fix": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k1",
+    "k2",
+    "k18",
+    "k7",
+    "k8",
+    "k12",
+    "k13",
+    "k14",
+    "k15"
+   ]
+  },
+  {
+   "id": "online-chess",
+   "set": "unseen",
+   "before": "7e87c45d",
+   "after": "c99bc766",
+   "source": "blind read of 2026-12-26 and one fix with the skill as it stood; no rule of the skill comes from this page. Data in plans/content-review/fable/kinds/design/data/loop4",
+   "faults": [
+    {
+     "key": "k9",
+     "severity": "HIGH",
+     "section": "sizing",
+     "quote": "1,389 × 86,400 = 120M games a day at peak, × 31 days = 3.7 TB, 155 GB per shard.",
+     "problem": "The sum omits rating_change: 2 × 120M = 240M rows a day, which no block partitions or deletes. At about 100 B with its index that is 24 GB a day, 1 GB per shard per day, without end. Build buys 7,680 GB ÷ 48 = 160 GB a volume, so 155 GB of games already leaves 5 GB for this table, indexes, log and dead row versions.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k16",
+     "severity": "HIGH",
+     "section": "entities",
+     "quote": "Pool — a sorted set per time control: member the player id and wait start, score the rating.",
+     "problem": "The member contains the wait start, so a second POST from the same player (client retry, second tab, or a post after an API node died) adds a second member. The script in dive 4 removes only one, so the player can be booked twice or paired with himself. No step removes a member at the 204 or after a node crash. FR 1 allows a second game only after a fast-store failover.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "build",
+     "quote": "PostgreSQL with Patroni on 48 EC2 m8g.4xlarge, a primary and standby per shard; or Citus.",
+     "problem": "Patroni needs a consensus store such as etcd, normally three nodes, to elect a primary. Neither the stack nor the cost has it. The page also gives no failover time for a shard, and Patroni's default leader lease is 30 s, longer than the 10 s resume in NFR 2 if the lost server is a primary.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k3",
+     "severity": "MEDIUM",
+     "section": "growth",
+     "quote": "Holds about 24,000 games. About $1,900 a month.",
+     "problem": "At the page's own prices: store pair $1,104, five game servers $346, five c8g.large $290 and two cache nodes $256 make $1,996. Traffic for 24,000 games adds 4.8% of $13,500 = $648, and the load balancer adds more. The total is about $2,700.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "Per player it inserts a rating change keyed on player and game; only if that lands does it add the Elo delta from the pairing-time ratings.",
+     "problem": "The insert and the rating update are not said to be one transaction. A crash between them leaves the change row, so the retry skips the delta and then marks the game rated: the rating change is lost.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k5",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A new owner restarts the mover's clock from the row, so the pause is not charged; a player's own disconnect does not stop it.",
+     "problem": "The row holds the clocks as of the last move. The restart therefore also refunds all the time the mover had thought before the crash, which can be minutes. NFR 2 promises frozen clocks, and the trade-offs say only that clocks freeze.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "architecture",
+     "quote": "GS -->|\"1 · guarded append, then 2 · broadcast\"| Store",
+     "problem": "The arrow runs from the game servers to the game store, but the broadcast goes to the two players. The figure shows the broadcast as sent to the store, and has no arrow that carries a move to the opponent.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k14",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A client that loses its socket, or hears no ping for 4 s, asks the API for the owner.",
+     "problem": "Takeover is driven only by clients. If the owner dies while both players are away, nobody claims the game, no flag or abort timer runs, and it never ends (FR 2).",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k17",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "While a shard fails over, owners freeze its games' clocks and retry the append, broadcasting nothing.",
+     "problem": "If the first append committed but its reply was lost, the retry matches no row because ply moved on. Dive 2 reads no row as being fenced, so the rightful owner sends moved and the move is never broadcast.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k19",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "RETURNING generation, moves, white_ms, black_ms;",
+     "problem": "The new owner gets no result, players or time control, and no statement shows the result write. It can resume a finished game, and cannot check sockets or add the increment without another read.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k20",
+     "severity": "MEDIUM",
+     "section": "entities",
+     "quote": "The API service inserts a new player's row, rated 1500, on their first match request.",
+     "problem": "Dive 5 says only the worker writes the rank set, after a game, and that a lost set is rebuilt from the player table. Unplayed players are absent live but present after a rebuild, so ranks shift and a new player has no rank.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k21",
+     "severity": "MEDIUM",
+     "section": "deepdives",
+     "quote": "A node crash after the script strands both players until their long-polls return 204.",
+     "problem": "Only the crash after the script is covered. A player who times out, disconnects or whose API node dies before pairing stays in the pool: no removal or expiry is stated, so others are paired with absent players.",
+     "state_after_the_fix": "closed"
+    },
+    {
+     "key": "k23",
+     "severity": "MEDIUM",
+     "section": "entities",
+     "quote": "CREATE INDEX unrated ON game (game_id) WHERE result IS NOT NULL AND NOT rated;",
+     "problem": "An aborted game has result = aborted and rated = false, so it matches this index and the worker's read of finished, unrated games in dive 5. FR 2 says an aborted game stays unrated. No block says that the worker skips it, and the alert on a game unrated after 5 s would fire for each one.",
+     "state_after_the_fix": "closed"
+    }
+   ],
+   "must_be_gone": [
+    "k9",
+    "k16",
+    "k2",
+    "k3",
+    "k4",
+    "k5",
+    "k6",
+    "k14",
+    "k17",
+    "k19",
+    "k20",
+    "k21",
+    "k23"
+   ]
+  }
+ ]
+}

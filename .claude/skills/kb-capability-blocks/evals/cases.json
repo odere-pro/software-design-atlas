@@ -1,0 +1,1898 @@
+{
+ "about": "Each tested page: check it out at base_commit, fix it with the skill, then read it again. Every fault in must_be_gone was confirmed by a blind checker. found_after lists what new readers still found once.",
+ "cases": [
+  {
+   "id": "observability-platform",
+   "loop": 1,
+   "base_commit": "b651463",
+   "score_before": 2.25,
+   "score_after": 3.25,
+   "long_sentences_before": 25,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "CRITICAL",
+     "section": "choosing",
+     "quote": "Sample most traces at the head, and add tail-based sampling in the collector to keep every error trace.",
+     "problem": "A trace dropped by the head decision never reaches the collector, so a tail sampler there cannot keep its errors. A reader who does both loses most error traces while believing all are kept.",
+     "source": "https://opentelemetry.io/docs/concepts/sampling/",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "usecases",
+     "quote": "A managed chaos service runs the experiment and halts it when your alarm fires. Write the alarm before the experiment, because it is the stop condition",
+     "problem": "AWS Fault Injection Service has alarm stop conditions, but Azure Chaos Studio is not known to offer them. An Azure reader would expect an automatic halt that does not happen.",
+     "source": "https://learn.microsoft.com/en-us/azure/chaos-studio/chaos-studio-fault-support-matrix",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Examples",
+     "severity": "HIGH",
+     "section": "examples",
+     "quote": "Keep errors through tail-based sampling in your collector, because the start decision comes before you know a request fails.",
+     "problem": "The example samples request logs (1 KB log lines), but tail-based sampling works on whole traces, not log records. After a 10 percent start decision, the other error logs are already gone, so the stated remedy does not work.",
+     "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "usually with slower or more limited query, and often with a per-scan charge instead of a per-gigabyte-month one.",
+     "problem": "Archive tiers still charge for storage per gigabyte-month. The scan or retrieval charge is added to it, not used instead.",
+     "source": "https://azure.microsoft.com/en-us/pricing/details/monitor/",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k6",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "Synthetic checks probe your service from outside. Expose a health endpoint that answers honestly, because the platform polls it and does not provide it.",
+     "problem": "The use case is titled uptime checks and alerts, yet gives no interval, threshold or location and says nothing about the alert. The reader cannot tell what to configure or what an honest answer means.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k7",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Azure Monitor Logs long-term retention; export to Storage | Cloud Logging sink to Cloud Storage | object storage plus a columnar file format |",
+     "problem": "The open-source cell names a design, not a project, so the reader has nothing to run. Well-known projects exist.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Metrics are the usual first thing to move: the data is small, the query engine is mature, and the saving is large.",
+     "problem": "The page says to leave when the log bill passes the compute bill, then says to move metrics first and logs last. It never says that moving small metric data does not reduce the log bill that forced the move.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k14",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Ingestion is billed before the drop, so those spans are already paid for and the cut saves little.",
+     "problem": "This is stated for every backend, but some providers drop at the ingestion endpoint before billing, for example Application Insights ingestion sampling. The Azure sampling and pricing pages would settle it.",
+     "source": "https://learn.microsoft.com/en-us/previous-versions/azure/azure-monitor/app/sampling-classic-api",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k15",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Set retention per signal rather than globally — debug logs for days, request logs for weeks, the handful of metrics behind your service objectives for years.",
+     "problem": "Native metric stores mostly have fixed retention (CloudWatch about 15 months, Azure Monitor platform metrics about 93 days, Cloud Monitoring about 24 months), so 'years' is not a setting there. The vendors' retention pages would settle it.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/data-platform-metrics",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k17",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Metrics computed from logs | CloudWatch metric filters | Azure Monitor Logs summary rules | Cloud Logging log-based metrics | Grafana Loki recording rules |",
+     "problem": "Azure summary rules write aggregated rows to another Log Analytics table; they do not produce a metric in the metric store as the other cells do. The Azure summary rules documentation would settle it.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/summary-rules",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k21",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Synthetic checks | CloudWatch Synthetics | Application Insights standard availability tests | Cloud Monitoring uptime checks | Prometheus Blackbox Exporter",
+     "problem": "The capability promises a scripted journey, but uptime checks, standard availability tests and Blackbox Exporter only send single requests. Google Cloud has synthetic monitors for scripts.",
+     "source": "https://docs.cloud.google.com/monitoring/uptime-checks/introduction",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Trace context propagation has to agree end to end: one service can emit a header format that the next one does not expect.",
+     "problem": "The reader is not told which formats or providers disagree, so cannot act on the advice to standardise.",
+     "source": "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+    },
+    {
+     "key": "k3",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Keep debug logs for days and request logs for weeks. Keep only the handful of metrics behind your service objectives for years, in a store that lets you set that.",
+     "problem": "The example gives no actual period, volume or saving, so it repeats the advice in choosing instead of showing it. The matching bad example on one retention period has no number either.",
+     "source": ""
+    },
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "essence",
+     "quote": "Logs, metrics and traces as managed services, and what each cloud charges for them",
+     "problem": "The page never says what any cloud charges. It gives one illustrative price and says that billing units differ, without naming a unit for any provider.",
+     "source": ""
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Alert rules and routing | CloudWatch alarms | Azure Monitor alerts | Cloud Monitoring alerting policies | Prometheus Alertmanager |",
+     "problem": "Alertmanager only groups and routes alerts; it does not evaluate rules. The row names both jobs.",
+     "source": "https://prometheus.io/docs/alerting/latest/overview/"
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Log queries and console dashboards do not port: Instrument to an open standard through your own collector, so a backend change is a pipeline edit.",
+     "problem": "The remedy does not fix the cost it is paired with. A collector moves the data, but portability says every saved log query, console panel and log alert is still rewritten by hand.",
+     "source": ""
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "It holds spans in memory until it decides, so size the collector for it.",
+     "problem": "Memory is not the only condition. Once there is more than one collector instance, all spans of a trace must reach the same instance, or each one decides on part of the trace. A reader who scales out the collector gets broken traces.",
+     "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md"
+    },
+    {
+     "key": "k12",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "They cover how long a condition must hold, what missing data does and whether an alert auto-resolves.",
+     "problem": "The item says that defaults differ but gives none of them. A reader who ports a rule must still look up every provider to learn what changes.",
+     "source": ""
+    },
+    {
+     "key": "k13",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Plan a period of running both, or you lose your year-on-year comparison just when you must prove the migration did no harm.",
+     "problem": "Choosing says to run both backends for a month and then cut over. One month of overlap does not keep a year-on-year comparison; only a year of overlap, exported history or a readable old store does.",
+     "source": ""
+    },
+    {
+     "key": "k14",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "a self-hosted metric or log store can be an order of magnitude cheaper per gigabyte",
+     "problem": "This figure decides whether to leave, but the page gives no basis for it. It does not say whether compute, replicas and storage are counted, and cloud metrics are often billed per series or sample, not per gigabyte.",
+     "source": "https://aws.amazon.com/cloudwatch/pricing/"
+    },
+    {
+     "key": "k16",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "CloudWatch agent; AWS Distro for OpenTelemetry | Azure Monitor Agent | Ops Agent |",
+     "problem": "The Azure and Google Cloud cells list only host agents. Azure Monitor Agent is not a trace collector and Ops Agent runs only on Compute Engine VMs, while the page tells the reader to use OpenTelemetry.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-overview"
+    },
+    {
+     "key": "k20",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Alert rules and routing | CloudWatch alarms | Azure Monitor alerts | Cloud Monitoring alerting policies | Prometheus Alertmanager |",
+     "problem": "The capabilities block calls routing the half that teams under-build, yet the cells name only the rule half. A CloudWatch alarm reaches people through Amazon SNS, and Azure uses action groups. Alertmanager is the reverse: it routes, and Prometheus evaluates the rules.",
+     "source": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html"
+    }
+   ]
+  },
+  {
+   "id": "data-analytics",
+   "loop": 1,
+   "base_commit": "b651463",
+   "score_before": 2.75,
+   "score_after": 3.5,
+   "long_sentences_before": 24,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "usecases",
+     "quote": "You expect to change query engine or provider later. Store the authoritative copy in open column files in object storage, so leaving is not a full export.",
+     "problem": "Open files avoid an export only when the engine changes. Changing provider still copies every byte out of the old object store at transfer prices, and portability itself speaks of copying a dataset to another cloud.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k15",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "usecases",
+     "quote": "Buy a one-minute lag only here. Feed it from a change stream, make consumers cope with seeing a change twice",
+     "problem": "The use case is a team that acts within seconds of a change, but a one-minute lag delivers the change too late for that. The explain block pairs the same two numbers.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| ML training and deployment | Amazon SageMaker | Azure Machine Learning | Gemini Enterprise Agent Platform, formerly Vertex AI | Kubeflow, MLflow |",
+     "problem": "AWS renamed the training and deployment service to Amazon SageMaker AI in December 2024; Amazon SageMaker now names a wider data and analytics platform. The SageMaker AI developer guide would settle it.",
+     "source": "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k3",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "warehouses charge for a query by the bytes it scans, by the compute kept provisioned while it runs, or by a reserved capacity unit.",
+     "problem": "Choosing sends the reader here to learn which provider bills in which unit, but no provider is named. The reader cannot apply the advice to a real choice.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k8",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Batch ETL pipelines | AWS Glue | Azure Data Factory | Cloud Data Fusion | Apache Airflow |",
+     "problem": "The capability includes pipeline orchestration and calls the scheduler most of the work, and portability relies on managed Airflow from all three clouds. The table never names those services, so the reader cannot find them.",
+     "source": "https://learn.microsoft.com/en-us/azure/data-factory/concepts-workflow-orchestration-manager",
+     "gone": true,
+     "old_words_gone": false
+    },
+    {
+     "key": "k10",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Business intelligence | Amazon Quick Sight, in Amazon Quick | Power BI | Looker; Looker Studio | Apache Superset, Metabase",
+     "problem": "Google appears to have renamed Looker Studio back to Data Studio in 2026. Dataproc and BigLake in other rows may also carry new names.",
+     "source": "https://cloud.google.com/blog/products/data-analytics/looker-studio-is-data-studio",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Metadata catalog | AWS Glue Data Catalog | Microsoft Purview | Knowledge Catalog, formerly Dataplex Universal Catalog | Apache Polaris, Unity Catalog; Hive Metastore for older lakes |",
+     "problem": "The capability is catalog and governance, including who may read a dataset. On AWS, fine-grained lake permissions come from AWS Lake Formation, which the row omits.",
+     "source": "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k12",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Managed Spark | Amazon EMR | Azure Databricks | Dataproc | Apache Spark |",
+     "problem": "Google appears to have moved this service to the name Managed Service for Apache Spark, so 'Dataproc' may be the old name. The Google Cloud product documentation would settle it.",
+     "source": "https://docs.cloud.google.com/managed-spark/docs/release-notes",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k14",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Stream ingestion | Amazon Kinesis Data Streams | Azure Event Hubs | Pub/Sub | Apache Kafka",
+     "problem": "Pub/Sub is not the partitioned log the page defines: it has no partitions to key, ordering is opt-in, and replay of acknowledged messages needs retention switched on. The reader is left to infer this.",
+     "source": "https://docs.cloud.google.com/pubsub/docs/ordering",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k18",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "It is the hard limit on how far back you can reprocess after a consumer bug, so size it against how long",
+     "problem": "The stream's retention limits replay only from the stream. If raw events also land in the lake, as the page advises, you can reprocess from those files long after the window closes.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k19",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Any engine reads those files, so you can swap the query engine without moving the data. Leaving the warehouse no longer means a full export at transfer prices.",
+     "problem": "The example has no situation, size or named format, so it repeats the general advice. The reader cannot see how much the choice saves or what to write the files in.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "| One team, and nobody to run the plumbing | A bundled analytics platform | At that size, fewer integration seams is worth more than best-of-breed parts |",
+     "problem": "The page recommends a bundled platform in explain, choosing and usecases, but no mapping row says which product that is on each cloud. The reader cannot act on the advice.",
+     "source": ""
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Managed Spark and the serverless query engines run this without a cluster to operate.",
+     "problem": "The capabilities block defines distributed batch compute as a managed cluster, and choosing warns of a second cluster to size. Amazon EMR on EC2 and Azure Databricks classic compute do give you a cluster to size, so the sentence is true only of serverless modes.",
+     "source": "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html"
+    },
+    {
+     "key": "k7",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Foundation-model platform | Amazon Bedrock | Microsoft Foundry Models | Model Garden (Gemini Enterprise Agent Platform) | no direct open-source equivalent |",
+     "problem": "Well-known open-source projects serve open-weight models behind an API, so the reader is told of no self-hosted route.",
+     "source": "https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/"
+    },
+    {
+     "key": "k9",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Pub/Sub, not a partitioned log: ordering is opt-in on each subscription | Apache Kafka |",
+     "problem": "Google Cloud Managed Service for Apache Kafka, a partitioned log, is missing. The page's partition-key advice has no Google Cloud product to apply to.",
+     "source": "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/overview"
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Each engine that supports the format reads the same files, and no engine owns the data",
+     "problem": "Sharing a table between engines also needs a catalog that every engine can reach, and usually one agreed writer. The page's own Google entry, managed Iceberg tables in BigQuery, is written through BigQuery, so an engine does own the writes there.",
+     "source": "https://docs.cloud.google.com/bigquery/docs/iceberg-tables"
+    },
+    {
+     "key": "k12",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Batch ETL pipelines | AWS Glue | Azure Data Factory | Cloud Data Fusion | Apache Airflow |",
+     "problem": "Airflow schedules and orders jobs; it does not extract or transform rows itself. The page gives it its own orchestration row, so here it does not do the job that AWS Glue or Cloud Data Fusion does.",
+     "source": "https://airflow.apache.org/docs/apache-airflow/stable/index.html"
+    },
+    {
+     "key": "k14",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "also decides whether one tenant's traffic piles onto one shard while its peers idle, the Hot Partition hazard arriving through the ingestion layer. Streaming walks the whole shape.",
+     "problem": "'Streaming walks the whole shape' cannot be understood: no shape is named and nothing walks. It looks like a lost link to another page.",
+     "source": ""
+    },
+    {
+     "key": "k18",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Managed search and vector search | Amazon OpenSearch Service; Amazon S3 Vectors | Foundry IQ, formerly Azure AI Search | Vector Search (Gemini Enterprise Agent Platform) | OpenSearch |",
+     "problem": "Two doubts. Foundry IQ launched as a knowledge layer built on Azure AI Search, so \"formerly\" may be wrong. The Google cell names a vector product only, while the row also promises keyword search.",
+     "source": "https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search"
+    },
+    {
+     "key": "k22",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "You buy them to avoid building plumbing, and each ties you to the provider's model and index formats.",
+     "problem": "\"Each\" is too strong. A code sandbox, a tool gateway and a feature store have no model or index format, and Amazon Bedrock AgentCore is sold as working with any framework and model.",
+     "source": "https://aws.amazon.com/bedrock/agentcore/faqs/"
+    }
+   ]
+  },
+  {
+   "id": "identity",
+   "loop": 2,
+   "base_commit": "b651463",
+   "score_before": 2.75,
+   "score_after": 3.0,
+   "long_sentences_before": 24,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "Moves the secret somewhere revocable and logs every read",
+     "problem": "Reads are not logged by default on two of the three clouds. Google Secret Manager access is a Data Access audit log, off by default, and Azure Key Vault reads need a diagnostic setting, so a reader who trusts this row has no read log after a leak.",
+     "source": "https://docs.cloud.google.com/logging/docs/audit/configure-data-access",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k17",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "usecases",
+     "quote": "Use the control-plane audit trail, which ordinary callers in the account cannot rewrite: a secure logger you do not have to build. Export it, because default retention may be shorter",
+     "problem": "Only the built-in event history is immutable. An exported copy in storage you configure can be changed or deleted by account administrators unless it is locked or held in a separate account, so the insider-proof record is not delivered.",
+     "source": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Moving \"the IAM setup\" is a many-services-to-one translation: budget design time, not a rename.",
+     "problem": "The page's own mapping spreads the Microsoft side over Entra ID, Azure RBAC, Privileged Identity Management and management groups with Azure Policy, so the target is not one product. The single product (probably Microsoft Entra ID Governance) is also never named.",
+     "source": "https://learn.microsoft.com/en-us/entra/id-governance/identity-governance-overview",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k3",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "default retention for control-plane logs is 90 days on two clouds and 400 days for admin activity on the third.",
+     "problem": "The reader needs to know which clouds keep 90 days, but none is named. The same happens in the points on role objects and on where multi-factor is required.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k7",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Short-lived credential issuance | AWS STS | Microsoft Entra ID access tokens | Security Token Service | OpenBao |",
+     "problem": "Google's Security Token Service mainly exchanges and downscopes tokens. Short-lived service account credentials are issued by the IAM Service Account Credentials API, which the row omits.",
+     "source": "https://docs.cloud.google.com/iam/docs/create-short-lived-credentials-direct",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k9",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "The resource authorization engine evaluates each call, acting as an authorization enforcer. You then define who may do what once, instead of in each service.",
+     "problem": "This has no situation, number or choice: the cloud already checks every control-plane call. A reader can also take it to mean that cloud IAM decides permissions inside their own application, which it does not.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k10",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Conditional and context-aware access | IAM policy conditions, including aws:MultiFactorAuthPresent | Microsoft Entra Conditional Access | Context-Aware Access |",
+     "problem": "AWS Verified Access, the context-aware access service for applications, is missing. Also, aws:MultiFactorAuthPresent is absent for federated sessions, including those the page recommends for staff, so the condition may not do what a reader expects.",
+     "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Just-in-time privilege elevation | no first-party managed service | Microsoft Entra Privileged Identity Management | Privileged Access Manager |",
+     "problem": "An AWS reader gets no route, although AWS publishes a temporary elevated access solution for IAM Identity Center and offers just-in-time node access in Systems Manager.",
+     "source": "https://docs.aws.amazon.com/singlesignon/latest/userguide/temporary-elevated-access.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k12",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "A token service that turns a proven identity into a credential that expires in minutes and names the exact role it stands for.",
+     "problem": "Typical defaults are about an hour (AWS STS role sessions, Google access tokens, Microsoft Entra access tokens at 60 to 90 minutes), and Azure managed identity tokens are cached for up to 24 hours. The page builds its advice on fast revocation on 'minutes'.",
+     "source": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k14",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Assume the exit is a forced password reset for every customer, and price that against the product before you commit.",
+     "problem": "Customers who use social or enterprise login have no password to reset, and moving each user at their next sign-in while the old provider still runs avoids a mass reset. The item also says hash export varies without saying which product allows it.",
+     "source": "https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-migrate-users",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k16",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Default retention is shorter than the gap before you look",
+     "problem": "The row asks about six months later, but portability gives one cloud 400 days of admin activity by default, which covers six months. The flat claim is true only for the two clouds with 90 days.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k19",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "A later migration then moves credentials, not identities. A secure session manager in your own system keeps that ID yours.",
+     "problem": "A session manager does not keep a user ID under your control; your own ID and mapping table do. The page also says customer identity services manage sessions for you, so the reader cannot tell what to build.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k21",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "Disabling the account once disables it everywhere, which is what makes a leaver actually gone.",
+     "problem": "Disabling an account stops new sign-ins; sessions and tokens already issued keep working until they expire, for example AWS role sessions opened through IAM Identity Center. The page itself says live tokens still verify locally, so this overstates offboarding.",
+     "source": "https://docs.aws.amazon.com/singlesignon/latest/userguide/revoke-user-permissions.html",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "On AWS you configure several services for the same jobs: IAM (identity and access management), IAM Access Analyzer, AWS Organizations, IAM Identity Center and CloudTrail.",
+     "problem": "The sentence says these AWS services do the same jobs as Entra ID Governance: joiner-mover-leaver lifecycle, access review and privileged access. The mapping says just-in-time elevation for AWS account roles needs partner tools, and none of the listed services runs access review campaigns or lifecycle workflows.",
+     "source": "https://docs.aws.amazon.com/singlesignon/latest/userguide/temporary-elevated-access.html"
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Lighthouse instead delegates a subscription or resource group, so users in another tenant manage it through a role.",
+     "problem": "This is cross-tenant management delegation, not the counterpart of sharing a resource with another account. Within one tenant Azure uses a role assignment, and Google Cloud is not covered.",
+     "source": "https://learn.microsoft.com/en-us/azure/lighthouse/overview"
+    },
+    {
+     "key": "k7",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "The sharing survives the port; the topology of who holds what does not, so redraw it before you migrate.",
+     "problem": "The item opens by saying there is no universal cross-account sharing, then says the sharing survives the port. The reader cannot tell what carries over, and 'topology of who holds what' must be decoded.",
+     "source": ""
+    },
+    {
+     "key": "k10",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Control-plane audit trail | AWS CloudTrail | Azure activity log | Cloud Audit Logs | no direct open-source equivalent |",
+     "problem": "Azure directory changes (users, groups, app roles) are in Microsoft Entra audit logs, not the activity log, and are kept far less than 90 days. A reader relying on the stated 90 days can lose the identity history.",
+     "source": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention"
+    }
+   ]
+  },
+  {
+   "id": "resources",
+   "loop": 2,
+   "base_commit": "b651463",
+   "score_before": 2.75,
+   "score_after": 4.0,
+   "long_sentences_before": 18,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k15",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "relationships",
+     "quote": "The account or project boundary is the coarsest scope a permission can be granted at.",
+     "problem": "Azure grants roles at a management group and Google Cloud at a folder or the organization, both above the boundary. The capabilities section says the same: one permission grant on the hierarchy reaches many containers at once.",
+     "source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/scope-overview",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "quotas are counted per container, so twenty containers means twenty separate increase requests",
+     "problem": "AWS Service Quotas has a request template that asks for chosen increases automatically for each new account in an organization, and Azure has quota groups that share quota across subscriptions. The page treats the multiplied manual work as unavoidable on every cloud.",
+     "source": "https://learn.microsoft.com/en-us/azure/quotas/quota-groups",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Deleting a resource group is final, while a deleted project can be restored for 30 days.",
+     "problem": "Google documents that some resources, such as Cloud Storage buckets, can be removed well before the 30 days end. A reader may delete a project expecting a full undo.",
+     "source": "https://docs.cloud.google.com/resource-manager/docs/delete-restore-projects",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k5",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Lock against deletion | no generic lock — per-service protection or a deny policy | resource lock | project lien |",
+     "problem": "A project lien blocks only deletion of the project, not of resources inside it, while an Azure resource lock works on a single resource. The row presents them as equivalents for a capability that covers resources too.",
+     "source": "https://docs.cloud.google.com/resource-manager/docs/project-liens",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Resource group is one word for two lifecycles: deleting an Azure resource group deletes every resource inside it, while deleting an AWS resource group deletes nothing",
+     "problem": "The page promises to say what deleting a container takes with it, but never says what closing an AWS account does or whether it can be undone. The reader cannot compare the three clouds.",
+     "source": "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-closing.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k7",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Deleting a container is a supported operation; unpicking a half-broken one is not",
+     "problem": "On AWS the container is an account: a closed account stays suspended for 90 days, and an organization may close only a limited share of its accounts in 30 days. Throwing away one account per deployment stamp is therefore slow and capped, which the row does not say.",
+     "source": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html",
+     "gone": true,
+     "old_words_gone": false
+    },
+    {
+     "key": "k8",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "You run a service for several tenants and one tenant's load or mistake must stay its own. A container per tenant gives each its own quota",
+     "problem": "No tenant count, no named choice and no limit. The number of containers is itself capped by default on each cloud, so the advice fails for a service with many small tenants, and the reader is not told.",
+     "source": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_reference_limits.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "AWS inherits nothing from an organizational unit or account. On Google Cloud, the object that inherits down the hierarchy is a Resource Manager tag.",
+     "problem": "AWS announced account tags as cost allocation tags, which apply to all usage in the tagged account. If so, this claim and the advice around it are dated. A check of AWS Billing documentation on account tags would settle it.",
+     "source": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/account-tags-cost-allocation.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "service control policies, resource control policies, declarative policies, AWS Config | Azure Policy | Organization Policy Service",
+     "problem": "The page says policy has two shapes, one of which caps what a principal may do. The Google Cloud cell gives only the resource shape and omits IAM deny policies and principal access boundary policies, the closest match to a service control policy.",
+     "source": "https://docs.cloud.google.com/iam/docs/deny-overview",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Resource identifier | Amazon Resource Name (ARN) | resource ID path under the subscription | relative resource name under the project |",
+     "problem": "The capability is a string that names one resource unambiguously across the whole provider. A Google relative resource name leaves out the service, so it is unique only within one API; the full resource name, which starts with the service host, is the one that fits.",
+     "source": "https://google.aip.dev/122"
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "On Azure, deleted subscriptions count too. AWS also caps how many accounts you close in 30 days.",
+     "problem": "The AWS and Google Cloud figures are given just before, but the Azure claim has no limit, no duration and no agreement type, so the reader cannot plan with it. I am not sure it holds for every agreement type.",
+     "source": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/view-all-accounts"
+    }
+   ]
+  },
+  {
+   "id": "compute",
+   "loop": 3,
+   "base_commit": "b651463",
+   "score_before": 2.75,
+   "score_after": 3.25,
+   "long_sentences_before": 33,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "When a region's quota binds, the move is a second copy of the whole stack elsewhere, a Deployment Stamp, not a larger request in the same place.",
+     "problem": "This rejects asking for a larger quota in the same region. The explain list, examples-good-4 and portability-li-5 all tell the reader to do exactly that, a quarter ahead.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "The image is the whole contract, and there is no cluster to patch or to pay for while idle",
+     "problem": "The mapping says AWS Fargate has no scale to zero on request, so an idle Fargate service is still billed. The capabilities and usecases text also presents idle-free billing as true of every serverless container runtime.",
+     "source": "https://aws.amazon.com/fargate/pricing/",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k2",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| GPU-attached compute | EC2 P and G instance families | N-series VMs | Compute Engine GPUs, accelerator-optimized machine types |",
+     "problem": "The capabilities section promises GPUs or vendor-designed AI chips, but no mapping row names the vendor chips. The reader never learns about AWS Trainium and Inferentia or Google Cloud TPU.",
+     "source": "https://aws.amazon.com/ai/machine-learning/trainium/",
+     "gone": true,
+     "old_words_gone": false
+    },
+    {
+     "key": "k5",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Kubernetes pods without managing nodes | EKS with Fargate, EKS Auto Mode | AKS with virtual nodes | GKE Autopilot | Virtual Kubelet |",
+     "problem": "AKS Automatic is the current Azure counterpart to EKS Auto Mode and GKE Autopilot, and it is missing. Virtual nodes only add burst capacity to a cluster that still has node pools.",
+     "source": "https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "every cloud caps how long a single invocation may run, and no two caps are the same number",
+     "problem": "Azure Functions has no enforced maximum execution time on the Flex Consumption, Premium and Dedicated plans; only the Consumption plan has a hard cap. The cap depends on plan and trigger type, not only on the provider. The Azure Functions scale and hosting page would settle it.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k7",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "the regional quota on cores and accelerators, which rises through a support ticket with a lead time, not a slider",
+     "problem": "All three clouds take quota requests in a self-service console or API, and many modest CPU raises are approved automatically in minutes. The ticket and long wait apply mainly to large or accelerator requests.",
+     "source": "https://learn.microsoft.com/en-us/azure/quotas/regional-quota-requests",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "so moving one means rebuilding it rather than exporting it",
+     "problem": "Export and import paths exist: AWS VM Import/Export handles VMDK and VHD, Azure takes VHD disks, and Compute Engine imports virtual disks. Rebuilding is the better practice, not the only way.",
+     "source": "https://docs.aws.amazon.com/vm-import/latest/userguide/vmexport_image.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "the notice is measured in seconds to a couple of minutes, and no two are the same length.",
+     "problem": "Azure Spot VMs and Google Spot VMs both give about 30 seconds of notice; AWS gives two minutes. The claim that no two are equal is false.",
+     "source": "https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k14",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Serverless function | AWS Lambda | Azure Functions | Cloud Run functions | OpenFaaS, Knative |",
+     "problem": "OpenFaaS Community Edition is, as far as I know, under a licence that limits commercial use. The table marks Packer and Consul as BUSL but gives no mark here. The OpenFaaS licence page would settle it.",
+     "source": "https://github.com/openfaas/faas",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k20",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "A job that would outrun the execution ceiling runs as short steps, each recorded by a durable workflow engine.",
+     "problem": "The example names no job, no duration and no ceiling, so it repeats the rule instead of showing a case. examples-bad-2 has the same gap.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k3",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "AWS Lambda stops an Event Function at 30 minutes. It stops a request to a Web Function at 15.",
+     "problem": "Event Function and Web Function are capitalised as defined terms, but the page never says what they are. A reader cannot tell which limit applies to their function.",
+     "source": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    },
+    {
+     "key": "k5",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "You request more regional cores and accelerators in the quarter before the launch. A large raise can wait on a review or be refused.",
+     "problem": "The example has no workload, no core count, no region and no outcome. It repeats the quota rule from explain. The matching bad example has the same gap.",
+     "source": ""
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Functions sets no maximum on most plans, but an HTTP call must respond within 230 seconds.",
+     "problem": "The plan that does have a maximum is not named. A reader on the Consumption plan, capped at 10 minutes, cannot tell that the exception is theirs.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale"
+    },
+    {
+     "key": "k9",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "You choose how much of the machine stays your problem, and the billing unit decides what your code may assume.",
+     "problem": "The second half does not say which billing unit or which assumption, so a first-time reader cannot follow it. The next sentence then uses rung, a ladder image that nothing has introduced.",
+     "source": ""
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Progressive canary rollout | CodeDeploy canary deployment configurations | App Service slot traffic percentage |",
+     "problem": "CodeDeploy canary configurations apply to Lambda and ECS, not to EC2 instance fleets, and the cell does not say so. ECS also has its own built-in canary.",
+     "source": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"
+    },
+    {
+     "key": "k17",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Re-run the comparison each time traffic moves by an order of magnitude.",
+     "problem": "The page's own numbers reverse the choice with a smaller change: one instance breaks even at 1.5 million requests, so growth from 1 to 5 million crosses it. The use case for a steady service says to re-run the sum when traffic or prices change.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "databases",
+   "loop": 3,
+   "base_commit": "b651463",
+   "score_before": 2.75,
+   "score_after": 3.25,
+   "long_sentences_before": 21,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "mapping",
+     "quote": "| Automatic failover to a new primary | RDS Multi-AZ failover, Aurora failover | Azure SQL Database failover groups | Cloud SQL high availability | Patroni, Orchestrator |",
+     "problem": "Failover groups are cross-region disaster recovery. The capability describes an in-region standby in another zone, which in Azure is zone redundancy or, for PostgreSQL and MySQL flexible server, zone-redundant high availability.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Document store | Amazon DocumentDB | Azure Cosmos DB | Firestore | FerretDB, MongoDB (SSPL) |",
+     "problem": "Microsoft now sells its MongoDB-compatible vCore service as Azure DocumentDB, separate from Cosmos DB, and it is the closest match to Amazon DocumentDB. The Azure DocumentDB product page would settle the name and status.",
+     "source": "https://learn.microsoft.com/en-us/azure/documentdb/overview",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k4",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "some serve reads at any time, and others exist only as a promotion target and answer nothing until you fail over to them",
+     "problem": "No provider or mode is named, although the item says this decides whether the second region carries traffic. The reader cannot tell which products behave which way.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "The engines mostly port, because they speak PostgreSQL, MySQL or the Redis protocol.",
+     "problem": "The sentence covers all five store types just listed, but DynamoDB, Cosmos DB for NoSQL, Firestore and Bigtable have their own APIs. Only the relational and in-memory engines port this way.",
+     "source": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.API.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Failover means tens of seconds of failed writes, not zero; make your client retry work that is safe to repeat.",
+     "problem": "AWS gives 60 to 120 seconds as typical for an RDS Multi-AZ instance failover, so 'tens of seconds' is too short for the first product in the table. A client retry budget sized from this page could give up early.",
+     "source": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "You pay for requests instead of for an idle machine, at the price of a resume delay",
+     "problem": "Aurora Serverless v2 and Azure SQL Database serverless bill for compute capacity over time plus storage, not per request.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k11",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Automatic failover to a new primary | RDS Multi-AZ failover, Aurora failover | Azure SQL Database failover groups | Cloud SQL high availability | Patroni, Orchestrator |",
+     "problem": "The original openark Orchestrator repository was archived in 2025 and is shown as a current choice. It also serves only MySQL, which the cell does not say.",
+     "source": "https://github.com/openark/orchestrator",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k12",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "with capacity declared as throughput rather than as a machine size",
+     "problem": "This describes provisioned throughput only. DynamoDB on-demand and Cosmos DB serverless need no declared capacity, and Bigtable, listed in the same mapping row, is sized in nodes.",
+     "source": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k13",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "a pooler fixes it cheaper: 12 copies connect to the pooler, which holds 30 real connections to the database.",
+     "problem": "120 client connections can share 30 server connections only with transaction or statement pooling, which breaks some session features. In session mode the pooler does not fix this, and the page never says so.",
+     "source": "https://www.pgbouncer.org/features.html",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k14",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Take the managed relational engine and pay for a bigger instance. The extra cost buys answers to questions you have not thought of yet.",
+     "problem": "The reader must infer why a bigger instance is needed; no query, size or number is given, and size alone does not make a new question answerable.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k15",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Managed does not mean tuned, and the two workloads that prove it are worth rehearsing.",
+     "problem": "The paragraph promises two workloads but describes only one, the low-cardinality partition key. The reader looks for the second and does not find it; 'worth rehearsing' is also unclear.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k17",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "joins, secondary indexes and multi-row transactions cost you nothing until you use them, and the schema moves to another provider unchanged",
+     "problem": "'Unchanged' conflicts with the portability section and examples-bad-4, where a missing extension forces a rewrite. It is also untrue for commercial engines, which this entry includes, when the target cloud does not offer them.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    },
+    {
+     "key": "k20",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Your page loads a list of rows and runs one query for each. The managed service does not merge them into one query.",
+     "problem": "The example has no page, row count or timing, so the cost stays abstract while the pooler example beside it uses real numbers.",
+     "source": "",
+     "gone": true,
+     "old_words_gone": true
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k6",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Next quarter someone needs every record matching a condition. No key names those records, so you scan the whole table",
+     "problem": "The records, the condition and the table size are all unnamed, so the example repeats the rule and shows no case.",
+     "source": ""
+    },
+    {
+     "key": "k9",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Read replicas | RDS read replicas | read replicas; active geo-replication | Cloud SQL read replicas | PostgreSQL streaming replication |",
+     "problem": "The Azure cell names features and no product, so the reader cannot tell which database has which. The Azure cell of the point-in-time restore row has the same gap.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview?view=azuresql"
+    },
+    {
+     "key": "k12",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Database migration | AWS Database Migration Service | Azure Database Migration Service | Database Migration Service | no direct open-source equivalent |",
+     "problem": "Well-known open-source projects load and move a database into another engine, such as pgloader for MySQL or SQL Server to PostgreSQL. The cell tells the reader that none exists.",
+     "source": "https://github.com/dimitri/pgloader"
+    },
+    {
+     "key": "k15",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Scale-to-zero relational | Aurora Serverless v2 | Azure SQL Database serverless | AlloyDB Express (preview) | no direct open-source equivalent |",
+     "problem": "The page lists Neon as the open-source engine for scale-out relational. Neon is also the best-known scale-to-zero PostgreSQL, so the empty cell looks wrong or needs a reason.",
+     "source": "https://github.com/xataio/xata"
+    },
+    {
+     "key": "k16",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "One question moves you off it first, and it is not scale: can you name every access pattern in advance?",
+     "problem": "The sentence does not say which answer moves the reader, or to what. A yes only makes a key-value store possible; it is not a reason to leave the relational engine.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "observability-platform",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 3.25,
+   "score_after": 4.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Trace context propagation has to agree end to end: one service can emit a header format that the next one does not expect.",
+     "problem": "The reader is not told which formats or providers disagree, so cannot act on the advice to standardise.",
+     "source": "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+    },
+    {
+     "key": "k3",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Keep debug logs for days and request logs for weeks. Keep only the handful of metrics behind your service objectives for years, in a store that lets you set that.",
+     "problem": "The example gives no actual period, volume or saving, so it repeats the advice in choosing instead of showing it. The matching bad example on one retention period has no number either.",
+     "source": ""
+    },
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "essence",
+     "quote": "Logs, metrics and traces as managed services, and what each cloud charges for them",
+     "problem": "The page never says what any cloud charges. It gives one illustrative price and says that billing units differ, without naming a unit for any provider.",
+     "source": ""
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Alert rules and routing | CloudWatch alarms | Azure Monitor alerts | Cloud Monitoring alerting policies | Prometheus Alertmanager |",
+     "problem": "Alertmanager only groups and routes alerts; it does not evaluate rules. The row names both jobs.",
+     "source": "https://prometheus.io/docs/alerting/latest/overview/"
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Log queries and console dashboards do not port: Instrument to an open standard through your own collector, so a backend change is a pipeline edit.",
+     "problem": "The remedy does not fix the cost it is paired with. A collector moves the data, but portability says every saved log query, console panel and log alert is still rewritten by hand.",
+     "source": ""
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "It holds spans in memory until it decides, so size the collector for it.",
+     "problem": "Memory is not the only condition. Once there is more than one collector instance, all spans of a trace must reach the same instance, or each one decides on part of the trace. A reader who scales out the collector gets broken traces.",
+     "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md"
+    },
+    {
+     "key": "k12",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "They cover how long a condition must hold, what missing data does and whether an alert auto-resolves.",
+     "problem": "The item says that defaults differ but gives none of them. A reader who ports a rule must still look up every provider to learn what changes.",
+     "source": ""
+    },
+    {
+     "key": "k13",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Plan a period of running both, or you lose your year-on-year comparison just when you must prove the migration did no harm.",
+     "problem": "Choosing says to run both backends for a month and then cut over. One month of overlap does not keep a year-on-year comparison; only a year of overlap, exported history or a readable old store does.",
+     "source": ""
+    },
+    {
+     "key": "k14",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "a self-hosted metric or log store can be an order of magnitude cheaper per gigabyte",
+     "problem": "This figure decides whether to leave, but the page gives no basis for it. It does not say whether compute, replicas and storage are counted, and cloud metrics are often billed per series or sample, not per gigabyte.",
+     "source": "https://aws.amazon.com/cloudwatch/pricing/"
+    },
+    {
+     "key": "k16",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "CloudWatch agent; AWS Distro for OpenTelemetry | Azure Monitor Agent | Ops Agent |",
+     "problem": "The Azure and Google Cloud cells list only host agents. Azure Monitor Agent is not a trace collector and Ops Agent runs only on Compute Engine VMs, while the page tells the reader to use OpenTelemetry.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-overview"
+    },
+    {
+     "key": "k20",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Alert rules and routing | CloudWatch alarms | Azure Monitor alerts | Cloud Monitoring alerting policies | Prometheus Alertmanager |",
+     "problem": "The capabilities block calls routing the half that teams under-build, yet the cells name only the rule half. A CloudWatch alarm reaches people through Amazon SNS, and Azure uses action groups. Alertmanager is the reverse: it routes, and Prometheus evaluates the rules.",
+     "source": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k7",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Traces sit between the two. They are frequently the easiest to run yourself, since sampling has already cut the volume to what a single node handles.",
+     "problem": "The paragraph orders the stores by how easy they are to move: metrics first, logs last, traces between. It then calls traces the easiest to run, which argues for moving them first and leaves the order unexplained.",
+     "source": ""
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Move off it only when the log bill passes your compute bill, or when a second cloud forces you.",
+     "problem": "This is a hard threshold with no basis given, and choosing uses a different test: the bill is a problem and a self-run store costs less once servers, replicas and storage are counted. A reader gets two rules for the same decision.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "databases",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 3.25,
+   "score_after": 3.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k6",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Next quarter someone needs every record matching a condition. No key names those records, so you scan the whole table",
+     "problem": "The records, the condition and the table size are all unnamed, so the example repeats the rule and shows no case.",
+     "source": ""
+    },
+    {
+     "key": "k9",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Read replicas | RDS read replicas | read replicas; active geo-replication | Cloud SQL read replicas | PostgreSQL streaming replication |",
+     "problem": "The Azure cell names features and no product, so the reader cannot tell which database has which. The Azure cell of the point-in-time restore row has the same gap.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview?view=azuresql"
+    },
+    {
+     "key": "k12",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Database migration | AWS Database Migration Service | Azure Database Migration Service | Database Migration Service | no direct open-source equivalent |",
+     "problem": "Well-known open-source projects load and move a database into another engine, such as pgloader for MySQL or SQL Server to PostgreSQL. The cell tells the reader that none exists.",
+     "source": "https://github.com/dimitri/pgloader"
+    },
+    {
+     "key": "k15",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Scale-to-zero relational | Aurora Serverless v2 | Azure SQL Database serverless | AlloyDB Express (preview) | no direct open-source equivalent |",
+     "problem": "The page lists Neon as the open-source engine for scale-out relational. Neon is also the best-known scale-to-zero PostgreSQL, so the empty cell looks wrong or needs a reason.",
+     "source": "https://github.com/xataio/xata"
+    },
+    {
+     "key": "k16",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "One question moves you off it first, and it is not scale: can you name every access pattern in advance?",
+     "problem": "The sentence does not say which answer moves the reader, or to what. A yes only makes a key-value store possible; it is not a reason to leave the relational engine.",
+     "source": ""
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "One question can move you off it, and it is not scale: can you name every access pattern in advance?",
+     "problem": "The table directly below gives other reasons to leave the managed relational engine: record shape per tenant, a sustained write rate and one database across continents. Two of them are scale, so \"one question\" is not true of the page's own advice.",
+     "source": ""
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "PostgreSQL 18 reached Amazon RDS on 14 November 2025 and Azure on 1 December.",
+     "problem": "The point is how far each provider lags upstream, but the upstream release date is missing and Google Cloud is left out. The reader cannot work out any lag from the two dates.",
+     "source": "https://www.postgresql.org/support/versioning/"
+    },
+    {
+     "key": "k3",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Azure Synapse dedicated SQL pool materialized views (Fabric Warehouse has none)",
+     "problem": "The only Azure entry is on the older warehouse that the page itself replaces with Fabric Warehouse in another row. Azure Data Explorer has engine-maintained materialized views and is a current choice.",
+     "source": "https://learn.microsoft.com/en-us/kusto/management/materialized-views/materialized-view-overview?view=azure-data-explorer"
+    },
+    {
+     "key": "k12",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "The report scans every row and slows the checkout on 4 cores. You move to 8, at illustrative prices of 200 and 400 dollars a month.",
+     "problem": "A good example doubles the primary permanently to carry one report that competes with checkout. The page's own choosing table says a read replica serves such queries without a change to the primary, and the example does not say why that was not used.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "identity",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 3.0,
+   "score_after": 3.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "On AWS you configure several services for the same jobs: IAM (identity and access management), IAM Access Analyzer, AWS Organizations, IAM Identity Center and CloudTrail.",
+     "problem": "The sentence says these AWS services do the same jobs as Entra ID Governance: joiner-mover-leaver lifecycle, access review and privileged access. The mapping says just-in-time elevation for AWS account roles needs partner tools, and none of the listed services runs access review campaigns or lifecycle workflows.",
+     "source": "https://docs.aws.amazon.com/singlesignon/latest/userguide/temporary-elevated-access.html"
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Lighthouse instead delegates a subscription or resource group, so users in another tenant manage it through a role.",
+     "problem": "This is cross-tenant management delegation, not the counterpart of sharing a resource with another account. Within one tenant Azure uses a role assignment, and Google Cloud is not covered.",
+     "source": "https://learn.microsoft.com/en-us/azure/lighthouse/overview"
+    },
+    {
+     "key": "k7",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "The sharing survives the port; the topology of who holds what does not, so redraw it before you migrate.",
+     "problem": "The item opens by saying there is no universal cross-account sharing, then says the sharing survives the port. The reader cannot tell what carries over, and 'topology of who holds what' must be decoded.",
+     "source": ""
+    },
+    {
+     "key": "k10",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Control-plane audit trail | AWS CloudTrail | Azure activity log | Cloud Audit Logs | no direct open-source equivalent |",
+     "problem": "Azure directory changes (users, groups, app roles) are in Microsoft Entra audit logs, not the activity log, and are kept far less than 90 days. A reader relying on the stated 90 days can lose the identity history.",
+     "source": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Identity policies and resource policies compose differently: inside one AWS account, an allow on the resource is usually enough on its own. Across AWS accounts you need both.",
+     "problem": "The point claims a difference between clouds but gives only the AWS rule. The reader must infer how Azure and Google Cloud decide, where one role assignment at a scope is inherited downwards and there is no two-sided check.",
+     "source": "https://learn.microsoft.com/en-us/azure/role-based-access-control/scope-overview"
+    },
+    {
+     "key": "k5",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Amazon Cognito does not let you retrieve passwords, while Google's Identity Platform can export its password hashes.",
+     "problem": "Password export decides how a consumer identity move is done, and the page says it for two of the three clouds. A reader on Microsoft Entra External ID does not learn which case applies.",
+     "source": ""
+    },
+    {
+     "key": "k7",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "First name which of the three questions you have. Then compare products on protocols, tenancy and price in identity providers.",
+     "problem": "This use case has no situation, number or named choice, and nothing follows from it. \"in identity providers\" is a page name in running text, so the sentence also reads as broken.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "data-analytics",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 3.5,
+   "score_after": 3.75,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "| One team, and nobody to run the plumbing | A bundled analytics platform | At that size, fewer integration seams is worth more than best-of-breed parts |",
+     "problem": "The page recommends a bundled platform in explain, choosing and usecases, but no mapping row says which product that is on each cloud. The reader cannot act on the advice.",
+     "source": ""
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Managed Spark and the serverless query engines run this without a cluster to operate.",
+     "problem": "The capabilities block defines distributed batch compute as a managed cluster, and choosing warns of a second cluster to size. Amazon EMR on EC2 and Azure Databricks classic compute do give you a cluster to size, so the sentence is true only of serverless modes.",
+     "source": "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html"
+    },
+    {
+     "key": "k7",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Foundation-model platform | Amazon Bedrock | Microsoft Foundry Models | Model Garden (Gemini Enterprise Agent Platform) | no direct open-source equivalent |",
+     "problem": "Well-known open-source projects serve open-weight models behind an API, so the reader is told of no self-hosted route.",
+     "source": "https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/"
+    },
+    {
+     "key": "k9",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Pub/Sub, not a partitioned log: ordering is opt-in on each subscription | Apache Kafka |",
+     "problem": "Google Cloud Managed Service for Apache Kafka, a partitioned log, is missing. The page's partition-key advice has no Google Cloud product to apply to.",
+     "source": "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/overview"
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Each engine that supports the format reads the same files, and no engine owns the data",
+     "problem": "Sharing a table between engines also needs a catalog that every engine can reach, and usually one agreed writer. The page's own Google entry, managed Iceberg tables in BigQuery, is written through BigQuery, so an engine does own the writes there.",
+     "source": "https://docs.cloud.google.com/bigquery/docs/iceberg-tables"
+    },
+    {
+     "key": "k12",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Batch ETL pipelines | AWS Glue | Azure Data Factory | Cloud Data Fusion | Apache Airflow |",
+     "problem": "Airflow schedules and orders jobs; it does not extract or transform rows itself. The page gives it its own orchestration row, so here it does not do the job that AWS Glue or Cloud Data Fusion does.",
+     "source": "https://airflow.apache.org/docs/apache-airflow/stable/index.html"
+    },
+    {
+     "key": "k14",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "also decides whether one tenant's traffic piles onto one shard while its peers idle, the Hot Partition hazard arriving through the ingestion layer. Streaming walks the whole shape.",
+     "problem": "'Streaming walks the whole shape' cannot be understood: no shape is named and nothing walks. It looks like a lost link to another page.",
+     "source": ""
+    },
+    {
+     "key": "k18",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Managed search and vector search | Amazon OpenSearch Service; Amazon S3 Vectors | Foundry IQ, formerly Azure AI Search | Vector Search (Gemini Enterprise Agent Platform) | OpenSearch |",
+     "problem": "Two doubts. Foundry IQ launched as a knowledge layer built on Azure AI Search, so \"formerly\" may be wrong. The Google cell names a vector product only, while the row also promises keyword search.",
+     "source": "https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search"
+    },
+    {
+     "key": "k22",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "You buy them to avoid building plumbing, and each ties you to the provider's model and index formats.",
+     "problem": "\"Each\" is too strong. A code sandbox, a tool gateway and a feature store have no model or index format, and Amazon Bedrock AgentCore is sold as working with any framework and model.",
+     "source": "https://aws.amazon.com/bedrock/agentcore/faqs/"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A dashboard that re-reads for every viewer bills every refresh; precompute a summary table and accept it is up to an hour old.",
+     "problem": "Bytes-scanned engines can return a repeated identical query from a result cache without a scan charge (BigQuery cached results, Athena result reuse). The claim that every refresh is billed, and the 1,000-dollar figure, hold only when the cache does not apply.",
+     "source": "https://docs.cloud.google.com/bigquery/docs/cached-results"
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Name one engine that writes each table; managed Iceberg tables in BigQuery accept writes only through BigQuery",
+     "problem": "Google also offers Iceberg tables behind a REST catalog that Spark and other engines can write. The sentence may be true for one table type only, and the reader cannot tell that another type exists.",
+     "source": "https://docs.cloud.google.com/lakehouse/docs/introduction"
+    },
+    {
+     "key": "k14",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "Object storage holding raw and processed data as files, partitioned by date or tenant and usually written in a columnar format.",
+     "problem": "The page calls the table format the decision that most determines whether you can leave, and gives it a mapping row. No capability item says what an open table format is or what it adds to plain column files.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "compute",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 3.25,
+   "score_after": 4.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k3",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "AWS Lambda stops an Event Function at 30 minutes. It stops a request to a Web Function at 15.",
+     "problem": "Event Function and Web Function are capitalised as defined terms, but the page never says what they are. A reader cannot tell which limit applies to their function.",
+     "source": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    },
+    {
+     "key": "k5",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "You request more regional cores and accelerators in the quarter before the launch. A large raise can wait on a review or be refused.",
+     "problem": "The example has no workload, no core count, no region and no outcome. It repeats the quota rule from explain. The matching bad example has the same gap.",
+     "source": ""
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Functions sets no maximum on most plans, but an HTTP call must respond within 230 seconds.",
+     "problem": "The plan that does have a maximum is not named. A reader on the Consumption plan, capped at 10 minutes, cannot tell that the exception is theirs.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale"
+    },
+    {
+     "key": "k9",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "You choose how much of the machine stays your problem, and the billing unit decides what your code may assume.",
+     "problem": "The second half does not say which billing unit or which assumption, so a first-time reader cannot follow it. The next sentence then uses rung, a ladder image that nothing has introduced.",
+     "source": ""
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Progressive canary rollout | CodeDeploy canary deployment configurations | App Service slot traffic percentage |",
+     "problem": "CodeDeploy canary configurations apply to Lambda and ECS, not to EC2 instance fleets, and the cell does not say so. ECS also has its own built-in canary.",
+     "source": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"
+    },
+    {
+     "key": "k17",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Re-run the comparison each time traffic moves by an order of magnitude.",
+     "problem": "The page's own numbers reverse the choice with a smaller change: one instance breaks even at 1.5 million requests, so growth from 1 to 5 million crosses it. The use case for a steady service says to re-run the sum when traffic or prices change.",
+     "source": ""
+    }
+   ],
+   "found_after": []
+  },
+  {
+   "id": "resources",
+   "loop": 4,
+   "base_commit": "93e3059",
+   "score_before": 4.0,
+   "score_after": 4.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Resource identifier | Amazon Resource Name (ARN) | resource ID path under the subscription | relative resource name under the project |",
+     "problem": "The capability is a string that names one resource unambiguously across the whole provider. A Google relative resource name leaves out the service, so it is unique only within one API; the full resource name, which starts with the service host, is the one that fits.",
+     "source": "https://google.aip.dev/122"
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "On Azure, deleted subscriptions count too. AWS also caps how many accounts you close in 30 days.",
+     "problem": "The AWS and Google Cloud figures are given just before, but the Azure claim has no limit, no duration and no agreement type, so the reader cannot plan with it. I am not sure it holds for every agreement type.",
+     "source": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/view-all-accounts"
+    }
+   ],
+   "found_after": []
+  },
+  {
+   "id": "resources",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 4.0,
+   "score_after": 4.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Once you enable it, the Google Cloud quota adjuster asks by itself for supported quotas, given enough usage history.",
+     "problem": "The passage names automatic adjustment for Google Cloud only. AWS Service Quotas gained an automatic management feature in late 2025 that may also raise supported quotas, so the contrast can be dated.",
+     "source": "https://docs.aws.amazon.com/servicequotas/latest/userguide/automatic-management.html"
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "A required object that nearly every resource belongs to, sitting between the boundary and the resource.",
+     "problem": "By this definition only Azure has the object, but the mapping row gives Google Cloud the project, which is also its boundary in the first row, and gives AWS none because resources live in the account. The Google project and the AWS account play the same role, so the row and portability-li-2 treat equal cases differently.",
+     "source": "https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy"
+    },
+    {
+     "key": "k3",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "A backfill reaches back at most 12 months, so any older month stays unattributable.",
+     "problem": "The page says elsewhere that a tag added later does not reach past usage, and here that a backfill recovers up to 12 months. It never says that the backfill only helps where the tag was already on the resource at that time, so the reader must reconcile the two.",
+     "source": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-allocation-backfill.html"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "Put production on its own branch first, because a rule on a branch cannot be forgotten on next month's new container.",
+     "problem": "The rule covers a new container only once the container sits on that branch. A new AWS account starts at the organization root, and a new Azure subscription starts in the default management group, so an unplaced container misses the branch rule.",
+     "source": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_create.html"
+    }
+   ]
+  },
+  {
+   "id": "databases",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 4.25,
+   "score_after": 4.75,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "You can rebuild the database as it stood at a chosen time inside the retention window. Use it to undo a bad migration or a wrong DELETE.",
+     "problem": "The page never says that a managed restore creates a new database and that later good writes are absent from it. A reader may expect an in-place undo.",
+     "source": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html"
+    },
+    {
+     "key": "k3",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "Change stream off the primary | DynamoDB Streams | Cosmos DB change feed | Spanner change streams, Bigtable change streams",
+     "problem": "No cloud cell says how to get a change stream from the managed relational engine, which the page recommends as the default store. The reader is left to infer it.",
+     "source": ""
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Cosmos DB charges request units per operation. Bigtable on Google Cloud charges for nodes.",
+     "problem": "Each operation consumes request units, but with provisioned throughput the bill is for the request units per second you reserve each hour, used or not. Only serverless mode bills for the units consumed, so a reader could estimate the cost wrongly.",
+     "source": "https://learn.microsoft.com/en-us/azure/cosmos-db/request-units"
+    },
+    {
+     "key": "k10",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "capabilities",
+     "quote": "A feed of committed writes that other systems consume without querying the tables.",
+     "problem": "The mapping gives Cosmos DB change feed for this row, but its default latest-version mode leaves out deletes and intermediate updates. A reader who keeps a search index current from it would keep deleted records, and the page gives no warning.",
+     "source": "https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-modes"
+    }
+   ],
+   "found_after": []
+  },
+  {
+   "id": "identity",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 4.0,
+   "score_after": 4.25,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Just-in-time elevation for account roles needs a partner tool.",
+     "problem": "The mapping table lists TEAM as open-source just-in-time elevation for AWS IAM Identity Center, which grants time-limited access to accounts. A partner tool is therefore one option, not a need, and the sentence can lead a reader to buy one.",
+     "source": "https://aws-samples.github.io/iam-identity-center-team/"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k4",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Build renewal into every client first. Pair short credentials with scoped roles from least privilege, because a short credential with broad rights still opens everything.",
+     "problem": "This GOOD example (examples-good-2) is a list of general advice. It has the AWS default and minimum lifetimes, but no situation: no leak, no chosen lifetime and no result.",
+     "source": ""
+    }
+   ]
+  },
+  {
+   "id": "compute",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 4.25,
+   "score_after": 4.0,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k4",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "It can overtake a machine you keep; move the busy service to instances you keep and leave bursty ones up.",
+     "problem": "'Leave bursty ones up' does not say where they stay; a reader can take it to mean 'keep them running', the opposite advice. 'Overtake' also does not say it means cost.",
+     "source": ""
+    },
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Functions stops a run at 10 minutes on the older Consumption plan and sets no maximum on the others.",
+     "problem": "These are the maximums, not the defaults. As I know it, the default timeout is 5 minutes on Consumption and 30 on the other plans, so a longer run is stopped unless functionTimeout is raised in host.json. The Azure Functions hosting-plan page would settle it.",
+     "source": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale"
+    }
+   ],
+   "found_after": [
+    {
+     "key": "k4",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "mapping",
+     "quote": "| Managed Kubernetes | Amazon EKS | Azure Kubernetes Service | Google Kubernetes Engine | Kubernetes (you operate it), k3s |",
+     "problem": "The capabilities section describes managed container orchestration in general, but the table maps only Kubernetes. Amazon ECS, a current AWS orchestrator that runs on EC2 or Fargate, appears only in passing, so an AWS reader does not learn that it is a choice.",
+     "source": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html"
+    },
+    {
+     "key": "k6",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "portability",
+     "quote": "Azure Kubernetes Service has an application routing add-on. Budget to rebuild the platform layer, not to copy YAML.",
+     "problem": "The add-on was built on the community NGINX ingress controller, which was retired in 2026, and I recall Microsoft limiting support for that version to November 2026. The page names the add-on without saying which implementation is current.",
+     "source": "https://learn.microsoft.com/en-us/azure/aks/app-routing"
+    }
+   ]
+  },
+  {
+   "id": "observability-platform",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 3.75,
+   "score_after": 4.75,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "The bill grows with how much your code logs, not with how many users you have.",
+     "problem": "The example computes the cost as 500 requests a second times 1 KB, so the bill does grow with traffic, and more users means more requests. The same claim stands in explain and in usecases-item-2 (\"not for traffic\").",
+     "source": ""
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "You are billed by volume ingested and kept, so the bill grows with how much your code logs.",
+     "problem": "This is true for logs, but custom metrics are often billed by the number of distinct series (CloudWatch charges per metric per month), so labels drive that bill. No section says this, although the page promises to explain what drives the bill. The CloudWatch pricing page would settle it.",
+     "source": "https://aws.amazon.com/cloudwatch/pricing/"
+    }
+   ],
+   "found_after": []
+  },
+  {
+   "id": "data-analytics",
+   "loop": 5,
+   "base_commit": "5bdc4c7",
+   "score_before": 4.5,
+   "score_after": 4.0,
+   "long_sentences_before": 0,
+   "long_sentences_after": 0,
+   "must_be_gone": [],
+   "found_after": [
+    {
+     "key": "k6",
+     "dim": "Examples",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "A cache does not help when each viewer sets other filters. Write a scheduled summary table, one scan an hour, and accept data up to an hour old",
+     "problem": "The summary table is offered as the answer to viewers with different filters, but it helps only if it is grouped by the columns they filter on. The reader must infer that condition, and it decides whether the saving in the worked example is real.",
+     "source": ""
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1090 @@
+{
+ "skill": "kb-principle-blocks",
+ "kind": "principle",
+ "how": "Check out `base` in a scratch worktree, give one writer the page id, the faults and the name of the skill, then have a fresh reader confirm that each fault is gone. `left_after` lists the faults that new readers found on the fixed page.",
+ "cases": [
+  {
+   "id": "conways-law",
+   "loop": 1,
+   "base": "eafe236",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 3,
+    "mean": 3.33
+   },
+   "v2_after": {
+    "A": 3,
+    "X": 5,
+    "L": 3,
+    "mean": 3.67
+   },
+   "faults": [
+    {
+     "key": "k2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "wild",
+     "quote": "across 142 studies, open software projects mostly did not mirror their organisation.",
+     "problem": "The 142 studies cover industry, firm and open collaborative work, not only open software projects. The line also omits that industry and firm studies mostly found mirroring, so the reader can infer the law was refuted."
+    },
+    {
+     "key": "k4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "Start the inverse Conway manoeuvre by naming the teams the target architecture needs, before you draw any boundary.",
+     "problem": "You cannot name the teams a target architecture needs before any of its boundaries exist. It also sits awkwardly with applying-li-1, which draws team boundaries along context seams."
+    },
+    {
+     "key": "k6",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Both align code to feature ownership, but Conway's law predicts it and slices prescribe it.",
+     "problem": "Conway's law does not predict alignment to features. It predicts that code copies whatever team structure exists, including the layered one the page itself describes."
+    },
+    {
+     "key": "k7",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "It is no law of nature: a design that fights the organisation costs a meeting on every change.",
+     "problem": "The part after the colon does not explain the part before it; a cost on every change sounds like support for the law. The reader must supply the missing step, that such a design is possible but expensive."
+    },
+    {
+     "key": "k8",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A clear contract can make a weak boundary work; change the org only where it cannot.",
+     "problem": "The description and rationale call a formal contract between teams the costly result of a bad boundary, yet here and in five other places a contract is the cure. The page never says when it helps: only when common changes stay behind it."
+    },
+    {
+     "key": "k19",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "If two teams must work closely, put them in the same group with the same goals, rather than letting a shared channel create the coupling by accident.",
+     "problem": "\"Shared channel\" is not explained (a chat channel?), and how it creates coupling in the software is left for the reader to infer."
+    },
+    {
+     "key": "k9",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "overreach",
+     "quote": "a team structure that works for people, such as skills, career paths or time zones, is not worth breaking for a diagram",
+     "problem": "Skills, career paths and time zones are not examples of a team structure; they are reasons for one."
+    },
+    {
+     "key": "k10",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "The cost: the checkout team now carries on-call for the database, and nobody owns the shared platform until one is named.",
+     "problem": "\"The shared platform\" appears here for the first time in the example, and \"one\" has no noun to refer to (an owner)."
+    },
+    {
+     "key": "k11",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "examples",
+     "quote": "Price in on-call: that team now carries the database.",
+     "problem": "\"Price in\" is a finance idiom, and \"carries the database\" does not say what the team does."
+    },
+    {
+     "key": "k17",
+     "dim": "X",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "To design, run the inverse Conway manoeuvre (Team Topologies, Skelton and Pais, 2019, calls it the reverse manoeuvre).",
+     "problem": "The only source given is a later book that uses another name; the origin of the term used on the page (Leroy and Simons, 2010) is missing."
+    }
+   ],
+   "must_be_gone": [
+    "k2",
+    "k4",
+    "k6",
+    "k7",
+    "k8",
+    "k19"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "problem": "The first sentence is about doing nothing and the next about reorganising too much, with no link between them. 'The opposite error' in the next paragraph then has no clear thing to be opposite to."
+    },
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "problem": "This is the page's first remedy, repeated in examples and usecases, but no section says how a contract would keep a change inside one team. The page's own coupon field needs all three layers, so the reader cannot see when the remedy works."
+    },
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "problem": "The closing test tells the reader to ask which side is wrong but gives no way to decide. Either answer fits, so the test does not guide a choice."
+    },
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "problem": "The sentence reads at first as \"enough that common changes rarely crossed\", so it must be read twice."
+    },
+    {
+     "dim": "A",
+     "severity": "LOW",
+     "section": "description",
+     "problem": "The name appears to predate Brooks: it is usually traced to the 1968 National Symposium on Modular Programming. Brooks made it widely known in The Mythical Man-Month."
+    }
+   ]
+  },
+  {
+   "id": "redundancy",
+   "loop": 1,
+   "base": "eafe236",
+   "v2_before": {
+    "A": 3,
+    "X": 5,
+    "L": 3,
+    "mean": 3.67
+   },
+   "v2_after": {
+    "A": 4,
+    "X": 5,
+    "L": 3,
+    "mean": 4.0
+   },
+   "faults": [
+    {
+     "key": "k1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "The same holds for shared upstream dependencies such as DNS or identity. Deploy in waves with a soak between them",
+     "problem": "A shared DNS or identity service is a shared dependency, not a change that reaches every copy, and the only remedy given, waves, does nothing for its outage. The reader is left without an action."
+    },
+    {
+     "key": "k2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "The money is simpler: standby capacity is capacity you buy and never serve from, and it grows again with each failure domain you add.",
+     "problem": "The page's own example has three instances that all serve at 47%, so the spare is headroom in active copies. Spreading the same load over more domains also shrinks the spare share (50% for 2, 33% for 3 by applying-li-7)."
+    },
+    {
+     "key": "k4",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "Say out loud which domain each copy protects you from, and the design either answers the question or reveals that it never did.",
+     "problem": "\"The question\" is never stated in this paragraph, so the clever ending must be read twice. A copy also protects against the loss of a domain, not from a domain."
+    },
+    {
+     "key": "k5",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Two copies that share a rack, a power feed, a config push or a bug give the availability of one copy and the cost of two, because whatever kills one kills both.",
+     "problem": "This is too absolute: copies on one rack still survive the death of one host. examples-bad-2 says so itself (\"The second copy covers a dead host\")."
+    },
+    {
+     "key": "k6",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "Answering it costs a majority quorum, a fencing token, or an agreed window of writes you are willing to lose;",
+     "problem": "A fencing token is listed as an alternative to a quorum, but it does not decide who is in charge. It only lets storage reject a stale leader after one has been chosen."
+    },
+    {
+     "key": "k8",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Deployment Stamp [deployment-stamp] — A stamp is redundancy drawn around a whole environment",
+     "problem": "Deployment stamps usually each serve a different subset of tenants. One stamp is not a spare for another, so losing it still takes its tenants down."
+    },
+    {
+     "key": "k9",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "Answering it costs a majority quorum, a fencing token, or an agreed window of writes you are willing to lose; declining to answer it costs correctness.",
+     "problem": "Fencing token is used here once and never explained, and the reader must work out what a \"window of writes\" is."
+    },
+    {
+     "key": "k12",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "Two sites cannot form a majority after a cut, so spread voters over three failure domains or put a small witness in a third.",
+     "problem": "With the odd voter count the same item asks for, a cut between two sites always leaves one site with the majority (2 of 3). The real weakness of two sites is that losing the site with more voters removes the majority."
+    },
+    {
+     "key": "k17",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Choose limiting what one failure can reach when that is cheaper, since it costs a boundary rather than a second copy of everything.",
+     "problem": "'Choose limiting what one failure can reach' is hard to parse, 'that' is unclear, and 'costs a boundary' is compressed."
+    },
+    {
+     "key": "k19",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "A second queue in another failure domain turns that stop into a degraded minute, provided producers can reach it.",
+     "problem": "A second independent queue only takes new orders. Orders already held in the dead queue stay stuck or are lost unless they are replicated, and consumers must also reach the second queue."
+    },
+    {
+     "key": "k3",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "So count failure domains, not instances. Choose it over making one part more reliable when a single loss is unacceptable.",
+     "problem": "Failure domain is the central term of the page and is never defined; the first hint is a list in applying-li-4. In the next sentence \"it\" points to redundancy, several sentences back, but reads as counting domains."
+    },
+    {
+     "key": "k10",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "overreach",
+     "quote": "The isolation you want and the latency you want are one dial pulled in opposite directions.",
+     "problem": "This is a metaphor the reader must decode, and the picture is mixed: a dial is turned, not pulled."
+    },
+    {
+     "key": "k11",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "relationships",
+     "quote": "Regions and zones are where this principle gets priced.",
+     "problem": "\"Gets priced\" is a figure of speech; the relation is not stated."
+    },
+    {
+     "key": "k15",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "rationale",
+     "quote": "A service with no spare has to be patched, resized and re-deployed in a window nobody is watching, which is how change becomes rare and rare change becomes risky.",
+     "problem": "\"A window nobody is watching\" can mean low user traffic or no engineer on duty, and the ending is a slogan."
+    }
+   ],
+   "must_be_gone": [
+    "k1",
+    "k2",
+    "k4",
+    "k5",
+    "k6",
+    "k8",
+    "k9",
+    "k12",
+    "k17",
+    "k19"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "problem": "The sentence never says that the spare has failed. A healthy spare that receives requests is fine, so the reader must supply the missing condition and read it again."
+    },
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "rationale",
+     "problem": "A reader can take this to mean that independent failures become more numerous. The point is that their probabilities are multiplied together."
+    },
+    {
+     "dim": "A",
+     "severity": "LOW",
+     "section": "description",
+     "problem": "This says every component, while applying and overreach say to copy only where a loss is unacceptable and that not everything earns a copy."
+    }
+   ]
+  },
+  {
+   "id": "make-illegal-states-unrepresentable",
+   "loop": 2,
+   "base": "34f1737",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 3,
+    "mean": 3.33
+   },
+   "v2_after": {
+    "A": 3,
+    "X": 5,
+    "L": 4,
+    "mean": 4.0
+   },
+   "faults": [
+    {
+     "key": "k1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "quote": "if (raw.status === \"pending\") return { status: \"pending\" };",
+     "problem": "A pending row that carries shippedAt or reason is a contradictory input, but the parser accepts it and drops the data silently, while applying-li-4 says to reject bad input and log it."
+    },
+    {
+     "key": "k3",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "the move Alexis King named \"parse, don't validate\" in 2019; a value object is the usual carrier.",
+     "problem": "\"Value object\" is not explained anywhere before this, and \"carrier\" is a metaphor: the reader must guess what is carried. The same phrase returns in examples-good-2."
+    },
+    {
+     "key": "k7",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "Let the compiler tell you when a new state is not handled by any function that switches on the type.",
+     "problem": "\"Not handled by any function\" reads as \"no function handles it\". The intended meaning is that the compiler reports each function that misses the new state."
+    },
+    {
+     "key": "k11",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "wild",
+     "quote": "current rule in v8; fails a switch over a union that misses a case and has no default.",
+     "problem": "In typescript-eslint v8 the option considerDefaultExhaustiveForUnions is false by default, so a union switch that misses a case is reported even when it has a default."
+    },
+    {
+     "key": "k4",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "a status or kind field beside optional fields, ! or ?. on a field that is only set in some states",
+     "problem": "The two TypeScript operators appear with no name and no language, and the punctuation around them is hard to parse. A reader from another language cannot use this review cue."
+    },
+    {
+     "key": "k5",
+     "dim": "X",
+     "severity": "LOW",
+     "section": "wild",
+     "quote": "typescript-eslint switch-exhaustiveness-check — current rule in v8; fails a switch over a union",
+     "problem": "The tooling item has no date; 'current' and a major version do not tell the reader when this was true."
+    },
+    {
+     "key": "k10",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "with an exhaustiveness check, such as a never-typed default in TypeScript, every switch fails to compile until it handles a new state",
+     "problem": "\"Never-typed default\" is not explained here and can be misread as a default that nobody typed. It becomes clear only in the sketch, much later."
+    },
+    {
+     "key": "k14",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "examples",
+     "quote": "| { kind: \"refunded\"; refundedAt: Date; amount: number };",
+     "problem": "The amount is a bare number with no currency, while applying-li-2 says a value and its unit belong in one type."
+    }
+   ],
+   "must_be_gone": [
+    "k1",
+    "k3",
+    "k7",
+    "k11"
+   ],
+   "left_after": [
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "problem": "The edge parser assumes that the fields of raw input are already strings, and it never checks this at run time. A JSON body with reason 42 passes and becomes an Order whose reason is a number, which is the unchecked guarantee that examples-bad-2 warns about."
+    }
+   ]
+  },
+  {
+   "id": "single-responsibility",
+   "loop": 2,
+   "base": "34f1737",
+   "v2_before": {
+    "A": 2,
+    "X": 3,
+    "L": 3,
+    "mean": 2.67
+   },
+   "v2_after": {
+    "A": 3,
+    "X": 3,
+    "L": 3,
+    "mean": 3.0
+   },
+   "faults": [
+    {
+     "key": "k9",
+     "dim": "A",
+     "severity": "HIGH",
+     "section": "overreach",
+     "quote": "Five unrelated jobs for one actor fail the test: when one actor owns jobs that change apart, the reason to change decides, and they split.",
+     "problem": "The page defines a responsibility, a reason to change, as one actor. This says one actor can have several reasons to change and must be split, which contradicts description and explain."
+    },
+    {
+     "key": "k1",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "applying",
+     "quote": "In review, look for these cues: Give each actor its own copy or pass the value in; duplicating an accidental similarity costs less than the coupling.",
+     "problem": "The sentence announces cues, but a fix follows the colon and the cues come after it. The fix also refers to a shared helper that is named only in the last cue, so the bullet must be read twice."
+    },
+    {
+     "key": "k4",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "The team splits it into PayCalculator, HoursReporter and EmployeeRepository, each with one owner. It stops there: the 5 small methods",
+     "problem": "Invented team events and pay-slip methods are mixed into what is introduced as Martin's own example, so the reader cannot tell which parts are from the book."
+    },
+    {
+     "key": "k5",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "wild",
+     "quote": "calls the single responsibility principle (SRP) an inside-out view of code organisation and offers properties of joyful code instead",
+     "problem": "\"Inside-out view\" is not explained, so the reader does not learn what the objection is."
+    },
+    {
+     "key": "k6",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "the 5 small methods that format a pay slip always change together for finance, so they stay inside PayCalculator instead of becoming 5 classes",
+     "problem": "This puts pay slip formatting in the class that calculates pay, while applying-li-2 says to separate formatting from calculation. The class also fails the page's own test: it calculates pay and formats pay slips."
+    },
+    {
+     "key": "k7",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "rationale",
+     "quote": "The other actor's tests never run against it unless someone thinks to run them.",
+     "problem": "This is not true in general: both actors' code is in one module, so its test suite or a normal CI build runs all the tests on each change. The real risk is that no test covers the other actor's rule."
+    },
+    {
+     "key": "k8",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Spaghetti Code [spaghetti-code] — Breaking it up removes the cycles tangled flow grows from",
+     "problem": "'It' has no clear referent, and splitting a class by actor does not by itself remove dependency or control-flow cycles."
+    },
+    {
+     "key": "k14",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Shotgun Surgery [shotgun-surgery] — Ignoring it spreads one change across many classes",
+     "problem": "The page says that ignoring the principle puts many reasons to change in one class, and that splitting too far (examples-bad-1, overreach) scatters one change over many files. This note gives the second effect to the first cause."
+    },
+    {
+     "key": "k17",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Interface Segregation Principle [interface-segregation] — The interface-facing side of one reason to change.",
+     "problem": "'Interface-facing side' does not say what the two principles do together and has to be guessed."
+    },
+    {
+     "key": "k2",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "relationships",
+     "quote": "REPR suits an API where each operation has its own actor; it is not a rule",
+     "problem": "REPR is never expanded or explained."
+    },
+    {
+     "key": "k19",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "or a vague Manager/Util, is usually holding more than one job",
+     "problem": "The bullet opens with \"Watch for the tell\", a poker idiom that a reader whose first language is not English must decode."
+    },
+    {
+     "key": "k21",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "examples",
+     "quote": "Every edit to shared lines needs all three groups to review it.",
+     "problem": "The example names three jobs but no groups, and only pricing and validation share a helper, so an edit to it concerns two of them."
+    }
+   ],
+   "must_be_gone": [
+    "k9",
+    "k1",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k14",
+    "k17"
+   ],
+   "left_after": [
+    {
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "problem": "The note names none of the three classes and none of their responsibilities, so the example shows the reader nothing. The phrase \"in miniature\" is also figurative."
+    },
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "problem": "The note shows a split by job and names no actor. The page says that jobs are not the measure, so this example supports the reading that overreach rejects."
+    },
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "problem": "applying-li-9 allows a copy only for two rules that look alike, and passes the value in for one rule. The sketch copies without saying which case this is."
+    },
+    {
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "wild",
+     "problem": "The objection is left for the reader to infer: the item does not say why covering organisation and not purpose is a fault."
+    },
+    {
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "problem": "This makes the sentence test decide the split. Applying and overreach say that the test is only a first step, and that several jobs for one actor do not call for a split under this principle."
+    },
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "problem": "The phrase \"session-plus-pricing hybrid\" is a compressed label that this page never explains. A reader who has not read the Parking Lot page cannot tell what was kept out of Ticket."
+    },
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "problem": "The verb \"do\" points back to \"requests changes\" two sentences earlier, across an instruction about grouping changes. The reader must look back to resolve it."
+    }
+   ]
+  },
+  {
+   "id": "convention-over-configuration",
+   "loop": 3,
+   "base": "db5b3b0",
+   "v2_before": {
+    "A": 5,
+    "X": 4,
+    "L": 3,
+    "mean": 4.0
+   },
+   "v2_after": {
+    "A": 4,
+    "X": 4,
+    "L": 4,
+    "mean": 4.0
+   },
+   "faults": [
+    {
+     "key": "k5",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "Stored data that holds the old name no longer matches.",
+     "problem": "The page never says which stored data holds a class or file name, or what it fails to match. The reader must already know cases such as a type column that stores the class name."
+    },
+    {
+     "key": "k1",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "Follow least astonishment to reduce this cost; \"Applying it\" lists the fixes.",
+     "problem": "\"Least astonishment\" is used as a known term, with no explanation here, and the applying list never mentions it. A reader new to it cannot tell what to do."
+    }
+   ],
+   "must_be_gone": [
+    "k5"
+   ],
+   "left_after": [
+    {
+     "dim": "A",
+     "severity": "LOW",
+     "section": "examples",
+     "problem": "The log line in the sketch, /orders -> table \"tbl_ord\" (overridden), names no file, so a newcomer could not find the file from it."
+    },
+    {
+     "dim": "X",
+     "severity": "LOW",
+     "section": "wild",
+     "problem": "PEP 20 is a general Python aphorism list, not a published pushback on convention over configuration. 'Cited against conventions' names no one who cites it, and the debugging claim reads as if PEP 20 said it."
+    },
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "examples",
+     "problem": "\"A default users rely on\" can first be read as \"default users\". The Hyrum's Law note has the same wording."
+    }
+   ]
+  },
+  {
+   "id": "managed-services",
+   "loop": 3,
+   "base": "db5b3b0",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 3,
+    "mean": 3.33
+   },
+   "v2_after": {
+    "A": 4,
+    "X": 4,
+    "L": 3,
+    "mean": 3.67
+   },
+   "faults": [
+    {
+     "key": "k4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "Expected downtime is the hours the provider’s stated availability allows, times your cost per hour down.",
+     "problem": "The product is a cost, not downtime. A stated availability figure is also an SLA target, not a forecast, and real outages can exceed it."
+    },
+    {
+     "key": "k5",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Managed caches and key-value databases are a worked case: rent the cache, keep the engine open",
+     "problem": "\"Keep the engine open\" can mean an open-source engine, or a choice left undecided. The page does not say which."
+    },
+    {
+     "key": "k8",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Picks the managed or self-hosted identity product once you rent identity",
+     "problem": "A self-hosted product is one you run, so it cannot be a choice made after you decide to rent. The note conflicts with the rent-or-run split the page teaches."
+    },
+    {
+     "key": "k10",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "wild",
+     "quote": "Sarah Wang and Martin Casado, 2021; puts repatriation at a third to half the cloud cost at scale.",
+     "problem": "\"Repatriation\" is never explained, and it is the whole point of the item. A reader new to the term cannot tell what costs a third to half."
+    },
+    {
+     "key": "k13",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Edge concerns are a solved product, and never the differentiator",
+     "problem": "The usecases section says edge handling is \"rarely\" what sets you apart, and applying says to decide capability by capability. \"Never\" contradicts both."
+    },
+    {
+     "key": "k17",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Compute is a worked case: the higher the rung, the less of the machine you patch.",
+     "problem": "No ladder is introduced on the page, so \"rung\" refers to nothing the reader has met."
+    },
+    {
+     "key": "k2",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "An infrastructure-line-only build omits staff and incident cost, so it understates the build.",
+     "problem": "\"Infrastructure-line-only build\" is a compressed phrase; it means an estimate."
+    },
+    {
+     "key": "k3",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "description",
+     "quote": "The split is Geoffrey Moore's core versus context (Dealing with Darwin, 2005)",
+     "problem": "Moore set out core versus context earlier, in Living on the Fault Line (2000). The page presents the 2005 book as the source."
+    },
+    {
+     "key": "k6",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "Set a budget alert on the bill at adoption, with that estimate as the trigger, so the crossover is seen rather than watched for.",
+     "problem": "\"Seen rather than watched for\" is a clever contrast that needs a second read, and \"the crossover\" has not been introduced."
+    },
+    {
+     "key": "k9",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "rationale",
+     "quote": "The second thing you buy is a floor under your worst day.",
+     "problem": "This is a figure of speech that a non-native reader must decode, and the paragraph then relies on it again with \"That floor exists only in the tier you configure\"."
+    },
+    {
+     "key": "k12",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "examples",
+     "quote": "Most patching and upgrade hours go to the feature your users pay for.",
+     "problem": "Read literally, the patching is done on the feature. The meaning is that the hours saved on patching now go to the feature."
+    },
+    {
+     "key": "k14",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "usecases",
+     "quote": "Rent both unless a stated requirement fails every offering.",
+     "problem": "The subject is reversed: an offering fails a requirement, as applying-li-4 says. The same wording is in usecases-item-4."
+    },
+    {
+     "key": "k19",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "overreach",
+     "quote": "Dropbox reached that point and in 2016 moved most user files off Amazon S3 onto its own storage system, Magic Pocket.",
+     "problem": "Dropbox announced the move in March 2016, but it had already moved about 90 percent of user data by October 2015."
+    }
+   ],
+   "must_be_gone": [
+    "k4",
+    "k5",
+    "k8",
+    "k10",
+    "k13",
+    "k17"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "problem": "\"Edge handling\" is never explained on the page, so the reader must guess which work the gateway takes over. \"A solved product\" is also not a normal phrase; a problem is solved, a product is not."
+    },
+    {
+     "dim": "X",
+     "severity": "LOW",
+     "section": "overreach",
+     "problem": "The case is offered as proof that renting came to cost more than running it, but the only figure given is the share of data moved, not any cost."
+    },
+    {
+     "dim": "A",
+     "severity": "LOW",
+     "section": "applying",
+     "problem": "Two sentences later the page gives three reasons to run a capability yourself, and two of them (it sets you apart, no offering meets the requirement) are not about cost."
+    },
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "problem": "\"A rotation\" stands alone for an on-call rotation, and \"a standby\" for a standby server. The last phrase, a total, reads as one more item in the list."
+    }
+   ]
+  },
+  {
+   "id": "convention-over-configuration",
+   "loop": 4,
+   "base": "2fef7b4",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 4,
+    "mean": 3.67
+   },
+   "v2_after": {
+    "A": 5,
+    "X": 5,
+    "L": 4,
+    "mean": 4.67
+   },
+   "faults": [
+    {
+     "key": "k3",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "Convention over Configuration",
+     "quote": "Give every choice a sensible default, so users configure only where they differ",
+     "problem": "The essence says every choice gets a default. Applying says the opposite for some values: give no default to one with no safe common answer, such as a password."
+    },
+    {
+     "key": "k1",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "sketch",
+     "quote": "// Startup prints each inferred name, marking default or overridden.",
+     "problem": "The sample output under this comment marks only the table as overridden. The route has no mark, so the output does not do what the comment says."
+    },
+    {
+     "key": "k4",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "say what was expected, for example no table for Order: expected \"orders\". Name the override too.",
+     "problem": "The sample error message is not set apart from the sentence, so it first reads as part of the instruction."
+    },
+    {
+     "key": "k6",
+     "dim": "X",
+     "severity": "LOW",
+     "section": "wild",
+     "quote": "Python Enhancement Proposal (PEP) 20, The Zen of Python — Tim Peters, 2004; critics of conventions cite \"Explicit is better than implicit\".",
+     "problem": "PEP 20 is a list of Python design aphorisms, not a published pushback against this principle. The reader gets an unnamed group of critics and no real counter-argument."
+    },
+    {
+     "key": "k8",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "Snapshot the inferred names (routes, tables, stored class names) in a test, so a changed name fails the build.",
+     "problem": "'Stored class names' has no meaning yet at this point. Only overreach explains that a framework can save a class name in a data row."
+    }
+   ],
+   "must_be_gone": [
+    "k3"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "rationale",
+     "problem": "'Pins a public name' is used here before the page says what pinning is; the reason (a rename must not change it) comes only in applying-li-6. 'Has no norm, such as a password' is also compressed, so the sentence must be read twice."
+    }
+   ]
+  },
+  {
+   "id": "conways-law",
+   "loop": 4,
+   "base": "2fef7b4",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 3,
+    "mean": 3.33
+   },
+   "v2_after": {
+    "A": 5,
+    "X": 5,
+    "L": 4,
+    "mean": 4.67
+   },
+   "faults": [
+    {
+     "key": "k1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "overreach",
+     "quote": "If one team has the skills to own all the code they touch, move the code to it. If none has, regroup the teams.",
+     "problem": "The test skips the stable contract or platform team that explain, applying and the examples say to try before moving code or regrouping. A reader could reorganise where a contract was enough."
+    },
+    {
+     "key": "k5",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "A team that owns a whole slice, built and shipped alone, is the same line drawn in the UI.",
+     "problem": "The sentence says a team is a line, and no line has been named in the note. The reader must read it twice to find the meaning."
+    },
+    {
+     "key": "k2",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "Read the system as a measurement of the organisation, including its informal paths.",
+     "problem": "The figure must be decoded: a system is not a measurement, and informal paths is not explained."
+    },
+    {
+     "key": "k3",
+     "dim": "X",
+     "severity": "LOW",
+     "section": "wild",
+     "quote": "GitHub CODEOWNERS — GitHub, 2017; maps paths to owning people or teams and can block a merge until an owner approves the change.",
+     "problem": "The item does not say what part of the principle it enforces; it enforces review ownership, not the match between system and communication."
+    }
+   ],
+   "must_be_gone": [
+    "k1",
+    "k5"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "examples",
+     "problem": "The closing sentence changes to the past tense and leaves the advice implied, namely that those teams did not need to be reorganised."
+    }
+   ]
+  },
+  {
+   "id": "managed-services",
+   "loop": 4,
+   "base": "2fef7b4",
+   "v2_before": {
+    "A": 4,
+    "X": 4,
+    "L": 3,
+    "mean": 3.67
+   },
+   "v2_after": {
+    "A": 5,
+    "X": 5,
+    "L": 3,
+    "mean": 4.33
+   },
+   "faults": [
+    {
+     "key": "k3",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A fifth of an assumed 180,000-dollar loaded salary is 3,000 a month.",
+     "problem": "\"Loaded salary\" is accounting jargon that the page never explains."
+    },
+    {
+     "key": "k1",
+     "dim": "X",
+     "severity": "LOW",
+     "section": "wild",
+     "quote": "interviewed experts estimate that at scale, running workloads yourself costs a third to half as much.",
+     "problem": "The comparison has no second half: as much as what is left to the reader."
+    },
+    {
+     "key": "k2",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "explain",
+     "quote": "A provider's limits and outages become yours, so decide which capabilities deserve a second path.",
+     "problem": "'A second path' is not explained here. The reader learns only in overreach that it means another provider or a fallback you run."
+    },
+    {
+     "key": "k5",
+     "dim": "A",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "Add monthly hardware, the fraction of an engineer’s time multiplied by loaded salary, and incident hours multiplied by your cost per hour.",
+     "problem": "Only the hardware is marked as monthly. A salary is normally yearly, so the terms as written can mix units."
+    }
+   ],
+   "must_be_gone": [
+    "k3"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "rationale",
+     "problem": "The sentence is a compressed image: 'year of nights on a rotation' means on-call duty, and the point about four people is left to infer. With the two sentences before it, the passage must be read twice to find the plain claim."
+    },
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "problem": "'The rotation' and 'that fraction' both point back to earlier words, and on-call is not named in this item."
+    },
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "problem": "'Can change without them' is unclear; the intended meaning is that your processes need no change or migration when the service changes."
+    }
+   ]
+  },
+  {
+   "id": "single-responsibility",
+   "loop": 4,
+   "base": "2fef7b4",
+   "v2_before": {
+    "A": 3,
+    "X": 4,
+    "L": 4,
+    "mean": 3.67
+   },
+   "v2_after": {
+    "A": 4,
+    "X": 5,
+    "L": 4,
+    "mean": 4.33
+   },
+   "faults": [
+    {
+     "key": "k5",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "responsibilities are split so no class carries two independent reasons to change",
+     "problem": "The Elevator note, like the File System note, asserts full compliance but names no class and no actor. The Amazon Locker and Connect Four notes call a design partial for exactly that gap, so the reader cannot tell what this one demonstrates."
+    }
+   ],
+   "must_be_gone": [
+    "k5"
+   ],
+   "left_after": [
+    {
+     "dim": "A",
+     "severity": "LOW",
+     "section": "sketch",
+     "problem": "Only calculatePay() and reportHours() call the shared helper; save() does not. The helper links two actors, not three."
+    }
+   ]
+  },
+  {
+   "id": "managed-services",
+   "loop": 5,
+   "base": "1bd32a3",
+   "v2_before": {
+    "A": 5,
+    "X": 5,
+    "L": 3,
+    "mean": 4.33
+   },
+   "v2_after": {
+    "A": 5,
+    "X": 5,
+    "L": 4,
+    "mean": 4.67
+   },
+   "faults": [
+    {
+     "key": "k1",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "rationale",
+     "quote": "They skip the year of nights on a rotation for a broker that four people understand.",
+     "problem": "The sentence is a compressed image: 'year of nights on a rotation' means on-call duty, and the point about four people is left to infer. With the two sentences before it, the passage must be read twice to find the plain claim."
+    },
+    {
+     "key": "k2",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "Add the rotation if that fraction leaves it out.",
+     "problem": "'The rotation' and 'that fraction' both point back to earlier words, and on-call is not named in this item."
+    },
+    {
+     "key": "k3",
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "quote": "Keep your own processes free of state, so the rented service can change without them.",
+     "problem": "'Can change without them' is unclear; the intended meaning is that your processes need no change or migration when the service changes."
+    }
+   ],
+   "must_be_gone": [
+    "k1"
+   ],
+   "left_after": [
+    {
+     "dim": "L",
+     "severity": "LOW",
+     "section": "applying",
+     "problem": "'Loaded salary' is used before it is explained two sentences later."
+    }
+   ]
+  }
+ ]
+}

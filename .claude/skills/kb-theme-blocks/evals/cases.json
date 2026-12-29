@@ -1,0 +1,752 @@
+{
+ "skill": "kb-theme-blocks",
+ "note": "One case for each page that a fix loop tested. Check out the page and the data files at `before`, give a writer the faults and this skill, and judge the result with two new readers and a blind checker. `must_be_gone` holds the faults that a pass needs gone. In round-b cases, `before` is a local ref; if it is gone, use the commit that added these cases and the texts in plans/content-review/fable/kinds/theme/data/loopB.",
+ "cases": [
+  {
+   "id": "harness-engineering",
+   "loop": 1,
+   "before": "317d681",
+   "score_before": 3.4,
+   "score_after": 3.4,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "HIGH",
+     "section": "AGENT CLIENT PROTOCOL",
+     "quote": "the mediated file and permission surface is where the sandbox boundary is drawn",
+     "problem": "The protocol does not confine the agent: it is a subprocess with the user's rights, it can open files directly, and it asks for permission only if it chooses to. This also conflicts with the Agent Sandboxing step, where a separate sandbox runtime enforces the boundary."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "EVALUATION",
+     "quote": "The sensors half, applied to the harness itself. A harness change alters a non-deterministic system, so a suite you can rerun is how you show whether it helped.",
+     "problem": "The main rule of the page is to start with cheap checks and add a judging check, but no tour step or decide row covers these in-loop sensors. The only sensor step is an offline suite for the harness."
+    },
+    {
+     "key": "f3",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "The sandbox only cuts the prompts: the 10 wrong-problem fixes still pass, so add the judging check if one costs more than 100 model calls.",
+     "problem": "100 calls screen all 10 wrong fixes, not one. Break-even per wrong fix is 10 calls divided by the flag rate, so 100 holds only if the check flags 1 in 10."
+    },
+    {
+     "key": "f4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "CONTEXT ENGINEERING",
+     "quote": "This is where a long session keeps its goal or loses it as early instructions leave the window.",
+     "problem": "The step states the problem but never says what the lever does. The reader must infer compaction, clearing old tool results or loading files on demand from the product names."
+    },
+    {
+     "key": "f5",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "EVALUATION",
+     "quote": "Runs as: scikit-learn sklearn.metrics, TensorFlow Model Analysis, MLflow mlflow.genai.evaluate, Spotify Confidence.",
+     "problem": "The first two compute metrics for trained predictive models and do not run an agent task suite. A reader who wants to test a harness change gets only MLflow as a direct fit."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "The guides and sensors split and the computational and inferential labels come from Birgitta Böckeler's 2026 harness-engineering article on martinfowler.com.",
+     "problem": "The page never uses the labels computational or inferential; it says deterministic and judging. The reader has to guess the mapping."
+    },
+    {
+     "key": "r2-f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "The fifth axis is what the agent retrieves from and what it connects to, and each lever has a price.",
+     "problem": "Prices follow for RAG, ACP and A2A only. Model Context Protocol, the main way the agent connects to tools, gets no price, and neither do Agent Memory or Agent Sandboxing anywhere in the tradespace."
+    },
+    {
+     "key": "r2-f3",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Guides and sensors accumulate until two of them disagree, and nothing detects that except the agent behaving oddly.",
+     "problem": "The explain block answers the same drift with an evaluation suite rerun after every harness change, and the Evaluation step says the suite shows whether a change helped. Here the page says that nothing detects it."
+    },
+    {
+     "key": "r2-f4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Arrows 1 and 5 are where a recurring mistake gets fixed: it is a missing guide or a missing sensor, not a model problem.",
+     "problem": "This is stated as always true. Some recurring mistakes are limits of the model, and the page's own drift axis adds a third cause: guides or sensors that contradict each other."
+    },
+    {
+     "key": "r2-f5",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "EVALUATION",
+     "quote": "MLflow runs one over agent tasks; scikit-learn and TensorFlow score trained models, and Confidence compares variants on live users.",
+     "problem": "The step is about showing whether a harness change helped, yet by its own text scikit-learn, TensorFlow Model Analysis and Confidence do something else. The reader gets only one system that runs this lever."
+    },
+    {
+     "key": "r2-f6",
+     "dim": "T",
+     "severity": "MEDIUM",
+     "section": "AGENT CLIENT PROTOCOL",
+     "quote": "Runs as: Zed, Gemini CLI, JetBrains AI Assistant, Agent Client for Obsidian.",
+     "problem": "Google announced in 2026 that Gemini CLI is replaced by Antigravity CLI for individual users, and the page lists it without that limit."
+    },
+    {
+     "key": "r2-f7",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "AGENT SANDBOXING",
+     "quote": "The permission half. Declaring the boundary once lets routine work proceed unasked, which keeps the prompts that remain few enough to be read rather than clicked through.",
+     "problem": "The page splits a harness into two halves, guides and sensors, then names a third half here. The reader cannot tell whether a sandbox is a guide, a sensor or something else."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2",
+    "f3",
+    "f4"
+   ],
+   "owned_by_a_member_page": [
+    "f5",
+    "r2-f6"
+   ]
+  },
+  {
+   "id": "continuous-delivery",
+   "loop": 1,
+   "before": "317d681",
+   "score_before": 3.2,
+   "score_after": 4.0,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "CONTAINER ORCHESTRATION",
+     "quote": "so deploying stops being a separate mechanism with failure modes of its own",
+     "problem": "A declarative rollout still has its own failures: it can stall, mix two versions, or drop below full strength. The next step describes a stalled rollout and the tradespace describes the mixed versions and the capacity dip, so the page contradicts itself."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "HEALTH ENDPOINT MONITORING",
+     "quote": "An endpoint that checks the dependencies the service really needs turns a bad release into a stalled rollout with the previous version still up",
+     "problem": "A readiness check that tests shared dependencies also fails every old instance when a dependency goes down, which takes the whole service out. The page gives no warning."
+    },
+    {
+     "key": "f3",
+     "dim": "G",
+     "severity": "MEDIUM",
+     "section": "tradespace, figure",
+     "quote": "Q -->|\"No\"| Side[\"Serve both versions until every client migrates\"]",
+     "problem": "The 'No' path ends here, but this is not a release strategy. Once both shapes are served the change is compatible, and the reader must still choose canary, blue-green or rolling to ship it."
+    },
+    {
+     "key": "f4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Make the scan blocking or do not run it: a warning nobody has to clear is a report, not a gate.",
+     "problem": "The advice is too absolute. A non-blocking scan still gives useful information, and blocking on every finding stops urgent releases when a vulnerability has no fix yet."
+    },
+    {
+     "key": "f5",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "STATELESS SERVICE",
+     "quote": "Move that state to a store both versions can read and a deploy stops being an event your users can feel.",
+     "problem": "Moving state out is not enough. Requests in progress still fail when an instance stops, unless it first leaves the load balancer and finishes them. The page never mentions this."
+    },
+    {
+     "key": "f6",
+     "dim": "G",
+     "severity": "MEDIUM",
+     "section": "tradespace, figure",
+     "quote": "Learn -->|\"Yes\"| Can[\"Canary: a weighted slice first, then widen\"]",
+     "problem": "The prose says to choose a canary when you can route by percentage and judge by metrics. The figure sends the reader to a canary without checking for either."
+    },
+    {
+     "key": "f7",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "HEALTH ENDPOINT MONITORING",
+     "quote": "An endpoint that checks the dependencies the service really needs turns a bad release into a stalled rollout with the previous version still up",
+     "problem": "This is true only for a release that cannot start or reach its dependencies. The bug in the page's own example, failing 20% of requests, would pass this check. The step also omits that a shared dependency failure can mark every instance unready."
+    },
+    {
+     "key": "f8",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "CANARY RELEASE",
+     "quote": "Send a small share of users to the new version, compare its error rate and latency against the old, and widen only while the comparison holds.",
+     "problem": "Weighted routing splits requests, not users, unless it is made sticky. Without that, one user can move between versions on successive requests, which the page does not say."
+    },
+    {
+     "key": "f9",
+     "dim": "T",
+     "severity": "MEDIUM",
+     "section": "description",
+     "quote": "measured as the DevOps Research and Assessment (DORA) change failure rate and time to restore (Accelerate, 2018)",
+     "problem": "DORA has since replaced time to restore with failed deployment recovery time, which counts only failures caused by a deployment. The page presents the 2018 name as the current measure."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Two further gates answer that. A bill of materials (SBOM) generated at build time records the dependencies the image shipped.",
+     "problem": "An SBOM records and blocks nothing, so it is not a gate. The same paragraph says that something nobody has to clear is not a gate."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "event-storming",
+   "loop": 2,
+   "before": "4c57141",
+   "score_before": 3.8,
+   "score_after": 4.4,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "After the events, add commands (requests), actors (who asks), policies (whenever this, then that) and aggregates in passes.",
+     "problem": "This reads as one sequence for every session, but the figure gives commands and policies to the process scale and aggregates only to the design-level scale. The reader must infer that a big-picture session stops earlier."
+    },
+    {
+     "key": "f2",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "ANTI-CORRUPTION LAYER",
+     "quote": "Runs as: Eric Evans, Domain-Driven Design, Azure API Management and Functions, AWS anti-corruption layer sample, Apache Camel.",
+     "problem": "Eric Evans and his book are a source of the pattern, not a system it runs as. The reader cannot use them as a reference implementation."
+    },
+    {
+     "key": "f3",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "EVENT SOURCING",
+     "quote": "Runs as: KurrentDB, Marten, Datomic.",
+     "problem": "Datomic keeps a history of immutable facts about attributes, not a stream of domain events from which state is rebuilt. A reader may take it for an event store."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "EVENT SOURCING",
+     "quote": "Runs as: KurrentDB, Marten, Datomic.",
+     "problem": "The same fault as f3: Datomic keeps facts about entities, not a stream of domain events."
+    }
+   ],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": [
+    "f2",
+    "f3",
+    "r2-f1"
+   ]
+  },
+  {
+   "id": "dealing-with-contention",
+   "loop": 2,
+   "before": "4c57141",
+   "score_before": 3.8,
+   "score_after": 4.4,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "FENCING TOKEN",
+     "quote": "A paused holder that wakes after its lease ended is refused, whatever the clocks say.",
+     "problem": "The resource refuses the old holder only after it has seen a newer token. If the new holder has not written yet, the stale write is accepted. The tradespace states the rule correctly; this step makes it absolute."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "HIGH",
+     "section": "DISTRIBUTED LOCK",
+     "quote": "When exclusivity must outlive a single transaction or be seen by more than one server",
+     "problem": "A database row lock or conditional write is already seen by every app server using that database. Read with the figure's first branch, this sends any multi-server app to a distributed lock, against the advice to try a conditional write first."
+    },
+    {
+     "key": "f3",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "When collisions are frequent, as on a hot auction or the one flash-sale row everyone wants, optimism turns into a retry storm",
+     "problem": "The paragraph files the conditional write under rare collisions and sends the flash-sale row to a lock. The example in explain says to try a conditional write first on that same row, and only a later sentence here corrects it."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "In Online Auction, one judge per auction writes the hot row, so bidders do not queue on its lock.",
+     "problem": "Made by the fix: 'judge' is a term of the case study and the page never defines it."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2",
+    "f3"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "object-creation",
+   "loop": 3,
+   "before": "4c57141",
+   "score_before": 3.8,
+   "score_after": 3.6,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "MONOSTATE",
+     "quote": "Runs as: Borg idiom (Python), Rails cattr_accessor (ActiveSupport), Rails class_attribute (ActiveSupport).",
+     "problem": "Rails class_attribute lets a subclass or a single instance override the value without changing the parent. That is not the one shared copy that every instance reads and writes, as the step describes."
+    },
+    {
+     "key": "f2",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "SINGLETON",
+     "quote": "Runs as: java.lang.Runtime, Node.js module cache, Spring Framework, ASP.NET Core, Kotlin object declaration.",
+     "problem": "Spring and ASP.NET Core singletons are container lifetimes, not a class that hides its constructor and holds a static instance. The reader cannot tell this from the list."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "X",
+     "severity": "HIGH",
+     "section": "MONOSTATE",
+     "quote": "Runs as: Borg idiom (Python), Rails cattr_accessor (ActiveSupport), Rails class_attribute (ActiveSupport).",
+     "problem": "The same fault as f1, filed one level higher: a subclass or an instance can override the value, so there is no one shared copy."
+    },
+    {
+     "key": "r2-f2",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "SINGLETON",
+     "quote": "Runs as: java.lang.Runtime, Node.js module cache, Spring Framework, ASP.NET Core, Kotlin object declaration.",
+     "problem": "The same fault as f2."
+    },
+    {
+     "key": "r2-f3",
+     "dim": "T",
+     "severity": "MEDIUM",
+     "section": "decide",
+     "quote": "A constructor takes a dozen arguments and the order is easy to get wrong | Build in named steps | Builder",
+     "problem": "Named and default arguments fix this symptom in many languages with no extra type, and the page never says so."
+    }
+   ],
+   "must_be_gone": [],
+   "owned_by_a_member_page": [
+    "f1",
+    "f2",
+    "r2-f1",
+    "r2-f2"
+   ]
+  },
+  {
+   "id": "ml-system-design",
+   "loop": 3,
+   "before": "4c57141",
+   "score_before": 3.4,
+   "score_after": 3.6,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "decide",
+     "quote": "A model that holds up on the data you have | Start with a simple baseline and treat added complexity",
+     "problem": "The row points to Embeddings, but the Embeddings step says nothing about fitting the data you have; learned embeddings add capacity and can overfit small sets."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "HIGH",
+     "section": "tradespace",
+     "quote": "Aminian and Xu's Machine Learning System Design Interview (2023) is the best-known published form of these timed phases.",
+     "problem": "That book uses a seven-step framework (requirements, ML framing, data, model, evaluation, serving, monitoring), not these phases with these minute budgets. The timed phases match Hello Interview's framework."
+    },
+    {
+     "key": "f3",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "decide",
+     "quote": "Name cold start in the data step and cover it in a deep dive",
+     "problem": "The row points at Generalization as well as Feature Engineering, but the Generalization step speaks only of capacity, regularisation and drift. The page also never says what to do for a user with no history."
+    },
+    {
+     "key": "f4",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Embeddings carry high-cardinality IDs and text into the model, at the cost of training them and serving a vector index.",
+     "problem": "A vector index is needed only when the system retrieves by nearest neighbour. Embeddings used as model inputs need a lookup table, so the stated cost does not apply to the use in the same sentence."
+    },
+    {
+     "key": "f5",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "FEATURE ENGINEERING",
+     "quote": "Runs as: Pinterest TransActV2, Stripe Radar, DoorDash DashCLIP, Airbnb Chronon, Feast.",
+     "problem": "TransActV2 is a ranking model and DashCLIP is an embedding model. Listed beside feature platforms, they do not show what runs feature engineering."
+    },
+    {
+     "key": "f6",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "decide",
+     "quote": "Evaluation for the business measure; framing itself has no member",
+     "problem": "'Has no member' is a term from how the site is built. A reader cannot know that it means no pattern on this page covers framing."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "r2-f1",
+     "dim": "T",
+     "severity": "MEDIUM",
+     "section": "GENERALIZATION",
+     "quote": "Interviewers often mark down a huge model trained from scratch on tiny data.",
+     "problem": "The page says what not to do and never names the usual answer of today: fine-tune a pretrained model."
+    },
+    {
+     "key": "r2-f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "An A/B test then measures money lost.",
+     "problem": "The goal has two halves, fewer losses and few refusals. The live test measures only the first."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f6"
+   ],
+   "owned_by_a_member_page": [
+    "f5"
+   ]
+  },
+  {
+   "id": "continuous-delivery",
+   "loop": "round-a",
+   "before": "f63209a",
+   "score_before": 3.6,
+   "score_after": 4.2,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "siblings",
+     "quote": "Releasing often means meeting more failures in production on purpose, which pays off only if a bad version degrades instead of cascading.",
+     "problem": "Frequent small releases do not mean more failures on purpose. The description asks for rare regressions before the cadence rises, so this line works against the page's own argument."
+    },
+    {
+     "key": "f2",
+     "dim": "G",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Route -->|\"No: build both first\"| Can\n    Learn -->|\"No\"| Cap{\"Can you afford double capacity briefly?\"}",
+     "problem": "Both answers to this decision lead to Canary, so the diamond decides nothing. A reader who cannot route by weight gets no other option, although explain makes routing the condition for choosing canary over blue-green."
+    },
+    {
+     "key": "f3",
+     "dim": "G",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Choose a canary over blue-green when you can route by percentage and judge by metrics.",
+     "problem": "The figure picks a canary by the need for real traffic, and sends a team without weighted routing to build it. This sentence picks a canary by whether routing and metrics exist, so the two give different answers for a team that has both but does not need real traffic."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A rolling update replaces copies one at a time and needs little or no spare capacity, but any request may hit either version.",
+     "problem": "The batch size of a rolling update is a setting, and Kubernetes defaults to 25% of the replicas, not one copy. The figure on the same page says \"a few instances at a time\"."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2",
+    "f3"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "dealing-with-contention",
+   "loop": "round-a",
+   "before": "f63209a",
+   "score_before": 4.2,
+   "score_after": 4.0,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "decide",
+     "quote": "Exclusivity that outlives a transaction, such as a checkout hold, or guards work outside one database | A lease | Distributed Lock",
+     "problem": "The tradespace says a seat hold can be an end time in the row itself, which needs no lock service. This row sends the same checkout hold to Distributed Lock, which the tour calls the last resort."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "LEASE",
+     "quote": "For a checkout hold, one conditional write puts the holder and end time in the seat row.",
+     "problem": "Nothing in a row expires by itself: the seat becomes free only if the next claim's condition also accepts a hold whose end time has passed. The page never says so, and a reader who tests only status = 'available' leaves an abandoned seat held forever."
+    }
+   ],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "ml-system-design",
+   "loop": "round-a",
+   "before": "f63209a",
+   "score_before": 4.4,
+   "score_after": 4.2,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "EVALUATION",
+     "quote": "Each system type (classification, recommender, search, generative) needs its own evaluation strategy.",
+     "problem": "True but vague: the step names four system types and gives no metric or method for any of them, so the reader cannot act on it."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "State the latency budget and whether scores are precomputed in batch or served online, since that limits the model's size.",
+     "problem": "The serving choices are listed without what each gives up. The reader is not told that batch scoring allows a larger model but gives stale scores and cannot cover unseen inputs, or that quantization and distillation can lose accuracy."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "EXAMPLE",
+     "quote": "An A/B test then measures money lost and the decline rate.",
+     "problem": "The stated goal limits declines of good payments to 1 in 200, but the test measures the overall decline rate, which mixes good and fraudulent payments. The live test as described cannot confirm the goal, and the page does not say so."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "harness-engineering",
+   "loop": "round-a",
+   "before": "f63209a",
+   "score_before": 4.0,
+   "score_after": 4.2,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "X",
+     "severity": "MEDIUM",
+     "section": "EVALUATION",
+     "quote": "Runs as: scikit-learn sklearn.metrics, TensorFlow Model Analysis, MLflow mlflow.genai.evaluate, Inspect, Spotify Confidence.",
+     "problem": "The step says to run the whole agent on a fixed set of tasks and score it. scikit-learn metrics and TensorFlow Model Analysis score model predictions, and Spotify Confidence runs live experiments; only Inspect and MLflow clearly fit the step."
+    },
+    {
+     "key": "f2",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A harness pays back per repetition, so skip it for one-off tasks.",
+     "problem": "The page defines the harness as everything around the model, including instructions, tools and the stop condition, so it cannot be skipped. Read literally, the advice also drops the sandbox and the run caps, which a one-off task still needs."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Not asking requires the boundary and the acceptance check to be right, because nothing else is looking.",
+     "problem": "The page recommends a sandbox in explain, the example, the tour and decide, but never states what the sandbox itself costs. The reader must infer the setup work and the legitimate actions it blocks, while the other levers get a price."
+    }
+   ],
+   "must_be_gone": [
+    "f1",
+    "f2"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "continuous-delivery",
+   "loop": "round-b",
+   "before": "refs/rescue/theme-round-a",
+   "score_before": 4.2,
+   "score_after": 4.2,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A rolling update replaces copies one at a time and needs little or no spare capacity, but any request may hit either version.",
+     "problem": "The batch size of a rolling update is a setting, and Kubernetes defaults to 25% of the replicas, not one copy. The figure on the same page says \"a few instances at a time\"."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Two things buy most of that confidence cheaply. Preview environments live for one change and are destroyed after it merges.",
+     "problem": "The paragraph has just said that few teams can afford a copy of the whole system. It never says what a preview environment contains, so the reader cannot tell why it is cheap or how it tests integration."
+    }
+   ],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "harness-engineering",
+   "loop": "round-b",
+   "before": "refs/rescue/theme-round-a",
+   "score_before": 4.2,
+   "score_after": 4.0,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "Not asking requires the boundary and the acceptance check to be right, because nothing else is looking.",
+     "problem": "The page recommends a sandbox in explain, the example, the tour and decide, but never states what the sandbox itself costs. The reader must infer the setup work and the legitimate actions it blocks, while the other levers get a price."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "MODEL CONTEXT PROTOCOL",
+     "quote": "Publishing capability behind one contract makes the tool list a run-time decision you can vary per user and per workspace.",
+     "problem": "\"Publishing capability behind one contract\" does not say who publishes what. A reader new to the protocol does not learn that servers offer tools and the agent's host lists them when it connects."
+    },
+    {
+     "key": "n-f2",
+     "dim": "L",
+     "severity": "MEDIUM",
+     "section": "MODEL CONTEXT PROTOCOL",
+     "quote": "It also makes every connected server a trust boundary you choose.",
+     "problem": "The risk is only named. The reader is not told what a connected server can do wrong, for example return text that carries instructions to the model, or act with the credentials it was given."
+    }
+   ],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "ml-system-design",
+   "loop": "round-b",
+   "before": "refs/rescue/theme-round-a",
+   "score_before": 4.2,
+   "score_after": 4.6,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "EXAMPLE",
+     "quote": "An A/B test then measures money lost and the decline rate.",
+     "problem": "The stated goal limits declines of good payments to 1 in 200, but the test measures the overall decline rate, which mixes good and fraudulent payments. The live test as described cannot confirm the goal, and the page does not say so."
+    }
+   ],
+   "found_by_the_next_readers": [],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": []
+  },
+  {
+   "id": "dealing-with-contention",
+   "loop": "round-b",
+   "before": "refs/rescue/theme-round-a",
+   "score_before": 4.0,
+   "score_after": 4.4,
+   "faults_given": [
+    {
+     "key": "f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "LEASE",
+     "quote": "For a checkout hold, one conditional write puts the holder and end time in the seat row.",
+     "problem": "Nothing in a row expires by itself: the seat becomes free only if the next claim's condition also accepts a hold whose end time has passed. The page never says so, and a reader who tests only status = 'available' leaves an abandoned seat held forever."
+    }
+   ],
+   "found_by_the_next_readers": [
+    {
+     "key": "n-f1",
+     "dim": "A",
+     "severity": "MEDIUM",
+     "section": "tradespace",
+     "quote": "A rule that also reads rows you do not write is past this ladder: use serializable isolation, the strictest level, and retry a refused transaction.",
+     "problem": "This is too absolute. If the rows that the rule reads already exist, locking them too with SELECT ... FOR UPDATE or FOR SHARE keeps the rule correct; serializable isolation is needed mainly when the rule depends on rows that may appear."
+    }
+   ],
+   "must_be_gone": [
+    "f1"
+   ],
+   "owned_by_a_member_page": []
+  }
+ ]
+}

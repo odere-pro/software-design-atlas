@@ -1,0 +1,82 @@
+[
+  {
+    "query": "the reviewer found 6 things on the whatsapp design, list is in ~/notes/whatsapp.txt. can you go through the page and fix them without breaking the other sections",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "docs/designs/uber.md: sizing says 50 location hosts, Build it says 40 and the cost line is computed with neither. make the numbers agree everywhere",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "fix this case study: tinder. dive 2 and the entities block describe two different indexes and I don't know which one is right",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "someone built from our job scheduler page and recurring jobs stop after one failure. repair the design on the page, also where the growth steps and the examples repeat it",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "redo the sums on the youtube case study, a few don't come out, and carry the corrected ones through to the monthly cost",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "the payment-system study was rewritten in november and still has contradictions between blocks, can you clean it up end to end, one page only",
+    "should_trigger": true,
+    "owner": "kb-design-fix"
+  },
+  {
+    "query": "write the sizing block for the leetcode page, it only has a lead right now",
+    "should_trigger": false,
+    "owner": "kb-design-sizing"
+  },
+  {
+    "query": "the tradeoffs on google-docs are too soft, redo what it buys and what it gives up",
+    "should_trigger": false,
+    "owner": "kb-design-tradeoffs"
+  },
+  {
+    "query": "grade docs/designs/yelp.md, severity per finding, change nothing",
+    "should_trigger": false,
+    "owner": "kb-design-review"
+  },
+  {
+    "query": "improve the instagram page for every kind of reader and open a PR",
+    "should_trigger": false,
+    "owner": "kb-improve"
+  },
+  {
+    "query": "design a ride sharing backend for 2M daily rides, from requirements to cost",
+    "should_trigger": false,
+    "owner": "sys-design"
+  },
+  {
+    "query": "quiz me on the ticketmaster case study",
+    "should_trigger": false,
+    "owner": "kb-grill-design"
+  },
+  {
+    "query": "the circuit breaker page has three review findings, fix them",
+    "should_trigger": false,
+    "owner": "kb-pattern-blocks"
+  },
+  {
+    "query": "add an edge from web-crawler to bloom-filter with a note",
+    "should_trigger": false,
+    "owner": "kb-edit"
+  },
+  {
+    "query": "which sentences on the strava page are over the limit",
+    "should_trigger": false,
+    "owner": "kb-ste"
+  },
+  {
+    "query": "argue with me about why the dropbox design splits files into blocks",
+    "should_trigger": false,
+    "owner": "kb-discuss"
+  }
+]

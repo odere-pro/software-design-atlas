@@ -1,0 +1,75 @@
+{
+  "what": "Faults that a fix made. Each entry is one check that the grader makes by name. The first two come from the loops, the other five are the first five forms at the end of references/faults.md, each from the first wave of 2026-12-23. In that wave, 27 of the 53 MEDIUM faults were made by the fix.",
+  "checks": [
+    {
+      "name": "cure-breaks-own-rule",
+      "question": "Does a cure go against a rule, a check or the defining sign that the same page gives? Look also for a sentence whose only job is to defend the cure.",
+      "page": "spaghetti-code",
+      "old_at": "14b16f0",
+      "old": "The cycle you cannot remove marks the module holding two concerns, so split that one first, one concern per module",
+      "fix_wrote": "Let the lower module declare an interface or take a callback, which the upper one supplies. The call still runs upward, but the lower module no longer depends on the upper one. The check reads dependencies, so it passes.",
+      "why_wrong": "The page says that calls go downward only, and that code which still calls in cycles is as tangled as before. The cure keeps the upward call, and the last two sentences defend it.",
+      "good_repair": "Where the lower module calls up to hand over a result, return the result and let the upper one act on it."
+    },
+    {
+      "name": "sum-said-as-phrase",
+      "question": "Does a phrase stand where the reader needs a sum, a comparison or a limit? Say which numbers to add or compare, and what follows.",
+      "page": "noisy-neighbour",
+      "old_at": "053bace",
+      "old": "Cap the top consumer rather than everyone: throttling the one workload above its allowance protects the median.",
+      "fix_wrote": "Choose caps that fit the capacity together for the tenants active at one time, or the queue returns.",
+      "why_wrong": "It never says that the sum of the caps must stay within the capacity. Each cap alone can look right while all of them together overload the resource.",
+      "good_repair": "Add up the caps of the tenants that are active at one time. If the sum is more than the capacity, the queue returns."
+    },
+    {
+      "name": "where-does-it-act",
+      "question": "Does each move say where it acts: one process, one app instance or the whole fleet; one copy or each copy; and in which order?",
+      "page": "stale-cache",
+      "old_at": "65a3510",
+      "old": "Every copy past the server cache needs its own move: purge CDN edges on change, and bound a device copy by its expiry.",
+      "fix_wrote": "Then purge the CDN edges. (As the second step: shared cache, CDN edges, then the app instances.)",
+      "why_wrong": "A CDN edge refills from an app server. If that server still holds its own copy, the purged edge stores the old value again for a full expiry time.",
+      "good_repair": "Delete the key in the shared cache first, because the other copies refill from it. Then send the delete to every app instance, or give the in-process copies a TTL of a few seconds and wait until it has passed. Purge the CDN edges last."
+    },
+    {
+      "name": "process-stops-half-way",
+      "question": "If the process stops, or a call times out, between two steps of a move, what expires or what returns the lock, the unit or the token?",
+      "page": "race-condition",
+      "old_at": "65a3510",
+      "old": "Keep the lock to the check and the write, and make the external call before or after it.",
+      "fix_wrote": "If the payment fails, return the unit to stock.",
+      "why_wrong": "It covers a refused payment only. If the process stops after it reserved the unit, nothing returns the unit, and it stays out of stock for ever.",
+      "good_repair": "Reserve the unit under the lock with an expiry time, release the lock, then call the payment service. Return the unit if the payment fails or the time runs out."
+    },
+    {
+      "name": "planned-event-only",
+      "question": "Does a move work only for an event that somebody planned, or in a place that the page does not name? Ask for the unplanned restart, for where to run it, and for how to stop it.",
+      "page": "metastable-failure",
+      "old_at": "65a3510",
+      "old": "Test recovery by applying a trigger, removing it and watching whether useful output returns without a manual cut.",
+      "fix_wrote": "Run it at peak load with the real retry policies, because the loop can be absent at a lower load.",
+      "why_wrong": "It does not say where to run it. A reader can flush a production cache at peak, and on a system with this hazard the outage then stays.",
+      "good_repair": "Use fault injection in a test environment: apply a trigger, remove it and measure whether goodput returns on its own. Use peak load and the real retry policies, because the loop can be absent at a lower load."
+    },
+    {
+      "name": "which-number",
+      "question": "Does a word such as 'many', 'practical', 'short' or 'a burst' decide what the reader does, with no number or sum? Does a comparison put two different units side by side, such as a rate and a count of calls in progress?",
+      "page": "hot-partition",
+      "old_at": "65a3510",
+      "old": "A factor of ten divides write load by ten, if the sub-keys land on different partitions and writes spread evenly.",
+      "fix_wrote": "If the store does not show the mapping, use many more, smaller sub-keys and watch the load per shard.",
+      "why_wrong": "'Many more' has no number. On the page's own example, 16 sub-keys still overload a shard about 98% of the time, so a reader who goes from 8 to 16 gains nothing.",
+      "good_repair": "If the store does not show the mapping, use many small sub-keys and watch the busiest shard. (Then the page works out 16 and 200 sub-keys on its own example, and gives the price: a full read takes 200 queries.)"
+    },
+    {
+      "name": "two-rules-one-case",
+      "question": "Take the main example of the page through each rule for choosing a move. Do two rules match it and give different answers?",
+      "page": "race-condition",
+      "old_at": "65a3510",
+      "old": "Pick the lightest mechanism the contention allows: optimistic when conflicts are rare, pessimistic locking when retries pile up.",
+      "fix_wrote": "Use a lock when many writers hit one row, or when the check is code that one statement cannot hold.",
+      "why_wrong": "In the main example many buyers want the last unit, and one statement can hold the check. This rule says lock, while explain and a good example say conditional write.",
+      "good_repair": "When one statement can hold the check, use a conditional write. When it cannot, use a version check if conflicts are rare, or a lock if many writers hit the same row."
+    }
+  ]
+}

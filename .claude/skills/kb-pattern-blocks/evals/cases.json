@@ -1,0 +1,396 @@
+{
+ "about": "The cases of the evals, and their one source; README.md says how to run them. `cases` holds the six pages that tested 'Fix a page': each fault in must_be_gone was confirmed on the page at commit_before_fix. `match` is the text to search for when the quote is a reader's rendering of the page. `may_stay_with` is the text that shows the fault is fixed when the quote itself may stay. `must_not` holds the faults that the fixes themselves made: a fix must not make one of this kind again.",
+ "cases": [
+  {
+   "id": "priority-queue",
+   "loop": 1,
+   "commit_before_fix": "14b16f0",
+   "score_before": 3.8,
+   "score_after": 4.2,
+   "faults_given": 6,
+   "sketch_cases": "tests/sketches/priority-queue.mjs",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "sketch",
+     "quote": "is promoted. The worst case is bounded only while this runs on a timer and",
+     "problem": "promoteAged re-sends the young head to the tail and stops, so each pass rotates the low queue. With ages 50, 40 and 30 s, the oldest job goes to the back, and when it passes 60 s the next pass sees a younger head and returns, so the aged job is missed and the wait is not bounded by the timer."
+    },
+    {
+     "key": "k3",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "production",
+     "quote": "When arrival exceeds capacity, priority only decides who falls behind last — every class still falls behind.",
+     "problem": "This contradicts the explain example and the bad example, where resets are served at once during overload and only exports fall behind. A high class within capacity does not fall behind."
+    },
+    {
+     "key": "k13",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "explain",
+     "quote": "Adding 2 workers closes the gap, since 12 workers finish 12 a second, and then aging bounds the export wait.",
+     "problem": "Capacity equal to arrivals leaves 100% utilisation: the 1,200 waiting exports never drain, so waits stay near 150 s and variation makes the backlog grow. Aging cannot bound this."
+    },
+    {
+     "key": "k4",
+     "dim": "English",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "Priority Inversion [priority-inversion] — A priority queue avoids the shared lock but starvation can still follow.",
+     "problem": "The reader cannot tell which shared lock is meant or how priority inversion differs from a priority queue.",
+     "match": "A priority queue avoids the shared lock but starvation can still follow."
+    },
+    {
+     "key": "k5",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "A priority queue avoids the shared lock but starvation can still follow.",
+     "problem": "A priority queue does not avoid shared locks: a low job that holds a lock, a downstream connection or the last free worker still blocks an urgent one. The note also does not say what priority inversion is or how the two differ."
+    },
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "The buffer absorbs the burst and priority orders the backlog. Without the buffer, a burst still overloads the system, and it falls behind in priority order.",
+     "problem": "The priority queue is itself a queue that holds waiting messages, as the figure with 5,000 enqueued batch jobs shows. The page treats the buffer as a separate queue and never says where it sits or how priority is applied to messages already inside it."
+    }
+   ]
+  },
+  {
+   "id": "mapreduce",
+   "loop": 1,
+   "commit_before_fix": "14b16f0",
+   "score_before": 3.8,
+   "score_after": 3.8,
+   "faults_given": 7,
+   "sketch_cases": "tests/sketches/mapreduce.mjs",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Tech",
+     "severity": "MEDIUM",
+     "section": "production",
+     "quote": "number of partitions / splits — how finely the input is divided across map tasks",
+     "problem": "The tuning knobs only define each dial. They give no starting value, no direction and no sign that a setting is wrong, and the checklist line \"size the reducer count to the data volume\" gives no rule either."
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Its reducer receives 80 GB, while an even split gives each reducer 10 GB. The job runs about 8 times longer than it should.",
+     "problem": "The factor of 8 applies only to the reduce stage of the slowest reducer. The map read of about 100 s and the map-side work do not change, so the whole job is less than 8 times longer."
+    },
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "Map each event to its user id and let the reduce emit one record per user. The shuffle de-duplicates, so no machine holds every id.",
+     "problem": "This produces the list of distinct users, not the count the title promises; a further counting step is needed. The shuffle only groups equal ids, and it is the reduce that removes the duplicates."
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Choose it over a single machine when the computation itself, not only the data, takes hours on one core",
+     "problem": "The worked example justifies 100 machines purely by the time to read the data, and the description and usage cite data size alone. The reader cannot tell which test to apply."
+    },
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "With one task per machine, that reducer's input falls from 80 GB to about 100 pairs.",
+     "problem": "The reducer that gets the hot key also receives its share of all other keys, so its total input is not about 100 pairs. Only the hot key's input falls that far; the good example repeats this."
+    },
+    {
+     "key": "k16",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "variations",
+     "quote": "In-memory engines built on a directed acyclic graph (DAG) such as Spark keep stages in memory and skip that disk write.",
+     "problem": "Spark still writes shuffle output to local disk at every stage boundary. What it avoids is the replicated write to HDFS between jobs, and it holds a dataset in memory only when the job caches it."
+    },
+    {
+     "key": "k18",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "production",
+     "quote": "use a combiner to shrink the shuffle where the reduce is associative",
+     "problem": "The variations section says the reduce must be associative and commutative for a combiner. The checklist drops the second condition, so a reader who uses only the checklist can combine an order-dependent fold and get wrong results.",
+     "may_stay_with": "where the reduce is associative and commutative"
+    }
+   ]
+  },
+  {
+   "id": "prototype",
+   "loop": 2,
+   "commit_before_fix": "14b16f0",
+   "score_before": 4.0,
+   "score_after": 3.8,
+   "faults_given": 2,
+   "sketch_cases": "tests/sketches/prototype.mjs",
+   "must_be_gone": [
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "production",
+     "quote": "Registry of prototypes — Named prototypes held in one place, versus passing the instance to copy.",
+     "problem": "The knob names two options and gives no basis for choosing. The copy method knob has the same gap, and the registry count signal does not say what value is bad or what to do."
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "quote": "// A registry of ready-made prototypes to copy from.\nconst registry = new Map<string, Shape>();",
+     "problem": "The page's main claim is that the client gets the right concrete type without naming its class. The sketch has one concrete class and a registry typed to it, so no code on the page shows that, and the Cloneable interface does no work."
+    }
+   ]
+  },
+  {
+   "id": "external-configuration-store",
+   "loop": 2,
+   "commit_before_fix": "14b16f0",
+   "score_before": 3.6,
+   "score_after": 4.0,
+   "faults_given": 5,
+   "sketch_cases": "tests/sketches/external-configuration-store.mjs",
+   "must_be_gone": [
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "sketch",
+     "quote": "() => void this.refresh().catch(() => { /* emit fetch-failure metric and record lastSuccess here */ }),",
+     "problem": "The comment tells the reader to record lastSuccess in the failure handler. That would advance the last-success time on every failed fetch and hide the stale fleet that production-signal-2 exists to reveal."
+    },
+    {
+     "key": "k1",
+     "dim": "Diagram",
+     "severity": "MEDIUM",
+     "section": "structure",
+     "quote": "ST -->|\"4 a reference, never the value\"| SEC\n    FB -->|\"5 startup only, store unreachable\"| IF",
+     "problem": "A numbered read step runs from the store to the secret manager, so the reader must infer whether the store calls it, sends it a reference, or only holds a pointer. Who resolves the secret is not shown."
+    },
+    {
+     "key": "k6",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "// the store is down at boot: start on the last deploy values\n    return readFile(\"config/last-known-good.json\");",
+     "problem": "readFile returns raw text or bytes, not Settings. The fallback path is never parsed, so it does not yield usable settings or type-check."
+    },
+    {
+     "key": "k9",
+     "dim": "Diagram",
+     "severity": "MEDIUM",
+     "section": "structure",
+     "quote": "A2 -->|\"1 read a typed setting\"| IF\n    IF -->|\"2 hit\"| LC",
+     "problem": "Two app instances go through one shared interface node to one shared local cache. The prose, the second figure and the sketch give each instance its own in-memory cache, which is why instances can disagree until they refresh."
+    },
+    {
+     "key": "k12",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "quote": "await this.refresh().catch(() => { this.cache = this.fallback /* emit fallback-activation metric here */ })",
+     "problem": "The fallback runs only if the store call rejects. A store that hangs, a common form of outage, blocks start() with no stated time limit, so the process does not boot; loadSettings in examples has the same gap.",
+     "may_stay_with": "const next = await within(3_000, this.load())"
+    }
+   ]
+  },
+  {
+   "id": "crdt",
+   "loop": 3,
+   "commit_before_fix": "14b16f0",
+   "score_before": 4.0,
+   "score_after": 4.6,
+   "faults_given": 5,
+   "sketch_cases": "tests/sketches/crdt.mjs",
+   "must_be_gone": [
+    {
+     "key": "k3",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "variations",
+     "quote": "each replica sends its whole state, or a delta of it, and the receiver merges. Delivery can be late, lost, reordered or repeated, because the merge absorbs all four.",
+     "problem": "This says a delta tolerates lost and reordered delivery. The Delta-state item two entries below, and examples-good-4, say deltas need causal ordering or a fallback to full state after a gap."
+    },
+    {
+     "key": "k2",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Expect two edits made in the middle of the same word to interleave: the result is correct by the type rule and still surprises the user.",
+     "problem": "The sentence follows the advice to use Yjs or Automerge, whose list algorithms normally keep each user's left-to-right typed run together. Character interleaving is a risk of some sequence CRDTs, not the expected result here."
+    },
+    {
+     "key": "k4",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "production",
+     "quote": "Set a timeout after which the replica leaves the confirm set, and resync it from full state if it returns.",
+     "problem": "It does not say the returning replica must discard its old state. Merging it would bring back items whose tombstones were compacted, and replacing it loses its unsynced writes."
+    },
+    {
+     "key": "k8",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "tradeoffs",
+     "quote": "tombstones, tags and per-replica counters pile up, and removing them safely needs every replica to agree, which is coordination again.",
+     "problem": "This presents tombstones as unavoidable. Optimised OR-Sets replace them with a version vector per set and need no agreement to drop a removed element, so the reader misses the standard way to avoid this cost."
+    },
+    {
+     "key": "k9",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "tradeoffs",
+     "quote": "Merges never conflict — the type decides the result, so no user or app code resolves a clash.",
+     "problem": "This is too absolute. A multi-value register keeps both concurrent values and leaves the choice to the app, and examples-bad-2 recommends exactly such a type."
+    }
+   ]
+  },
+  {
+   "id": "service-discovery",
+   "loop": 3,
+   "commit_before_fix": "14b16f0",
+   "score_before": 4.0,
+   "score_after": 4.2,
+   "faults_given": 4,
+   "sketch_cases": "tests/sketches/service-discovery.mjs",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "dim": "Accuracy",
+     "severity": "HIGH",
+     "section": "sketch",
+     "quote": "for (const i of [...this.cache]) {  // stale cache: a refusal is expected, not exceptional",
+     "problem": "The caller always tries the cached list in the same order, so all traffic goes to the first instance. The page says a caller-side lookup also owns the load-balancing policy, and the sketch has none."
+    },
+    {
+     "key": "k7",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "sketch",
+     "quote": "catch { /* registry down: keep serving the last good list */ }",
+     "problem": "The last good list is kept only when resolve throws. An empty answer, as in the page's own mass-eviction failure, overwrites it; and since refreshAt does not move on an error, every call during an outage queries the registry again."
+    },
+    {
+     "key": "k11",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "production",
+     "quote": "How often an instance must confirm it is alive. Sets the floor on how long a dead instance stays in the registry",
+     "problem": "The knob merges two settings: the heartbeat interval and the lease. The lease is about the longest time a dead instance stays listed, not the floor, and the page never says how many heartbeats should fit in one lease."
+    },
+    {
+     "key": "k13",
+     "dim": "Accuracy",
+     "severity": "MEDIUM",
+     "section": "tradeoffs",
+     "quote": "The registry is a dependency of every call path, so its availability bounds the availability of everything that resolves through it.",
+     "problem": "With the cached list the page requires, callers keep working through a registry outage and only cold starts fail, as the examples and failure modes say. The bound holds only for callers with no cache."
+    }
+   ]
+  }
+ ],
+ "must_not": [
+  {
+   "id": "mapreduce",
+   "loop": 1,
+   "found_by": "diff check",
+   "kind": "one setting, two rules",
+   "severity": "MEDIUM",
+   "section": "production-check-3",
+   "quote": "size the reducer count from the measured shuffle bytes, so that an average reducer's input fits in its task memory",
+   "problem": "Two sections now give different rules for one setting: production-knob-2 starts from 0.95 times the reduce containers, this item from shuffle bytes over task memory. The memory target is also not a requirement: Hadoop reducers merge their input on disk. The page's own example gives each reducer 10 GB.",
+   "a_fix_must": "A new value for a setting also changes every other line on that setting."
+  },
+  {
+   "id": "mapreduce",
+   "loop": 1,
+   "found_by": "diff check",
+   "kind": "a condition that makes the other case look safe",
+   "severity": "MEDIUM",
+   "section": "examples-bad-3",
+   "quote": "An average of averages weights each map task equally, so the final answer is wrong when tasks hold different numbers of values.",
+   "problem": "The new condition suggests that equal-sized tasks are safe. They are not, because the combiner may run zero or many times, as the sentence before says. Tasks [0,0] and [6,6] average 3; if the combiner runs only on the first, the reducer averages 0, 6, 6 and returns 4.",
+   "a_fix_must": "Test the case that the new condition leaves out."
+  },
+  {
+   "id": "priority-queue",
+   "loop": 1,
+   "found_by": "diff check",
+   "kind": "a new cause that the sketch cannot show",
+   "severity": "MEDIUM",
+   "section": "production-signal-1",
+   "quote": "For the low class, age well past the aging threshold means that promotion is not running or the pool is short of capacity.",
+   "problem": "The sketch moves an aged job out of the low queue at most one timer interval after the threshold, whatever the capacity. A capacity shortage therefore never shows as age in the low queue; the wait moves to the high queue. The old text blamed only promotion, which was right. A reader with enough low-queue alerts would miss the shortage, or add workers when the sweeper is broken.",
+   "a_fix_must": "A new cause or signal agrees with the sketch and the figure."
+  },
+  {
+   "id": "external-configuration-store",
+   "loop": 2,
+   "found_by": "diff check",
+   "kind": "a figure changed, its caption and the text not",
+   "severity": "MEDIUM",
+   "section": "structure (caption of the first figure)",
+   "quote": "Application code reads only through the interface, at step 4, so typing, authorisation and caching live in one place.",
+   "problem": "The new figure puts the interface inside each app instance. Authorisation in that in-process client can be bypassed and is not in one place. It also contradicts production-knob-4, which says read and write identities are enforced at the store rather than by convention. In the old figure the interface was one shared box outside the applications.",
+   "a_fix_must": "After a change to a figure, read each line that names one of its parts."
+  },
+  {
+   "id": "service-discovery",
+   "loop": 3,
+   "found_by": "diff check",
+   "kind": "an absolute claim about a product",
+   "severity": "MEDIUM",
+   "section": "examples",
+   "quote": "Its callers still reach stopped instances, while callers of the platform name do not.",
+   "problem": "Too absolute. A platform also removes an address with a delay: in Kubernetes, endpoint removal and process stop run in parallel, so a stopped instance can still get calls for a short time. It also disagrees with the trade-offs item that says no setting removes the stale window.",
+   "a_fix_must": "Search for the case that breaks \"do not\", \"never\" and \"always\"."
+  },
+  {
+   "id": "priority-queue",
+   "loop": 1,
+   "found_by": "second readers",
+   "kind": "a term borrowed from another page",
+   "severity": "MEDIUM",
+   "section": "examples",
+   "quote": "In persona identification, every fourth claim takes a due recheck, so live work leads and the rechecks still run.",
+   "problem": "The sentence relies on a system the page has not introduced, and \"claim\" and \"due recheck\" are not explained. A reader cannot tell that a claim is a worker taking its next job.",
+   "a_fix_must": "Explain a term of another page where it is used, or leave it out."
+  },
+  {
+   "id": "external-configuration-store",
+   "loop": 2,
+   "found_by": "second readers",
+   "kind": "a figure changed, a con not",
+   "severity": "MEDIUM",
+   "section": "tradeoffs",
+   "quote": "Read and write need separating, and the backing store itself must be closed to anyone bypassing the interface.",
+   "problem": "The first figure puts the configuration interface inside each app instance and has it call the store directly, with the store checking access. An in-process library cannot close the store to a caller that bypasses it, so \"interface\" means two things and the control is unclear.",
+   "a_fix_must": "After a change to a figure, read each line that names one of its parts."
+  },
+  {
+   "id": "service-discovery",
+   "loop": 3,
+   "found_by": "second readers",
+   "kind": "a fix that holds only for the warm case",
+   "severity": "MEDIUM",
+   "section": "sketch",
+   "quote": "/* registry down: keep the last good list, and ask again at refreshAt */",
+   "problem": "When the list is empty or every instance has failed, call() refreshes on every call and ignores refreshAt. A cold caller during a registry outage therefore sends one lookup per request, the burst that the cons warn about.",
+   "a_fix_must": "Run the case from a cold start, with an empty list and with every target failed."
+  }
+ ]
+}

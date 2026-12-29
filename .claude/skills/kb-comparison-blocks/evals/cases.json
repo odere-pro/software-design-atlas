@@ -1,0 +1,725 @@
+{
+ "version": 1,
+ "note": "Pages the fix steps of this skill were tested on: the commit that holds the page before the fix, the confirmed faults given to the writer (each must be gone), and the faults that a fix made in the test (none of these must come back). To run a case: restore the page from `before`, give the writer the faults and the name of the skill, then check each entry.",
+ "cases": [
+  {
+   "id": "object-stores",
+   "loop": 1,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "File: a filer server with directories, mounted over FUSE; no block",
+     "problem": "The row counts access from a server, not a client mount, and gives Google 'No' because FUSE is a client mount. It then counts SeaweedFS's FUSE mount as file service."
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Because exit matters to you, you keep a copy elsewhere from the start.",
+     "problem": "Copying objects out of the cloud store to a second provider pays the same metered egress the example wants to avoid. The advice only saves money if each object is written to both stores at upload, which the page does not say."
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "You buy the same disks twice. You also add a cluster that someone must keep running at 3 a.m.",
+     "problem": "Nobody buys the same disks twice here, so the reader must guess the meaning. The likely point is that cloud block volumes are already replicated and the self-run store adds its own copies on top."
+    },
+    {
+     "key": "k7",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Replicated or erasure-coded pools | Replication configured per volume",
+     "problem": "SeaweedFS also erasure-codes warm volumes and can move volumes to a remote cloud tier. The durability and cold tiering cells leave both out, so it looks weaker against MinIO and Ceph than it is."
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "An Apache-2.0 store built for very large numbers of small files, with an S3-compatible gateway in front of it.",
+     "problem": "The entry names no owner and no commercial edition, and the Ceph entry names neither the Ceph Foundation nor a supported offer such as IBM Storage Ceph. No self-run product has a current version, so the reader does not learn what to install."
+    },
+    {
+     "key": "k10",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "run the commercial AIStor build, a community fork, or a maintained server such as Garage (AGPLv3, from the Deuxfleurs collective)",
+     "problem": "Garage and Cloudflare R2 are what the page recommends for two of its main cases, but neither is a contender or has a matrix column. The archived MinIO has one. The reader cannot compare the recommended products, and the community fork has no name."
+    },
+    {
+     "key": "k12",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "AWS, Azure and Google waive egress only for a full exit, on request; everyday reads and partial moves stay metered.",
+     "problem": "Since the EU Data Act applied in September 2025, the three providers offer free, at-cost or reduced transfer to EU customers who use another provider in parallel. The flat statement is out of date for those readers."
+    },
+    {
+     "key": "k14",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Read after write | Strong | Strong | Strong | Strong | Strong | Depends on the replication mode",
+     "problem": "SeaweedFS writes synchronously to every replica of a volume before it acknowledges, so a read after a write is strong inside one cluster. Only asynchronous replication between clusters lags, and the cell does not separate the two."
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "A move between those stores is mostly a new endpoint address.",
+     "problem": "A move also needs new credentials (HMAC keys on Google Cloud Storage), a copy of all the data, and a check of S3 features the target lacks. A reader who plans for an endpoint change alone underestimates the work."
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "It is the shortest path to an S3 endpoint on your own hardware.",
+     "problem": "The entry recommends MinIO in the present tense, then says its repository is archived. The matrix gives only AGPLv3, although the AIStor build the page tells readers to run is under a commercial licence."
+    },
+    {
+     "key": "k18",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Replication across zones; 11-nines design target | Replication: local, zone or geo-redundant | Replication: regional or multi-region",
+     "problem": "Only the S3 cell gives a durability target, so the reader infers S3 is more durable. Azure Blob and Google Cloud Storage publish targets of at least 11 nines too."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "CRITICAL",
+     "quote": "Move everything and stop using the old store, and AWS, Azure and Google waive the fee on request.",
+     "problem": "The old text said 'stop using the old cloud'. Leaving only the store is enough at AWS and Google, but Azure requires you to cancel all subscriptions on the account; only UK customers moving from UK datacenters may leave single services. A reader who moves out of Blob Storage and keeps other Azure services gets no credit and pays the egress.",
+     "source": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/cancel-azure-subscription"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Its free edition runs on one node without replication or tiering, and a cluster needs a paid plan.",
+     "problem": "The limits given are right, but the deciding ones are missing. The AIStor Free Agreement allows development and test use only, bars any production environment and caps storage at 10 TiB. The reader infers that one production node is free.",
+     "source": "https://www.min.io/legal/aistor-free-agreement"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Silo (`pgsty/minio`), a community fork, still ships AGPLv3 builds with fixes and the full web console.",
+     "problem": "The name is out of date. The repository became pgsty/silo on 6 August 2026. The Docker Hub image pgsty/minio was last pushed on 4 August 2026, while pgsty/silo was pushed in December, so a reader who pulls the name on the page gets a build without the later fixes.",
+     "source": "https://github.com/pgsty/silo"
+    }
+   ]
+  },
+  {
+   "id": "relational-databases",
+   "loop": 1,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A PostgreSQL primary takes 2,000 writes a second and can handle 5,000, but reads are 20,000 a second, so you add 2 replicas.",
+     "problem": "The example gives a write limit but no read limit, so the reader cannot see why reads are a problem or why 2 replicas are enough. The same gap is in examples-good-2 and examples-bad-3."
+    },
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "PostgreSQL License, permissive | GPLv2, Oracle-owned | GPLv2, community fork | Public domain",
+     "problem": "The page calls the licence a main basis for the choice but never says what GPLv2 asks of the reader. Running the server as a service adds no duty; shipping it inside a product does, or needs a commercial licence from Oracle."
+    },
+    {
+     "key": "k3",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Only CockroachDB adds a license, above $10M annual revenue: Google Spanner and Amazon Aurora DSQL are rented from their clouds, and YugabyteDB is Apache-2.0",
+     "problem": "'Adds a license' is unclear, and the colon does not link the claim to the list that follows. Spanner and Aurora DSQL are proprietary too, so the point of 'only' must be guessed."
+    },
+    {
+     "key": "k5",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "It adds write capacity; Citus (PostgreSQL) or Vitess (MySQL) runs the routing, or you build it.",
+     "problem": "The page says to choose by licence and that PostgreSQL's licence constrains nothing, but Citus is AGPLv3 and owned by Microsoft. The reader learns neither fact at the point where the licence changes."
+    },
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "free under $10M annual revenue, paid above — and run by its vendor rather than sold as a first-party cloud engine",
+     "problem": "The entry names neither the owner, Cockroach Labs, nor the managed offer, CockroachDB Cloud, which bills by use whatever your revenue. It also leaves out that the free self-hosted licence needs a yearly renewed key and telemetry."
+    },
+    {
+     "key": "k11",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "GPLv2 and owned by Oracle, with InnoDB underneath and mature replication around it. Amazon RDS and Aurora",
+     "problem": "No version or support status is given, although MySQL 8.0 reached end of life in April 2026. A team that keeps its existing MySQL does not learn that it may need to upgrade."
+    },
+    {
+     "key": "k14",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Reach for MariaDB when you want the MySQL you know under community governance",
+     "problem": "The page names only the community. MariaDB plc, a private company, does much of the development and sells the enterprise edition and a cloud service, beside the MariaDB Foundation. A reader weighing governance needs both."
+    },
+    {
+     "key": "k16",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Move to a server engine once more than one process must write.",
+     "problem": "Several processes can write one SQLite file; their writes take turns. The limit is write concurrency, not process count, so this rule sends readers away from SQLite too early and does not match the request-handler scenario above it."
+    },
+    {
+     "key": "k17",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Local reads, no lag to have | Follower reads, slightly stale",
+     "problem": "CockroachDB reads are strongly consistent by default, served by the replica that holds the lease. Follower reads are an option a query asks for. Beside cells that say 'by default', this one makes stale reads look like the normal case."
+    },
+    {
+     "key": "k18",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "Each commit pays a quorum round trip, and CockroachDB charges a license fee past $10M annual revenue, so try replicas and sharding first.",
+     "problem": "The stated need is that users in several regions write the same data with full SQL. Read replicas add no write region, and Citus or Vitess sharding limits cross-shard SQL, so neither is shown to meet it."
+    },
+    {
+     "key": "k19",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "It is the simplest to run: nothing to operate, and nothing to fail over.",
+     "problem": "Having no standby is presented only as a gain. If the machine or its disk is lost, the application is down and writes since the last backup are gone, and the page never says so."
+    },
+    {
+     "key": "k21",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "That log is what makes crash recovery and replication possible.",
+     "problem": "This is false for two of the four engines named. MySQL and MariaDB recover from the InnoDB redo log but replicate from the binary log, which is a separate log; CockroachDB replicates through its Raft log."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Google Spanner and Amazon Aurora Distributed SQL (DSQL) are services you rent from one cloud and cannot self-host.",
+     "problem": "False for Spanner. Spanner Omni, a version you run yourself on-premises or in other clouds, became generally available on 1 October 2026; commercial use needs a paid agreement with Google. A reader who must self-host rules Spanner out wrongly. The claim holds for Aurora DSQL.",
+     "source": "https://cloud.google.com/blog/products/databases/spanner-omni-deploy-anywhere-version-of-spanner-is-now-ga"
+    }
+   ]
+  },
+  {
+   "id": "infrastructure-as-code",
+   "loop": 2,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "The two are diverging: OpenTofu 1.7 (2024) added built-in state encryption, which Terraform does not ship, so \"compatible\" is a shrinking claim.",
+     "problem": "The only version on the page is from 2024, more than two years old. The reader does not learn which Terraform or OpenTofu release is current, or any later difference that matters when switching."
+    },
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "usecases",
+     "quote": "You create and govern the accounts, subscriptions or projects under every service. Recording them in files",
+     "problem": "This use case names no concrete scenario and no tool to choose, so the reader must infer what to do."
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Check mode previews each task, but with no record of what it made, a resource you remove",
+     "problem": "Check mode does not preview every task: command and shell tasks are skipped, and modules without check-mode support report nothing. A reader may trust an incomplete preview."
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "Agentless configuration management from Red Hat under GPL-3.0: it connects over Secure Shell (SSH) or WinRM",
+     "problem": "The entry omits Red Hat's commercial and managed offer, Ansible Automation Platform, though the other tools' managed offers are given."
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Between the two, choose on license: pick OpenTofu when an OSI open-source license is a requirement, and the original when it is not",
+     "problem": "The paragraph has named only 'the declarative tool', so 'the two' and 'the original' have nothing to refer to. The next paragraphs also say 'the programming-language option' and 'the configuration-management tool' without naming Pulumi or Ansible."
+    },
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Without a lock, both apply and you own 2 databases, one of them orphaned from the state and billing 300 dollars a month",
+     "problem": "This happens only when the provider generates the name. With a fixed identifier, which is common for managed databases, the second create fails with an already-exists error, so the stated result is not general."
+    },
+    {
+     "key": "k12",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "what changes is who can read the source. Available as a managed backend or self-hosted state.",
+     "problem": "The entry names neither the owner, Pulumi Corporation, nor the managed product, Pulumi Cloud. The reader must infer what the managed backend is and who sells it."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Their source is Apache-2.0, but Puppet's official builds need a commercial license above 25 nodes.",
+     "problem": "The sentence covers Puppet, Chef and Salt but gives a build restriction for Puppet only, so the reader infers that Chef's official builds are free to use. Progress limits its free Chef license to non-production, personal and non-commercial use; production needs the commercial license at any size.",
+     "source": "https://docs.chef.io/license"
+    }
+   ]
+  },
+  {
+   "id": "key-value-stores",
+   "loop": 2,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k4",
+     "severity": "HIGH",
+     "section": "choosing",
+     "quote": "Take Redis instead when you use its depth — sorted-set ranges, streams, server-side scripting — and your legal team has read the terms it now ships under.",
+     "problem": "Valkey has sorted sets, streams and server-side scripting too, and the matrix says 'Same structures' for it. The stated reason to take Redis over Valkey is therefore not a difference, and explain and examples-good-3 repeat it."
+    },
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "Amazon ElastiCache, Azure Managed Redis (successor to Azure Cache for Redis, which retires in stages: Enterprise tiers March 2027, Basic, Standard and Premium September 2028) and Google Memorystore run it for you.",
+     "problem": "ElastiCache and Memorystore offer Redis versions from before Redis 8, so the Redis 8 terms and features described just before are not what they run. The entry also omits the owner, Redis Ltd., and its own service, Redis Cloud."
+    },
+    {
+     "key": "k5",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "This holds the record itself, not a copy. Azure Cosmos DB and Google Cloud Bigtable fill the same role on their clouds, each as tied to its vendor.",
+     "problem": "Amazon MemoryDB is missing. It is a durable store that speaks the Redis and Valkey API, so it sits between the two sides the page tells the reader to choose from."
+    },
+    {
+     "key": "k7",
+     "severity": "MEDIUM",
+     "section": "relationships",
+     "quote": "a ring reshuffles one node's share, a client-side scheme reshuffles whatever its hash says",
+     "problem": "'Whatever its hash says' gives no meaning the reader can use. It also sets a ring against a client-side scheme, while the matrix says the Memcached client usually uses a ring."
+    },
+    {
+     "key": "k10",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Load the hot keys into a restarted node before it joins. If they cover most reads, the database stays under 300.",
+     "problem": "At 1,000 reads a second the database stays under 300 only if the warmed keys serve more than 70 percent of reads. 'Most' could be 60 percent, which sends 400 reads a second to the database."
+    },
+    {
+     "key": "k14",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "BSD-3-Clause and drop-in compatible, so existing clients keep working. ElastiCache and Memorystore both sell a Valkey engine.",
+     "problem": "Valkey is the default choice, yet the page gives no current version. 'Drop-in compatible' has no limit: it holds for Redis up to 7.2, not for data files or commands from Redis 7.4 and 8."
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "A full cache evicts keys. Set a memory limit and a time to live (TTL).",
+     "problem": "Redis and Valkey default to the noeviction policy: at the memory limit they reject writes and evict nothing. A reader who sets only a limit and a TTL, as also advised in examples-good-4, gets write errors."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Amazon ElastiCache stops at Redis 7.1 and Google Memorystore at 7.2, so neither has what Redis 8 added.",
+     "problem": "The versions are right but the conclusion is too broad. JSON is one of the types Redis 8 built in, and ElastiCache has its own JSON type on Redis OSS 6.2.6 and later and on Valkey 7.2 and later. A reader who needs JSON would rule out ElastiCache wrongly.",
+     "source": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/json-gs.html"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "ElastiCache and Memorystore do not run Redis 8, so use Redis Cloud or run it yourself.",
+     "problem": "The two types given as the reason to take Redis are vector sets and time series. Azure Managed Redis already offers time series, through the RedisTimeSeries module on its default Redis 7.4, so an Azure reader is sent to another vendor or to their own servers without need. Examples-good-3 repeats it: 'so you add Redis Cloud or your own servers'.",
+     "source": "https://learn.microsoft.com/en-us/azure/redis/redis-modules"
+    }
+   ]
+  },
+  {
+   "id": "application-platforms",
+   "loop": 3,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "Those add-ons and the router are Heroku's own, so it is the fastest to start on and the hardest to leave.",
+     "problem": "Most add-ons in the marketplace are sold by third-party vendors, and Heroku Postgres is ordinary PostgreSQL. The stated reason for the high exit cost is therefore partly false."
+    },
+    {
+     "key": "k3",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "| What the premium buys | the most operating removed, from a platform in sustaining engineering since February 2026 | integration with what you already run | operating removed without lock-in | nothing — you traded money for time |",
+     "problem": "Self-hosting saves money and costs your time, but 'you traded money for time' means you paid money to gain time. It reverses the trade stated in explain and choosing."
+    },
+    {
+     "key": "k6",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "You pay the server bill and the operating cost, and in exchange there is no per-service premium and no vendor to be repriced by.",
+     "problem": "The sentence follows Red Hat OpenShift and Broadcom's Tanzu Platform, which are paid vendor subscriptions that can be repriced. The claim holds only for the open-source tools."
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "yes on the request-driven products | varies by product; check the vendor's docs for idle behaviour | only with a platform that supports it",
+     "problem": "The page tells the reader to filter the list by scale-to-zero first, but no cell names a product that has it. The reader cannot apply the filter."
+    },
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "a persistent local disk, a non-HTTP protocol, a sidecar, a GPU — then a platform that abstracts those away is an obstacle, not a simplification. Run Kubernetes yourself.",
+     "problem": "Several listed platforms support some of these, such as disks on Render and Fly.io, sidecars and GPUs on Cloud Run and Container Apps. A reader may take on Kubernetes without checking them."
+    },
+    {
+     "key": "k13",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Your data, identity and private network already live in one cloud. Deploy the service on that cloud's own application platform.",
+     "problem": "The example names no cloud, product, service or number, so it only repeats the advice from choosing."
+    },
+    {
+     "key": "k15",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "a Kubernetes cluster plus the ingress, certificates, pipeline and observability that a platform would have handed you",
+     "problem": "This contender has no licence, owner or managed offer. A reader told to run Kubernetes is not told that EKS, GKE and AKS run the control plane."
+    },
+    {
+     "key": "k17",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Choose the highest-level proprietary platform when speed to first deploy genuinely dominates and the application is conventional.",
+     "problem": "No product is named, and the description of own add-ons and routing points to Heroku, which the page says is in sustaining engineering. Container-native platforms are also proprietary."
+    },
+    {
+     "key": "k19",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "AWS Elastic Beanstalk and ECS Express Mode, Azure App Service and Container Apps, Google Cloud Run and App Engine.",
+     "problem": "The page's default choice is the cloud's own platform, yet it lists two products for each cloud with no word on which to use for new work. Only AWS gets a hint, and App Engine appears as an equal of Cloud Run although Google steers new work to Cloud Run."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Fly.io, Railway and Render attach a persistent disk, but each disk serves one instance, with no live copy on another.",
+     "problem": "The list omits the page's own default choice. Azure Container Apps mounts Azure Files shares, which several replicas can share, and Cloud Run mounts NFS shares. A reader on Azure or Google Cloud who needs files that persist is sent to a second vendor, here and in explain-li-2, for something their own platform may already do."
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "no premium; you spend your own time to save the money | no premium; you pay a team to run it",
+     "problem": "The self-hosted column says there is no premium, but its card includes OpenShift and Tanzu Platform, which are sold by subscription. For those two the cell is wrong."
+    }
+   ]
+  },
+  {
+   "id": "search-engines",
+   "loop": 3,
+   "before": "14b16f0",
+   "must_be_gone": [
+    {
+     "key": "k20",
+     "severity": "HIGH",
+     "section": "usecases",
+     "quote": "Facet counts and per-field boosts are the usual signal that the database's own full-text search has run out.",
+     "problem": "The case is a title ranked above a description, which needs two weights. Explained says Postgres gives four classes (A to D) and that you leave only when you need finer ones, so the two sections disagree."
+    },
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "OpenSearch and Elasticsearch are both built on the Lucene library and differ little in features.",
+     "problem": "The two have diverged since 2021, for example in query languages such as ES|QL versus PPL, vector engines and which security features are free. A reader may skip a feature check."
+    },
+    {
+     "key": "k3",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "so you operate it or buy hosting from a partner. It has no column in the matrix.",
+     "problem": "The matrix leaves out three of the eight contenders: Solr, Azure AI Search and Algolia. The reader cannot compare them on typo tolerance, scale, vector search or operating work."
+    },
+    {
+     "key": "k8",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "| Vector and hybrid search | Vector fields with hybrid ranking | Vector fields with hybrid ranking | Ships vector search | Ships vector search |",
+     "problem": "The row asks about hybrid search, but the Meilisearch and Typesense cells only mention vector search, so the reader cannot tell whether they do hybrid ranking."
+    },
+    {
+     "key": "k11",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Without that source, an analyzer change would leave you no way to reindex at all.",
+     "problem": "Elasticsearch and OpenSearch keep _source by default and can reindex into a new index from it with the _reindex API. The claim, repeated in examples-bad-1, is false for them."
+    },
+    {
+     "key": "k12",
+     "severity": "MEDIUM",
+     "section": "choosing",
+     "quote": "Buy a hosted-only service when you would rather pay per request than run anything: Algolia for search-as-you-type, Azure AI Search when staying inside Azure's identity and billing outweighs portability.",
+     "problem": "Azure AI Search's standard tiers bill by the hour for provisioned search units (replicas times partitions), not per request. A reader who picks it for per-request cost gets a fixed bill even when idle."
+    },
+    {
+     "key": "k13",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "Typesense holds its index in memory, so measure the corpus against the RAM you can give it.",
+     "problem": "The example has no corpus size, no RAM figure and no rule for turning one into the other. The page gives the same advice in several places and never shows how to do it."
+    },
+    {
+     "key": "k18",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "A short list of ranking rules you reorder | Field weights and a fixed ranking order | Text matching with ts_rank, and little else",
+     "problem": "Typesense's ranking order is not fixed: the sort_by parameter lets a query order by text match score and by your own numeric fields, in the order you choose."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Single sign-on needs the Platinum tier, and built-in rank fusion needs Enterprise. Elastic Cloud is the vendor's managed service.",
+     "problem": "The tiers do not apply to every Elastic offer. Elastic Cloud Serverless includes organization SAML single sign-on at no extra cost on any tier, and its documentation lists the rank fusion retriever as generally available. The matrix cell and usecases-item-5 repeat the limit without scope, so a reader may drop Elasticsearch, or price Enterprise, for no reason."
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Single sign-on needs the Platinum tier",
+     "problem": "Elastic's self-managed pricing page marks Platinum 'Existing customers only'. A new self-managed customer cannot buy the tier that the page names and must take Enterprise for single sign-on, so 'priced the tier you need' in choosing starts from the wrong tier."
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Typo tolerance is opt-in per term, and it combines keyword and vector results by rank fusion.",
+     "problem": "Built-in rank fusion is a recent Solr addition, but no version is given, so a reader who already runs an older Solr, the group the page sends to Solr, may not have it. The page gives no current version for any engine."
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Each now has its own query language. OpenSearch includes single sign-on and rank fusion for hybrid search.",
+     "problem": "The page names OpenSearch's language (PPL) but never names Elastic's, ES|QL. The Elasticsearch card mentions only the JSON query language, which both engines share, so the stated difference is left for the reader to infer."
+    }
+   ]
+  },
+  {
+   "id": "application-platforms",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "on Cedar's Performance, Private and Shield dynos; not yet on Fir",
+     "problem": "Cedar and Fir decide whether Heroku can autoscale or reach a private network, but they appear only in table cells. The page never says what they are or which one a new app gets."
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "and Fly.io; DigitalOcean does not list App Platform. For PCI DSS, ask: Fly.io has no attestation. The vendor's regions",
+     "problem": "The cell is compressed past understanding: it does not say what DigitalOcean fails to list App Platform in, whom to ask, or how Fly.io relates to the question."
+    }
+   ],
+   "must_not_be_made": []
+  },
+  {
+   "id": "infrastructure-as-code",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "You describe resources in its own configuration language, a plan shows the difference from the recorded state, and an apply makes it so.",
+     "problem": "By default a Terraform or OpenTofu plan first refreshes the state from the live resources, so it also shows changes made by hand. The page, here and in explain, says only Azure's tools compare with live resources, which hides drift detection."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Its large set of providers is the main reason to pick it.",
+     "problem": "This does not separate Terraform from two others on the page. The page says OpenTofu reads the same providers, and the fix added 'Pulumi can use any Terraform provider too' to choosing. The main reason given for the default therefore holds only against the cloud's own templates, and the reader must infer why the default beats Pulumi.",
+     "source": "https://www.pulumi.com/docs/iac/concepts/providers/any-terraform-provider/ ; the page itself, contenders-item-1 and -2 against choosing paragraphs 2 and 3"
+    }
+   ]
+  },
+  {
+   "id": "key-value-stores",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Primary-replica over the Redis protocol | Leaderless, tunable quorum, multi-region",
+     "problem": "The row is about replication and failover, but the Dragonfly cell says nothing on failover. A reader who runs it alone must infer who promotes a replica and whether acknowledged writes can be lost."
+    },
+    {
+     "key": "k11",
+     "severity": "MEDIUM",
+     "section": "contenders",
+     "quote": "Amazon Keyspaces and Azure Managed Instance for Apache Cassandra run compatible services.",
+     "problem": "The two are not equal: Azure runs real Cassandra, while Keyspaces is an AWS service with a CQL-compatible API that lacks secondary indexes and freely tunable write consistency. The matrix credits both features to Cassandra and names Keyspaces as who runs it, so a reader can plan on features that are missing."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Snapshot at a clean shutdown; schedule more, because a crash loses later writes. The append-only file is experimental",
+     "problem": "Dated. The v2.1 release notes (2026-11-04) headed the feature 'AOF Persistence (Experimental)'. The v2.2.0 notes (2026-12-09) drop the label and say it 'matured', and the v2.2 docs page has no such label. It is off by default, syncs once per second and is refused with --cluster_mode=yes. A reader rules out Dragonfly's crash persistence on a status that no longer applies.",
+     "source": "https://www.dragonflydb.io/docs/managing-dragonfly/aof ; https://github.com/dragonflydb/dragonfly/releases/tag/v2.2.0"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "It suits a record that fits in memory, and bills for nodes and data written. From Valkey 9.0, ElastiCache offers this too: turn on synchronous durability on a node-based cluster in cluster mode.",
+     "problem": "'This' follows the billing clause, so it reads as if ElastiCache also bills for data written. It does not: synchronous writes add 18% to the node-hour price. The conditions listed are also incomplete: AWS requires Multi-AZ with at least one replica per shard, and TLS to change an existing cluster. Without them the change is not supported.",
+     "source": "https://aws.amazon.com/elasticache/pricing/ ; https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Durability.ChangingDurability.html"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Move from a cache to a durable key-value database the moment the store becomes the record.",
+     "problem": "The contenders block now says MemoryDB, or ElastiCache for Valkey with synchronous durability, suits a record that fits in memory. The choosing block names only DynamoDB and Cassandra for a record. A reader already on ElastiCache for Valkey is told to migrate in one section and to change a setting in the other, with nothing to decide between them.",
+     "source": "The page itself, contenders-item-4 against choosing paragraph 2; https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Durability.ChangingDurability.html"
+    },
+    {
+     "severity": "HIGH",
+     "quote": "An Astra DB database stays on one cloud, so across clouds you run nodes yourself.",
+     "problem": "The first half is true. The conclusion is false: Astra DB is not the only managed Cassandra. NetApp Instaclustr runs managed Cassandra on AWS, Azure and Google Cloud and says it can run a single cluster across two cloud providers; its Terraform provider's multi-data-centre example puts AWS and Azure data centres in one cluster. A reader who follows the sentence staffs for nodes that a vendor would run.",
+     "source": "https://www.instaclustr.com/blog/understanding-netapp-instaclustr-architectures-part-1-running-workloads-in-netapp-accounts/ (12 June 2025); https://pkg.go.dev/github.com/instaclustr/terraform-provider-instaclustr (multi-DC example). Limit: no current Instaclustr support page was found that states the limits of a cross-cloud cluster."
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Astra DB bills requests or reserved capacity",
+     "problem": "The cell leaves out storage, which its neighbour in the same cell states for Keyspaces, so the reader infers that Astra DB does not charge for it. Astra DB bills storage per GB per month and data transfer. On-demand databases also pay an hourly charge set by the highest usage tier in each hour, on top of read and write units.",
+     "source": "https://docs.datastax.com/en/astra-db-serverless/administration/subscription-usage.html (Storage; Data transfer; On-demand capacity tiers); https://docs.datastax.com/en/astra-db-serverless/administration/provisioned-capacity-units.html"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "DataStax Astra DB is built on Cassandra and runs on AWS, Google Cloud or Azure",
+     "problem": "Dated on who sells it. IBM owns DataStax and sells Astra DB as part of IBM watsonx.data: the paid Standard plan is an IBM watsonx.data offering bought from IBM or through AWS Marketplace, and Enterprise goes through IBM Sales. The page tells the reader to compare who operates the store, but never names IBM. The DataStax name itself is still in use in the docs.",
+     "source": "https://docs.datastax.com/en/astra-db-serverless/administration/subscription-plans.html; https://www.ibm.com/products/datastax; https://docs.datastax.com/en/astra-db-serverless/release-notes.html (5 May 2026)"
+    }
+   ]
+  },
+  {
+   "id": "object-stores",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "A second copy at an illustrative 0.02 dollars per GB costs 1,000 dollars every month, so it passes the exit fee in month 5.",
+     "problem": "The example treats 4,500 dollars as the exit fee and does not say that the page elsewhere states a full exit is waived on request, so the reader must reconcile the two."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "AWS gives 180 days, but EU and UK customers follow its addendum.",
+     "problem": "Hides the shortest limit. The AWS EU Data Act Addendum, section 2.3, gives 30 calendar days by default (AWS can set up to seven months if 30 days is technically unfeasible, and the customer can request one extension). The UK addendum gives 180 days, the same as elsewhere, so the sentence also suggests a UK difference that does not exist. 'Its addendum' is not named or linked. An EU reader who plans for 180 days is wrong by 150.",
+     "source": "https://d1.awsstatic.com/onedam/marketing-channels/website/aws/en_US/legal/approved/eu-data-act-addendum.pdf ; https://d1.awsstatic.com/onedam/marketing-channels/website/aws/en_US/legal/approved/aws-uk-customer-switching-addendum.pdf ; https://aws.amazon.com/blogs/aws/free-data-transfer-out-to-internet-when-moving-out-of-aws/"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "This page gives it no column.",
+     "problem": "States that the column is missing but no longer says why. RustFS and Garage, two paragraphs on, each get a reason. The reader must guess whether the gaps listed next are the reason or a warning.",
+     "source": "The page itself, choosing: compare the RustFS and Garage passages"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "An unmodified server brings no duty.",
+     "problem": "Too wide. The old text limited it to use ('unmodified use does not'). Under AGPLv3 sections 4 and 6, whoever gives the server to others, for example inside a product, must pass on the license and the source, modified or not. It also sits badly with the lead above it: 'a self-run AGPL server carries license duties'.",
+     "source": "https://opensource.org/license/agpl-v3 sections 4, 6 and 13"
+    }
+   ]
+  },
+  {
+   "id": "relational-databases",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k2",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "so a lost disk loses the writes since then | Rebalancing is automatic, the cluster is not",
+     "problem": "The cell is a clever phrase that does not say what the operator must do. \"Your driver ports; your SQL may not\", \"latency is the bill\" and \"no lag to have\" in the same table must be decoded in the same way."
+    },
+    {
+     "key": "k4",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Backups and failover are yours | Backups and failover are yours | Backups and failover are yours",
+     "problem": "Three identical cells hide a real difference. MySQL ships Group Replication and InnoDB Cluster, and MariaDB ships Galera, for automatic failover, while PostgreSQL needs a separate tool such as Patroni. None of these is named anywhere on the page."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Plugins, narrower; spatial types built in, no vector distance function in the Community edition",
+     "problem": "The words imply that the commercial MySQL edition has the function. The MySQL 9.7 manual says DISTANCE() is in neither the Commercial nor the Community distribution; only MySQL HeatWave on OCI and MySQL AI have it. A reader could buy a commercial license to get vector search and not get it.",
+     "source": "https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html"
+    }
+   ]
+  },
+  {
+   "id": "search-engines",
+   "loop": 5,
+   "before": "eac66fb",
+   "must_be_gone": [
+    {
+     "key": "k1",
+     "severity": "MEDIUM",
+     "section": "matrix",
+     "quote": "Solr, Azure AI Search and Algolia have no column; their cards above cover typo tolerance, ranking, facets, scale, vectors and operation.",
+     "problem": "The table leaves three of the contenders out, and the stand-in claim is not true: the Solr card says nothing about its relevance ranking."
+    },
+    {
+     "key": "k9",
+     "severity": "MEDIUM",
+     "section": "examples",
+     "quote": "if (!doc || doc.price !== p.price || doc.updatedAt < p.updatedAt) {",
+     "problem": "If a price changes while the job runs, the live sync can write a newer document than the row the scan already read. The prices then differ, so the job overwrites the newer document with the old price and creates the error it should repair."
+    },
+    {
+     "key": "k10",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "they have grown apart since Elastic's 2021 license change produced the fork. Each now has its own query language.",
+     "problem": "This is true only of the newer piped languages, ES|QL and PPL. Both products still use the JSON query DSL that OpenSearch inherited from Elasticsearch 7.10.2, and the page never says so, so a reader may think that basic queries do not carry over."
+    },
+    {
+     "key": "k11",
+     "severity": "MEDIUM",
+     "section": "explain",
+     "quote": "Leave it when you need typo tolerance, or facet counts that stay fast as the matched set grows.",
+     "problem": "The matrix says Postgres gets typo tolerance when you 'add the trigram extension yourself', while this line says to leave Postgres for it. The reader cannot tell whether the extension is good enough or when it stops being so."
+    }
+   ],
+   "must_not_be_made": [
+    {
+     "severity": "MEDIUM",
+     "quote": "Trigram extension suggests spellings, from a word table you refresh",
+     "problem": "This presents the word table as the only route. pg_trgm also matches a misspelled query directly against a text column, through the % and <% operators and a GIN or GiST index, with no word table to refresh. A reader with short fields such as product names builds a table and a refresh job for nothing, or leaves Postgres too early. Explain has the same limit: 'can suggest a spelling, from a word list you refresh'.",
+     "source": "https://www.postgresql.org/docs/current/pgtrgm.html"
+    },
+    {
+     "severity": "MEDIUM",
+     "quote": "Meilisearch keeps its index on disk, but replicas need a paid plan.",
+     "problem": "The standard Meilisearch Cloud plan is paid and has no replicas. They need the Enterprise plan, or the Enterprise Edition when self-hosted, as the card and the matrix say. A reader of this section alone buys the wrong plan.",
+     "source": "https://www.meilisearch.com/docs/capabilities/platform/infrastructure/sharding_and_replication.md ; https://www.meilisearch.com/pricing"
+    }
+   ]
+  }
+ ]
+}

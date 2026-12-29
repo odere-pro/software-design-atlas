@@ -1,0 +1,19 @@
+[
+  { "query": "the split-brain page got 5 review findings, mostly in Getting out. they're in ~/notes/split-brain-findings.txt, can you work through them and fix the page without breaking the rest of it", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "docs/hazards/clock-skew.md says in How it happens that NTP drift is the cause, but then Getting out only talks about logical clocks. make those two agree pls", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "I'm halfway through the page for the resource leak antipattern and the bit about what it actually costs a team is still empty. can you draft it? think on-call people, not architects", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "poison message: I read the causes list twice and still don't get how one bad message ends up blocking the whole consumer group. it names the problem but not how it grows. rewrite that part", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "Can you check whether the incidents in the In production list of cascading-failure really happened, with the right year, and put a better known outage there if one of them is weak?", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "someone on the team followed our connection pool exhaustion advice (just raise the pool size) and took the database down. the mitigation needs the condition when that doesn't work", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "is the opening paragraph of shotgun-surgery any good? from what it says I couldn't tell it apart from divergent change. review just that block and tell me what's wrong", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "add a Getting out section to lava-flow, 4 short paragraphs: how you stop it growing first, then how you choose what to delete, then what a half finished cleanup looks like", "should_trigger": true, "owner": "kb-hazard-blocks" },
+  { "query": "load-shedding should show up as a mitigation on the thundering-herd hazard page and it doesn't. can you link the two so both pages list it", "should_trigger": false, "owner": "kb-edit" },
+  { "query": "make the whole deadlock page easier to learn from, start to finish. it reads like it was written for database people. open a PR when it's done", "should_trigger": false, "owner": "kb-improve" },
+  { "query": "the bulkhead page needs real downsides, the cons list has two items and one of them is basically a pro. write the pros and cons properly", "should_trigger": false, "owner": "kb-pattern-blocks" },
+  { "query": "the dealing-with-contention page has a table that tells you which lock to pick, but it doesn't say what to do under high contention. can you add that row", "should_trigger": false, "owner": "kb-theme-blocks" },
+  { "query": "grade docs/hazards/thundering-herd.md for me, whole page, severity per finding. don't change anything, I decide later what we fix", "should_trigger": false, "owner": "kb-design-review" },
+  { "query": "the plain-words explanation on the metastable failure page is way too dense, and it has no simple example with numbers. can you redo that explained bit", "should_trigger": false, "owner": "kb-explain" },
+  { "query": "we don't have anything on alert fatigue yet. it's a hazard imo, too many pages and people stop reading them. can you create the page", "should_trigger": false, "owner": "kb-add" },
+  { "query": "our checkout service falls over every monday at 9 when all the cron jobs start at once, db connections go to 100%. what is this called and what fixes it?", "should_trigger": false, "owner": "kb-find" },
+  { "query": "quiz me on cache stampede, 5 questions, don't give me the answers until I've tried", "should_trigger": false, "owner": "kb-grill-page" }
+]

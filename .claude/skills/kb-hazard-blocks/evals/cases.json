@@ -1,0 +1,538 @@
+{
+  "kind": "hazard",
+  "how": "Restore docs/hazards/<id>.md and the page's relation notes from `before`, give `faults` to a writer with the skill, then check that each fault with must_be_gone is gone and that `check` of scripts/hazard_page.py has no finding. README.md has the commands.",
+  "fields": {
+    "set": "tuned: the skill learned from this page, so a pass proves little. held-out: it did not. A held-out case that you change the skill for becomes tuned.",
+    "contaminated_by": "The places in the skill that hold this case's answer, or a rule made from it.",
+    "quote_may_stay": "Why the quote can be on a repaired page. A reader must then judge the fault.",
+    "repair_on_page": "Words of the repair. check.mjs asks for them on this repo's own page only.",
+    "why_not": "Why a fault does not decide the case."
+  },
+  "cases": [
+    {
+      "id": "golden-hammer",
+      "set": "tuned",
+      "contaminated_by": [
+        "examples/fixes.md 5"
+      ],
+      "loop": 1,
+      "before": "14b16f0",
+      "score_before": 3.8,
+      "long_sentences_before": 13,
+      "faults": [
+        {
+          "key": "k2",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "keep its vocabulary out of the callers, so replacing it later is one adapter rather than a rewrite.",
+          "problem": "A port hides the tool's API, not its behaviour or its data. Callers that rely on asynchronous delivery, ordering or transactions still change, and stored data must be migrated, so \"one adapter\" promises too much. The promise is repeated in three other sections.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k4",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "relationships",
+          "quote": "A hammer applied to a new workload shows its substrate through",
+          "problem": "\"Substrate\" is not explained and the sentence is hard to parse. The reader cannot tell what leaks or how the two hazards make each other worse.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k6",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "cost",
+          "quote": "One tool everywhere is a shared dependency, so a single outage, upgrade or licence change hits every system built on it.",
+          "problem": "Using the same product does not make systems share an outage; that happens only when they share one running instance. Licence changes and forced upgrades do reach every system.",
+          "must_be_gone": true
+        }
+      ]
+    },
+    {
+      "id": "spaghetti-code",
+      "set": "tuned",
+      "contaminated_by": [
+        "examples/fixes.md 4",
+        "references/faults.md, 'Faults that a fix makes'"
+      ],
+      "loop": 1,
+      "before": "14b16f0",
+      "score_before": 3.6,
+      "long_sentences_before": 4,
+      "faults": [
+        {
+          "key": "k1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "The cycle you cannot remove marks the module holding two concerns, so split that one first, one concern per module (Separation of Concerns, Single Responsibility).",
+          "problem": "This says which module to split first, then a later sentence picks the first strand by cycle count and change rate. 'The cycle you cannot remove' is also unexplained, since splitting is meant to remove it.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k5",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "The cycle you cannot remove marks the module holding two concerns, so split that one first, one concern per module",
+          "problem": "Stated as a rule, but a cycle that resists removal does not prove that a module mixes concerns. Two single-purpose modules can call each other, and the usual cure is then to invert one dependency through an interface or callback, not to split.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k6",
+          "dim": "T",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Then start with the state, not the control flow. Take one variable that far-apart code both reads and writes. Pass it in and return it out instead.",
+          "problem": "The page names long functions, deep nesting and patched copies as signs, but mitigation gives no technique or tool for them. A dependency check cannot see inside a function.",
+          "must_be_gone": true,
+          "quote_may_stay": "The fault is a gap: no technique for long functions, nesting and patched copies. The quoted text is right; the repair is a new paragraph after it.",
+          "repair_on_page": "Next, open up the long functions on that strand."
+        }
+      ]
+    },
+    {
+      "id": "extraneous-fetching",
+      "set": "tuned",
+      "contaminated_by": [
+        "examples/fixes.md 6 and 7",
+        "references/faults.md, questions 1 and 9"
+      ],
+      "loop": 2,
+      "before": "dec4415",
+      "score_before": 3.6,
+      "long_sentences_before": 19,
+      "faults": [
+        {
+          "key": "k1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "A Backend-for-Frontend returns only the fields its client shows, and a Command Query Responsibility Segregation (CQRS) read model shaped per screen drops the unused columns",
+          "problem": "A Backend-for-Frontend that trims an upstream response shrinks what the client gets, but the store is still read in full. By the page's own measure the waste remains unless the query is narrowed too.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k2",
+          "dim": "T",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Compare bytes fetched with bytes returned per operation, and treat a large gap as a defect.",
+          "problem": "This mitigation names no pattern, principle or current tool, so the reader does not learn how to collect the two numbers or see the executed statement.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k6",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Load related objects only when the operation reads them, rather than joining them on every load.",
+          "problem": "Read literally this is lazy loading, which on a list issues one query per row and creates the N+1 Query hazard. The page names N+1 only as a look-alike and never warns that this fix can cause it.",
+          "must_be_gone": true
+        }
+      ]
+    },
+    {
+      "id": "big-ball-of-mud",
+      "set": "tuned",
+      "contaminated_by": [
+        "references/faults.md, question 13 and 'Faults that a fix makes' (record a baseline)"
+      ],
+      "loop": 2,
+      "before": "dec4415",
+      "score_before": 3.6,
+      "long_sentences_before": 17,
+      "faults": [
+        {
+          "key": "k1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "examples",
+          "quote": "Give orders one entrance, move callers onto it as you pass, and add a CI check that fails any import reaching past it.",
+          "problem": "Callers move gradually and 310 cross-boundary imports remain after a quarter, so a check that fails any such import would keep the build red. The mitigation says to baseline old violations and fail only new ones; the explain example and use case 4 also say \"any\".",
+          "must_be_gone": true
+        },
+        {
+          "key": "k2",
+          "dim": "X",
+          "severity": "MEDIUM",
+          "section": "wild",
+          "quote": "Shopify core Rails monolith — 2019; with no domain boundaries, shipping code called tax code and unrelated tests broke.",
+          "problem": "In Shopify's 2019 article the shipping and tax calls are, as I recall, a hypothetical illustration (\"for example, if...\"), not a reported event.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k4",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "Coupling sets the price of each change, so speed falls as headcount rises.",
+          "problem": "In the page's own example total output rises from 20 to 25 features; only output per engineer falls. The cost section also says headcount grows \"while output does not\".",
+          "must_be_gone": true
+        }
+      ]
+    },
+    {
+      "id": "noisy-neighbour",
+      "set": "tuned",
+      "contaminated_by": [
+        "references/faults.md, questions 9 (two pools, one database) and 12 (the sum of the caps)"
+      ],
+      "loop": 3,
+      "before": "053bace",
+      "score_before": 4.0,
+      "long_sentences_before": 24,
+      "faults": [
+        {
+          "key": "k2",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "examples",
+          "quote": "The export drains only its own pool, so interactive latency holds while interactive demand stays under 70.",
+          "problem": "Splitting connection pools does not isolate the database CPU, disk or cache that both pools still share, and the causes section names exactly that contention. Latency is not guaranteed to hold.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k3",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "relationships",
+          "quote": "Give the heavy tenant its own stamp when a shared pool stops being defensible",
+          "problem": "The mitigation section, explain-li-1 and examples-good-3 give the dedicated stamp or pool to the workloads whose latency is promised, not to the heavy tenant. The reader gets two different rules for who is moved out.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k6",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "relationships",
+          "quote": "Separate priority lanes per tenant tier contain a heavy tenant to its own pool",
+          "problem": "A lane per tier orders work between tiers; it does not give one tenant its own pool. A heavy tenant still delays every other tenant in the same tier.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k8",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "When few workloads carry a promise, that costs less than isolating everything and far less than isolating nothing.",
+          "problem": "Isolating nothing is the cheapest option in infrastructure, and the cost section says that this trade is often correct. The claim holds only if missed latency promises are counted, and the sentence does not say so.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k10",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "wild",
+          "quote": "Google runs batch beside latency-critical services and adjusts CPU, memory and network isolation to hold the latency target",
+          "problem": "The Heracles paper is a research controller evaluated with Google production workloads. As written it claims Google operates this system.",
+          "must_be_gone": true
+        }
+      ]
+    },
+    {
+      "id": "busy-front-end",
+      "set": "tuned",
+      "contaminated_by": [
+        "examples/fixes.md 8 and 9",
+        "references/faults.md, question 7"
+      ],
+      "loop": 3,
+      "before": "053bace",
+      "score_before": 3.4,
+      "long_sentences_before": 26,
+      "faults": [
+        {
+          "key": "k4",
+          "dim": "A",
+          "severity": "HIGH",
+          "section": "mitigation",
+          "quote": "Scale workers out when depth divided by the total drain rate (workers times the per-worker rate) exceeds that wait.",
+          "problem": "The cap is defined as longest acceptable wait times drain rate, and jobs beyond it are rejected, so depth divided by drain rate can never exceed that wait. A reader following this never scales out; examples-good-4 repeats the rule.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k8",
+          "dim": "A",
+          "severity": "HIGH",
+          "section": "Busy Front End (essence)",
+          "quote": "Background work on the threads meant to answer requests",
+          "problem": "The description says the work runs on threads beside the ones answering requests, and causes-li-1 says it was moved off the request thread. The one-line definition names a different fault, blocked request threads, instead of shared processor and memory.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k2",
+          "dim": "X",
+          "severity": "MEDIUM",
+          "section": "wild",
+          "quote": "Rails 4.2 Active Job — 2014; a shipped framework layer that puts request-triggered work, such as deliver_later emails, on a queue backend.",
+          "problem": "Active Job does this only when a queue backend is configured. Rails 4.2 ran jobs inline by default, and later versions default to an in-process async adapter, which is this hazard.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k3",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Cap the pool at the total cores minus what the request path measurably uses at peak.",
+          "problem": "With the page's own numbers this gives 8 - 2 = 6 cores, which is the state the example calls fully used, where any extra work makes profile calls wait. The rule leaves no headroom.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k5",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "examples",
+          "quote": "A flood of imports then waits for that pool, not request threads.",
+          "problem": "The waiting imports sit in the pool's in-process queue, and neither this item nor the mitigation paragraph on the bulkhead says to cap it. That is the uncapped queue in memory that examples-bad-3 warns about, inside the front end.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k9",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "causes",
+          "quote": "so the fix looks to work while leaving the coupling — and the bill — exactly where it was",
+          "problem": "Adding front-end instances raises the bill. examples-bad-2 says the opposite of this item: you pay for each new server and keep the coupling.",
+          "must_be_gone": true
+        },
+        {
+          "key": "k10",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "A 10 s burst of 6 uploads a second adds 60 jobs and drains 30, so 30 wait, well under the cap, and the last one finishes about 10 s late.",
+          "problem": "Normal load is 3 uploads a second and workers drain exactly 3, so the 30-job backlog never shrinks after the burst and every later photo stays about 10 s late.",
+          "must_be_gone": true
+        }
+      ]
+    },
+    {
+      "id": "priority-inversion",
+      "set": "held-out",
+      "contaminated_by": [],
+      "loop": null,
+      "before": "65a3510",
+      "score_before": null,
+      "long_sentences_before": 19,
+      "confirmed_by": "One reader of the November review reported each fault. A writer tested it, and a second reader who saw the old and the new text judged it repaired, not wrong.",
+      "faults": [
+        {
+          "key": "r1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "examples",
+          "quote": "When that task waits on the lock, the holder runs below it. A medium task can again preempt the holder, so the inversion returns on exactly the path you thought was covered.",
+          "problem": "The page names PTHREAD_PRIO_PROTECT as the ceiling to use. In POSIX a thread whose priority is above the ceiling does not wait: pthread_mutex_lock fails with EINVAL. The reader would look for a returned inversion and miss an unchecked lock error.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r2",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "causes",
+          "quote": "The hazard needs these conditions on one core; a spare core can run the holder beside the medium task, which makes the window rarer, not closed.",
+          "problem": "The list under this lead has six items, but two are not needed. The deadline item says that without one the inversion only costs time, and chained locks only make the delay longer.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r3",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "The weather task takes the lock on the data bus. The radio task wakes and runs for 200 ms, which keeps the weather task off the processor.",
+          "problem": "The example is presented as Mars Pathfinder with only the timings invented, but wild says the inverted lock was the select() mutex. A reader gets two different locks for one incident.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r4",
+          "dim": "X",
+          "severity": "MEDIUM",
+          "section": "wild",
+          "quote": "Sha, Rajkumar and Lehoczky, Institute of Electrical and Electronics Engineers (IEEE) Transactions on Computers, 1990; defined priority inheritance and the priority ceiling protocol",
+          "problem": "The card counts this item at 26 words, one over the 25-word limit. The spelled-out publisher name takes the space.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r5",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "systems ship it as an option on the mutex: PTHREAD_PRIO_INHERIT in POSIX, priority-inheritance futexes in Linux since 2.6.18, SEM_INVERSION_SAFE in VxWorks, and every FreeRTOS mutex.",
+          "problem": "The sentence is over 35 words and packs four platforms. It names POSIX twice, and lists FreeRTOS, where inheritance is built in, as an option.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r6",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "Priority inversion is a low-priority task holding a lock that a high-priority task needs, while a medium-priority task keeps the low one from running.",
+          "problem": "Restates the first sentence of description almost term for term.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        },
+        {
+          "key": "r7",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "cost",
+          "quote": "CPU use looks fine and no task has crashed, so the first sign is a missed deadline",
+          "problem": "Repeats the recognition signs that description already gives.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        },
+        {
+          "key": "r8",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "cost",
+          "quote": "The task that matters most waits as long as the middle tasks run, which can be unbounded.",
+          "problem": "The unbounded wait is already stated in the lead text and in explain (card pair 1).",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        },
+        {
+          "key": "r9",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Turning on the VxWorks option was the fix for Pathfinder.",
+          "problem": "The wild item on Mars Pathfinder says the same fix again.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        }
+      ]
+    },
+    {
+      "id": "hot-key",
+      "set": "held-out",
+      "contaminated_by": [],
+      "loop": null,
+      "before": "65a3510",
+      "score_before": null,
+      "long_sentences_before": 14,
+      "confirmed_by": "One reader of the November review reported each fault. A writer tested it, and a second reader who saw the old and the new text judged it repaired, not wrong.",
+      "faults": [
+        {
+          "key": "r1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Store the copies under suffixed keys (key#1 to key#n) so they hash to different nodes, and have each reader pick a suffix at random.",
+          "problem": "A suffix changes the hash but does not guarantee distinct nodes: 5 random keys on 10 nodes collide about 70% of the time. Only a comment in the sketch warns of this, so a reader of mitigation alone can leave a node over its limit.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r2",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "or batch the writes so the owner node takes one per interval",
+          "problem": "Batching in each application process gives one write per process per interval, not one in total; with the page's 200 servers that is 200. The page counts this correctly for reads in usecases-item-3.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r3",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "causes",
+          "quote": "A counter, such as a viral post's likes, is written on every view instead.",
+          "problem": "A like counter is written on each like, not on each view. The example and the trigger do not match.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r4",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Split the value into sharded counters, sub-keys you sum on read as scaling writes shows, or batch the writes so the owner node takes one per interval.",
+          "problem": "The appositive sits inside a comma list, so 'sub-keys' reads as a second option, and 'as scaling writes shows' looks like broken grammar.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r5",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "The fix depends on which side is hot. For a read-hot key, keep a short-lived copy in each application process first",
+          "problem": "Explain retells the mitigation order, which the mitigation block states again almost word for word. Mitigation owns the moves.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        },
+        {
+          "key": "r6",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "cost",
+          "quote": "More cache nodes give no relief until you spread the key's reads over copies or split its writes, so one key limits the whole tier.",
+          "problem": "That adding nodes does not help is already said in description, explain and causes-li-3, and the remedy belongs to mitigation.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        },
+        {
+          "key": "r7",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "Consistent hashing does not help, because it still sends every request for one key to the same node.",
+          "problem": "Placement of each key on one owner is the cause already stated in explain and causes-li-2.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        }
+      ]
+    },
+    {
+      "id": "unbounded-queue",
+      "set": "held-out",
+      "contaminated_by": [],
+      "loop": null,
+      "before": "65a3510",
+      "score_before": null,
+      "long_sentences_before": 13,
+      "confirmed_by": "One reader of the November review reported each fault. A writer tested it, and a second reader who saw the old and the new text judged it repaired, not wrong.",
+      "faults": [
+        {
+          "key": "r1",
+          "dim": "A",
+          "severity": "MEDIUM",
+          "section": "explain",
+          "quote": "a 1 GB heap fills at 20,000 items, about 333 s in, and the process crashes, losing every job.",
+          "problem": "The example says a full heap crashes the process. cost-li-1 says that by default the JVM keeps running half-dead after an OutOfMemoryError, and may still pass its health check. A reader of explain alone expects a clean restart.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r2",
+          "dim": "G",
+          "severity": "MEDIUM",
+          "section": "causes",
+          "quote": "turning a throughput shortfall into a memory debt that stays invisible until the heap is gone.",
+          "problem": "The figure's own node says latency and GC cost degrade first, and cost-li-3 says they degrade well before the crash, so the debt is not invisible until the end. The caption also states no question.",
+          "must_be_gone": true
+        },
+        {
+          "key": "r3",
+          "dim": "X",
+          "severity": "MEDIUM",
+          "section": "wild",
+          "quote": "argues a queue only hides the bottleneck, and asks for backpressure or load shedding instead.",
+          "problem": "The block cites a paper, an essay and a standard but no named incident, so the reader never sees this hazard take down a real system.",
+          "must_be_gone": true,
+          "quote_may_stay": "The fault is a gap: no named incident. The quoted item can stay beside a new one.",
+          "repair_on_page": "Slack job queue outage"
+        },
+        {
+          "key": "r4",
+          "dim": "L",
+          "severity": "MEDIUM",
+          "section": "mitigation",
+          "quote": "When the buffer is full, a blocking put slows the producer before memory can overflow, which couples arrival rate to drain rate.",
+          "problem": "The same block already says blocking the producer until space frees up slows a fast producer.",
+          "must_be_gone": false,
+          "why_not": "A repeat of another block. Two readers can differ, so it does not decide the case."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+ {"query": "the tradeoffs block on docs/patterns/distributed/resilience/bulkhead.md is two lines long. can you write proper pros and cons for it", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "A reviewer left five confirmed faults on the saga pattern page, two of them HIGH. Fix the faults on the page and make sure the fix does not add new ones.", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "add a couple of variations to the outbox page, it only lists polling right now and people also use log tailing", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "When should you reach for a write-behind cache and when not? I need the usage block of that pattern page written, both lists.", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "the production section of the rate limiter pattern has knobs but no signals and no failure modes, please complete it", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "Review the wild block of the leader election pattern page. Are those real examples, and is anything out of date?", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "The structure figure on the scatter-gather pattern page leaves out the timeout path that its prose calls the point of the pattern. Redo that block.", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "write the description block for docs/patterns/messaging/claim-check.md, the current one just repeats the title", "should_trigger": true, "belongs_to": "kb-pattern-blocks"},
+ {"query": "the Explained paragraph on the bulkhead pattern page is full of jargon, rewrite it in plain words and add the costs list", "should_trigger": false, "belongs_to": "kb-explain"},
+ {"query": "the code on the retry pattern page has no colours and the caption is missing, which fence keys do I need?", "should_trigger": false, "belongs_to": "kb-sketch"},
+ {"query": "improve docs/patterns/distributed/resilience/bulkhead.md so it is easier to learn from", "should_trigger": false, "belongs_to": "kb-improve"},
+ {"query": "The saga page says it relates to two-phase commit but there is no link from two-phase commit back. Add that relationship and retag saga as distributed.", "should_trigger": false, "belongs_to": "kb-edit"},
+ {"query": "write the causes block for the retry storm hazard and say what the hazard costs", "should_trigger": false, "belongs_to": "kb-hazard-blocks"},
+ {"query": "the resilience theme reads like a list of patterns. write its tradespace block and add a tour step for bulkhead", "should_trigger": false, "belongs_to": "kb-theme-blocks"},
+ {"query": "Add the limitations and trade-offs section to the URL shortener design page, strengths on one side and risks on the other.", "should_trigger": false, "belongs_to": "kb-design-tradeoffs"},
+ {"query": "our payment calls time out and then every thread is stuck, which pattern fits, and how is a bulkhead different from a circuit breaker?", "should_trigger": false, "belongs_to": "kb-find"}
+]
