@@ -1,0 +1,209 @@
+name: rag-nightly
+
+# Holds the hybrid lane to its recall floors. The change workflow's `RAG recall floors` step
+# runs the keyword lane only, because every other lane needs an embedding model; this run brings
+# one up as an Ollama service, writes the RAG corpus (make rag), embeds it into a SQLite store
+# (make rag-sync) and runs tools/src/rag/eval.ts over every lane with the floors in
+# docs/data/rag-floors.json. A lane below a floor exits 1 and opens one issue titled "RAG recall
+# below floor", or comments on the one already open, the way docs-sweep.yml calls its session.
+# The store and the eval output are kept as artifacts either way; a green recall job hands the store
+# to a second job, the only one that may write to a release. A red run's meaning is in
+# docs/reference/triage.md, "RAG recall floors".
+#
+# The eval runs as a program, not through `make rag-eval`, because that target passes no floors.
+on:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC every day
+  workflow_dispatch:
+    inputs:
+      embed:
+        # Shown in the dispatch form. A scheduled run has no inputs and takes the Makefile's
+        # NIGHTLY_EMBED, which this default repeats and tools/src/rag/eval.test.ts holds equal. The
+        # repository's default, RAG_EMBED, is the 8b model on a GPU box; the nightly stays on the
+        # small one, which a runner embeds within the 25-minute rule.
+        description: 'Embedder to sync, measure and publish with, ollama:<model> (the service pulls the model)'
+        type: string
+        required: false
+        default: ollama:nomic-embed-text
+
+permissions:
+  contents: read
+
+# One embedder and one store for both jobs: the recall job syncs and measures, the publish
+# job checks the asset records the same pair. EMBED is the dispatch input, empty on a scheduled
+# run; the recall job's first step resolves it to the Makefile's NIGHTLY_EMBED, the nightly's default
+# (the repository's RAG_EMBED is an 8b model that wants a GPU box, not a runner), and
+# hands the resolved name to the publish job. The eval judges the hybrid lane by the floors keyed
+# hybrid@<embedder> in docs/data/rag-floors.json when there are any, else by plain hybrid.
+env:
+  STORE: sqlite:tmp/rag.sqlite
+  EMBED: ${{ inputs.embed }}
+
+jobs:
+  recall:
+    # A newer run cancels a running recall job. The publish job has its own group, so the cancel
+    # never reaches an upload.
+    concurrency:
+      group: rag-nightly
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      embed: ${{ steps.embed.outputs.embed }}
+    services:
+      ollama:
+        image: ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+        ports:
+          - 11434:11434
+        options: >-
+          --health-cmd "ollama list"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      OLLAMA_HOST: http://localhost:11434
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Name the embedder
+        id: embed
+        # Empty (a scheduled run) takes the Makefile's NIGHTLY_EMBED. Only an ollama:<model> embedder
+        # runs here, since the service is Ollama, and the name goes into the pull's JSON body, so
+        # it is held to the characters a model name uses.
+        shell: bash
+        run: |
+          embed="${EMBED:-$(sed -n 's/^NIGHTLY_EMBED ?= *//p' Makefile)}"
+          if [[ ! "$embed" =~ ^ollama:[A-Za-z0-9._/:-]+$ ]]; then
+            echo "::error::The embedder '$embed' is not ollama:<model>; the nightly's service is Ollama."
+            exit 1
+          fi
+          echo "EMBED=$embed" >> "$GITHUB_ENV"
+          echo "embed=$embed" >> "$GITHUB_OUTPUT"
+          echo "Embedder: $embed"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install repo tooling
+        run: make install
+
+      - name: Pull the embedding model
+        # The service has no model until asked; a non-streamed pull returns once it is stored. The
+        # model is EMBED without its ollama: scheme, so a dispatched embedder pulls its own model.
+        run: curl -fsS "$OLLAMA_HOST/api/pull" -d "{\"model\":\"${EMBED#*:}\",\"stream\":false}"
+
+      - name: Write the RAG corpus
+        run: make rag
+
+      - name: Embed the corpus into the store
+        # The nightly stays on the small NIGHTLY_EMBED. If a dispatch with a larger embedder takes this
+        # step past 25 minutes on the runner, that embedder is not scheduled here: its floors live
+        # under hybrid@<embedder> in docs/data/rag-floors.json and are judged on a GPU box, as the
+        # repository's default RAG_EMBED's are.
+        run: |
+          mkdir -p tmp
+          make rag-sync STORE="$STORE" EMBED="$EMBED"
+
+      - name: Measure recall against the floors
+        # A step with no shell runs `bash -e {0}`, which keeps only tee's exit status; the explicit
+        # `shell: bash` adds -o pipefail, so the eval's exit status survives the pipe.
+        shell: bash
+        run: node_modules/.bin/tsx tools/src/rag/eval.ts --store "$STORE" --embed "$EMBED" --floors docs/data/rag-floors.json 2>&1 | tee tmp/rag-eval.txt
+
+      - name: Stage the store for the publish job
+        # The publish job holds the write token and shares no disk with this one; it receives the
+        # store and the corpus header, which names the fingerprint the store must record.
+        run: |
+          mkdir -p tmp/stage
+          cp tmp/rag.sqlite site/dist/rag/rag.json tmp/stage/
+
+      - name: Hand the store to the publish job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rag-store
+          path: tmp/stage
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Keep the store and the eval output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rag-nightly
+          path: |
+            tmp/rag.sqlite
+            tmp/rag-eval.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Open or refresh the recall issue
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="RAG recall below floor"
+          body="The nightly recall run failed: $RUN_URL. Its rag-nightly artifact holds the eval output, whose FAIL lines name the lane and set below its floor and whose MISS lines name the cases. Fix it as docs/reference/triage.md, \"RAG recall floors\", says; never lower a floor in docs/data/rag-floors.json. Close this issue when a nightly run is green."
+          open="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still red. $body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+  publish:
+    # The only job with contents: write. It runs only after the recall job passed, and it runs no
+    # step of the recall job: it checks the store records the embedder and the fingerprint the
+    # asset name carries (tools/src/rag/publish.ts), then uploads the asset and its .sha256, which
+    # tools/src/rag/fetch.ts verifies. No release yet is a notice, not a failure: release.yml
+    # creates one on a v* tag.
+    needs: recall
+    concurrency:
+      group: rag-nightly-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      EMBED: ${{ needs.recall.outputs.embed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install repo tooling
+        run: make install
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rag-store
+          path: tmp/stage
+
+      - name: Name the asset and write its checksum
+        run: make rag-publish STORE=sqlite:tmp/stage/rag.sqlite RAG=tmp/stage EMBED="$EMBED" OUT=tmp/publish
+
+      - name: Publish the store to the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! tag="$(gh release view --json tagName --jq .tagName 2>/dev/null)"; then
+            echo "::notice::No release exists yet; the store was not published."
+            exit 0
+          fi
+          gh release upload "$tag" tmp/publish/* --clobber
+          echo "Published $(ls tmp/publish | tr '\n' ' ')to $tag."

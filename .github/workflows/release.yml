@@ -1,0 +1,31 @@
+name: release
+
+# Creates the GitHub Release for a pushed version tag, with generated notes. A tag pushed again,
+# or a run repeated, leaves an existing release as it is. The nightly RAG workflow
+# (rag-nightly.yml) attaches the synced store to the latest release, so this one uploads no asset.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release ${TAG} exists"
+            exit 0
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
+            --notes "The nightly RAG workflow attaches the synced store to the latest release as rag-<embedder>-<fingerprint12>.sqlite."
