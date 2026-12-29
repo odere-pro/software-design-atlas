@@ -75,8 +75,7 @@ red run already tells you where to read.
 | [Tags](#tags) | `validate` | `make gate G=check-tags` |
 | [Tag reference in sync](#tag-reference-in-sync) | `validate` | `make gate G=gen-taxonomy ARGS=--check` |
 | [Site colour tokens](#site-colour-tokens) | `validate` | `make gate G=check-site-tokens` |
-| [Site hook parity](#site-hook-parity) | `validate` | `make gate G=check-site-hooks` |
-| [Site portability](#site-portability) | `site` | `node_modules/.bin/tsx tools/src/gates/check-site-portable.ts` |
+| [Site files for machines](#site-files-for-machines) | `site` | `node_modules/.bin/tsx tools/src/gates/check-site-files.ts` |
 | [Site RAG corpus](#site-rag-corpus) | `site` | `node_modules/.bin/tsx tools/src/gates/check-site-rag.ts` |
 | [Site and markdown agree](#site-and-markdown-agree) | `site` | `node_modules/.bin/tsx tools/src/gates/check-site-parity.ts` |
 | [Site noise and data layer](#site-noise-and-data-layer) | `site` | `node_modules/.bin/tsx tools/src/gates/check-site-absence.ts` |
@@ -88,6 +87,7 @@ red run already tells you where to read.
 | [Site reader flows](#site-reader-flows) | `site` | `make site-e2e` |
 | [Hook suite (bash)](#hook-suite-bash) | `validate` | `make gate G=check-bash-suite` |
 | [Gate suite (vitest)](#gate-suite-vitest) | `validate` | `make gate G=check-suite` |
+| [No comments in code](#no-comments-in-code) | `validate` | `make gate G=check-no-comments` |
 | [Install repo tooling](#install-repo-tooling) | `validate`, before any gate | — |
 | [Build the site](#build-the-site) | `site`, before the site gates | — |
 | [Deployed site answers](#deployed-site-answers) | `smoke` in `pages.yml`, after the deploy | — |
@@ -124,13 +124,11 @@ red run already tells you where to read.
 
 ## Built output untracked
 
-- **`<path>: is tracked, but … — git rm --cached it`** — a built file is in the index: an `.html`,
-  something under `site/dist/`, `site/.astro/` or `site/coverage/`, `site/public/kb.js`, or a
-  file under `site/src/content/docs/` other than the hand-written `index.mdx` and `404.mdx`. The site is built
-  from `docs/`, so a tracked copy goes stale and doubles the diff. Run `git rm --cached <path>`;
-  the build makes it again.
-- **`.gitignore: lacks the line <line>`** — one of the seven build paths is no longer ignored.
-  Put the line back verbatim; without it a build shows up as untracked files to add.
+- **`<path>: is tracked, but … — git rm --cached it`** — a built file is in the index: an `.html`
+  file, or a file under `site/dist/`, `site/.astro/` or `site/coverage/`. The build makes the site
+  from `docs/`, so a tracked copy goes stale and doubles the diff. Run `git rm --cached <path>`.
+- **`.gitignore: lacks the line <line>`** — `.gitignore` does not name one of the three build
+  paths. Put the line back as it was. Without it a build shows up as untracked files to add.
 
 ## Gate registry in sync
 
@@ -591,6 +589,24 @@ build draws with, which runs the grammar and draws nothing, so the whole tree ta
   labelled `mermaid` that holds something else wants another label.
 - **`no such file`** (exit 2) — a file named on the command line is not there. With no files
   the gate reads every markdown file git lists under `docs/`.
+
+## No comments in code
+
+Code has no comments ([the rule](../../.claude/rules/code-comments.md)). A reason goes to the
+`AGENTS.md` of the folder, and open work goes to its `TODO.md`. The gate reads each code file under
+the paths in `HELD` in `tools/src/gates/check-no-comments.ts`. It finds a comment with a parser, so
+a `#` or a `//` in a string is not a finding. It reproduces with `make gate G=check-no-comments`.
+
+- **`<file>:<line>: comment "<text>" …`** — a comment, or a block of them, starts on that line.
+  1. If it repeats the code, delete it.
+  2. If it gives a reason or a trap, move it to the `AGENTS.md` of the folder, then delete it.
+  3. If it names open work, add a row to the `TODO.md` of the folder, then delete it.
+- **`HELD names "<path>", which holds no code file to read`** — the folder moved or is empty. Correct the
+  path in `HELD`, or remove it.
+- **A comment that a tool or a licence needs** — the allowed ones are a shebang, `/// <reference>`, the
+  version beside a pinned action, and the entries of `LICENCES`. Add a licence there only for copied code.
+- **What the gate does not read:** a Python file, which `make devkit-check` holds, and a comment in a
+  quoted `awk` or `jq` program, which is a string to the parser.
 
 ## Repository links
 
@@ -1108,8 +1124,12 @@ where `/` is the whole document. The whole gate is `make gate G=check-kb-records
   **`tools/src/contract/schema/<file>.json: does not compile — …`**,
   **`tools/src/contract/schema: schema <n> has no "$id"`** — a schema the gate holds the
   commands to cannot judge a page, and no page is read until all of them can. Restore the
-  file from git, or repair it: the compiler's own words follow `does not compile`, and the
-  rules it holds a schema to are listed in the header of `tools/src/lib/json-schema.ts`.
+  file from git, or repair it: the compiler's own words follow `does not compile`. A schema
+  compiles only when it obeys these rules:
+  - It uses no unknown keyword and no `format`.
+  - A keyword that belongs to one JSON type, such as `properties` or `minLength`, has that `type` beside it.
+  - Each name in `required` is also in the `properties` of the same schema.
+  - `type` is one name, or a name and `"null"`. Write any other union as `anyOf`.
 - **`docs/data/search-oracle.json: is missing`**, **`is not valid JSON`**, **`lists no query`**
   — the queries come from that file, and the gate asks for none without them. The
   [search oracle](#search-oracle-answers) gate holds its shape; restore it from git.
@@ -1148,7 +1168,7 @@ reproduces with `make gate G=check-kb-examples`.
 A case file, `tests/sketches/<page id>.mjs`, holds the promises one page's code sketches make, and
 the gate runs each case against the code as the page prints it. It reproduces with
 `make gate G=check-sketches`, and `make gate G=check-sketches ARGS="--page <id>"` runs one page. The
-keys of a case are in the header of `tools/src/gates/check-sketches.ts`.
+keys of a case are in [the design of the tests](../../tests/DESIGN.md#the-case-of-a-code-sketch).
 
 - **`<page>:<line>: the sketch does not hold "<promise>": <error>`** — the sketch that opens on
   that line no longer does what the quoted sentence says. Fix the sketch. Change the case only
@@ -1379,8 +1399,7 @@ order. It is edited by hand, so every finding is repaired there.
   site/src/lib/types.ts)`**, or **`site/src/lib/types.ts: AREAS lists 'x', which no area …
   declares`**, or **`AREAS runs in another order`**, **`AREAS lists 'x' more than once`**,
   **`AREAS holds N areas and … M`** — the two lists hold one sequence, each area once. Add,
-  remove or move the id in `AREAS` in the same change as the area; a site schema refuses every
-  page of an area the list does not hold. An id commented out of `AREAS` is not in it.
+  remove or move the id in `AREAS` in the same change as the area. An id commented out of `AREAS` is not in it.
 - **``site/src/lib/types.ts: no `const AREAS = [...]` holding only quoted ids``** — the gate reads
   the tuple as text, and it is no longer one flat list of quoted ids with commas between them
   (comments are fine). Write it back in that shape rather than building it from another list.
@@ -1397,20 +1416,15 @@ order. It is edited by hand, so every finding is repaired there.
   row points at nothing. Point it at the page under `docs/`, or delete the row.
 - **`… source 'generated' but area '<a>' declares no generator`** — only an area that names its
   generator in `generated` may hold a row that generator writes.
-- **`… source 'site' but no committed page at …`**, or **`site/src/content/docs/<page>: not listed
-  in docs/data/site-structure.json`** — a hand-written site page and its `site` row go together:
-  add the row, or move the page out of the input folder. Only a page git tracks counts, so
-  `git add` a new page with its row; a page is output, and exempt, only when a line of its own
-  is a whole-file stamp — mentioning one in the text does not count.
 - **`area id 'x' is not kebab-case`**, **`declared twice`**, **`has no label`**, **`hub has no
   description`**, **`nests under 'x', which is no other declared
   area`** — the area's own record is incomplete; fill it in the structure file.
 - **`area '<a>' nav "x" is not one of link, none`**, **`is nav 'link' but holds N rows`**, **`is nav
   'link' but nests under '<p>'`**, **`nests under '<a>', a nav 'link' area`**, **`nests under
   '<a>', which is unpublished (nav 'none')`** — an area's `nav` key is closed. `link` is one
-  page shown as one top-level sidebar link, so it holds one row and nothing nests in or under
+  page shown as one link, so it holds one row and nothing nests in or under
   it; `none` leaves the area off the site, so every area nested under it is `none` too. Leave
-  the key out for an area with a hub and a sidebar group.
+  the key out for an area with a hub.
 - **`area '<a>' label "…" holds an em-dash`**, **`… page '<p>': label "…" holds an em-dash`** — a
   label names the area or the page, and a tagline after a dash belongs in the area's
   `hub.description`. Cut the label at the dash and move the tagline there.
@@ -1460,40 +1474,24 @@ with `node scripts/kb.mjs set <id> --tags '[…]'`; any other page is edited in 
 
 ## Site colour tokens
 
-Reads the stylesheets under `site/src`, no build needed (`tools/src/gates/check-site-tokens.ts`).
-A colour is decided once, in `site/src/styles/tokens.css`; every other stylesheet names it.
+Reads the stylesheets, the components and the modules under `site/src`, less the tests
+(`tools/src/gates/check-site-tokens.ts`). It needs no build. `ui-components-kit` decides each
+colour, size and font. The site names the `--ui-*` variables of the kit.
 
-- **`site/src/<file>.css:<line>: \`#…\` is a colour literal`** (or `rgb(…)`, `hsl(…)`) — a
-  typed colour, which reads right in one theme and wrong in the other. Use Starlight's
-  `--sl-color-*` custom property, or a `--kb-*` token. A value nothing gives goes into
-  `tokens.css` once, under a name, and the stylesheet uses the name.
-- **a literal in a comment, `currentColor`, `transparent` or a named colour** is never a
-  finding; nor is hex-like text that is no colour, such as an id selector.
-- **`site/src does not exist`** — the gate runs from the repository root, where the site
-  workspace lives.
-
-## Site hook parity
-
-Reads the site's markup and behaviour modules as text, no build needed
-(`tools/src/gates/check-site-hooks.ts`). `data-kb-*` hooks are the only wiring between a
-component's markup and its module, so the two must name the same ones.
-
-- **`<module>.client.ts:<line>: data-kb-<x> is queried here and no site markup emits it`** — a
-  hook was renamed or dropped in the markup (`.astro`, `.mdx`, or the diagram figure in
-  `tools/src/lib/site-markdown.ts`) and the module still looks for the old name. Rename one side
-  to match the other.
-- **`<markup>:<line>: data-kb-<x> is emitted here and nothing reads it`** — no module queries
-  it, no stylesheet keys on it, no program under `tools/src` looks for it: often the other half
-  of a rename, where a second template still carries the old name. Rename it back or delete
-  it. A hook that exists only for a person or an agent reading the built page gets an entry in
-  `docs/data/allow/site-hooks.json` saying who reads it.
-- **`docs/data/allow/site-hooks.json: entry "<name>" excuses nothing`** — the hook it excused
-  is gone or now read: delete the entry.
+- **`` `#…` is a colour literal ``** (or `rgb(…)`, `hsl(…)`) — a typed colour reads right in one mode
+  and wrong in the other. Use a `--ui-color-*` variable. A literal in a comment, `currentColor`,
+  `transparent` and a named colour are never a finding.
+- **`` `--sl-…` is a variable of the old theme ``** (or `--kb-…`) — the site has no Starlight theme
+  now, so the variable has no value. Use the `--ui-*` variable with the same role.
+- **`` `.ui-…` selects a class of the kit ``** — a new version of the kit can rename its classes.
+  Give the element a class or a data attribute of the site, or set a prop of the kit component.
+- **`site/src does not exist`** — run the gate from the root of the repository.
 
 ## Hook suite (bash)
 
-- **`tests/hooks/<hook>.test.sh:<line>: <assertion label>`** — that assertion failed. The file's
-  header says what it proves; `bash tests/run.sh <hook> -v` replays the file with every
+- **`tests/hooks/<hook>.test.sh:<line>: <assertion label>`** — that assertion failed.
+  [The design of the tests](../../tests/DESIGN.md#what-the-hook-tests-prove) says what each file
+  proves; `bash tests/run.sh <hook> -v` replays the file with every
   assertion and the expected and actual values under the failure. A label opening with a
   scenario id (`hooks-O1:`) names the spec criterion the hook no longer meets.
 - **`<file>: harness: …`** or **`failed without a parsed assertion`** — the file crashed, ran no
@@ -1518,73 +1516,46 @@ component's markup and its module, so the two must name the same ones.
   report: usually not installed (`make install`), or a config error that `make tools-test`
   prints in full.
 
-## Site portability
+## Site files for machines
 
-Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`. Every
-finding is about a built page, so the repair is almost always in the build, not in the page.
-Over the real tree it also holds the files a machine reader takes (the records, `graph.json`,
-`openapi.json`, the schemas, `llms.txt`, `llms-full.txt`, `index.json` and each page's alternate links) to what
-the repo builds: it builds each again from the repo root with the code the post-build pass
-writes them with, `tools/src/site/site-records.ts`, and compares. That build reads every page
-through the frontmatter door, so it needs `bash`, `awk` and `jq`, as `kb.mjs` does.
+Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`
+(`tools/src/gates/check-site-files.ts`). It holds each file that a machine reads to what the
+repository builds: the search file, the markdown beside each page, the records, `index.json`,
+`graph.json`, `openapi.json`, the schemas and the two `llms` files. The gate builds each file again
+with `tools/src/site/site-records.ts`, the code that the build uses. That needs `bash`, `awk` and
+`jq`, as `kb.mjs` does.
 
-- **`site/dist/<page>.html:<line>: root-absolute reference href="/…"`** — a link or source the
-  post-build pass did not make relative. A stale `site/dist/` is the usual cause: run
-  `make site-build`. If it stays red, the reference sits where the pass does not look (inside a
-  script body, say) or a component writes a `/…` URL after the pass: write internal links
-  root-absolute in the source and let `tools/src/site/site-portable.ts` rewrite them.
-- **`positive tabindex`** — something set `tabindex` above 0, which reorders the keyboard walk.
-  Use `0` or `-1`.
-- **`a <script type="module"> carrying data-kb`** — a script of ours became a module, which
-  never runs from `file://`. Ship behaviour in the classic bundle (`site/src/client/index.ts`).
-- **`no <meta name="kb:area" …>`** or **`no skip link`** — the page lost its head facts or
-  Starlight's skip link: a component override or a post-build pass dropped it.
-- **`index.json` or `search-index.js is missing or empty`** — the post-build passes did not run
-  or failed: run `make site-build` and read the first red step.
-- **`is a built page search cannot find`**, **`indexes <route>, and no such page was built`** —
-  the payload and the pages disagree: a stale build. Rebuild with `make site-build`.
 - **`no built site at site/dist`** — build first: `make site-build`.
-- **`site/dist/<page>.json: is missing — site-portable writes it`** or **`differs from what
-  `kb.mjs record <id>` prints`** — a page's record is not the one the repo builds. A stale
-  `site/dist/` is the usual cause: run `make site-build`. If it stays red after that, the page
-  or a data file changed after the pass ran; `node scripts/kb.mjs record <id>` prints what the
-  file should hold, so compare the two. `graph.json` (`kb.mjs graph`), `openapi.json` (the
-  OpenAPI document `make http` serves), `llms.txt`,
-  `llms-full.txt` and `schema/<file>.json` (`differs from tools/src/contract/schema/<file>.json`)
-  are the same finding and the same repair.
-- **`<file>.json: is a JSON file no entry of index.json lists as its record`** — a stray file:
-  only a record, `index.json`, `graph.json`, `openapi.json`, `schema/` and `rag/` (the site-rag
-  gate's) may be
-  JSON in `site/dist/`. Something
-  other than the post-build pass wrote it, or an old build left it: `make site-clean`, then
-  `make site-build` makes the site from nothing. **`<file>: is no file of
-  tools/src/contract/schema — only those are published`** is the same finding for `schema/`.
-- **`index.json: breaks kb-index-1: <pointer>: <message> (<keyword>)`**, at most five of them,
-  then **`in N more place(s)`** — the manifest does not hold the closed form of its schema, in
-  which every object lists its keys and no more. `must NOT have additional property "x"` means
-  `site-portable.ts` writes a key `tools/src/contract/schema/kb-index-1.json` does not list:
-  add the key there, with its line of description, in the same change. The pointer says where
-  in the file the fault is.
-- **`index.json: <route>: kind is "x", the page's record says "y"`** (or `id`, `band`, `group`,
-  `record`), **`has no entry for <route>, a page of the knowledge base`** and **`<route>: names
-  id, record, but it is no page of the knowledge base`** — the manifest and the records
-  disagree about which page is what. Rebuild; if it stays red, the fields in `site-portable.ts`
-  and the record builder `tools/src/kb/record.ts` read the page's place differently.
-- **`llms.txt: links <file>, and no such file was built`** — a link in `llms.txt` opens nothing.
-  The finding for that file, a missing record, `graph.json`, schema or markdown copy, says why.
-- **`<page>.html: its head has no <link rel="alternate" type="…"> to <file>`** or **`its head
-  links <file> as <type>, and that is no file of this page`** — the head and the files beside
-  the page disagree. `site/src/components/Head/Head.astro` writes the links from `alternatesOf`
-  in `site/src/lib/page-meta.ts`, which reads the structure file: a page of the page tree links
-  its markdown, and a page whose markdown sits in a kind's folder under `docs/` links its
-  record too.
-- **`docs/<path>.md: its record cannot be built: …`** — a page of the knowledge base the record
-  cannot hold (a marked region that never closes, say). The post-build pass and the gate both
-  refuse it, naming the page's markdown; `node scripts/kb.mjs record <id>` says the same, so
-  fix the page there. **`no HTML was built for this page of the knowledge base`** is the
-  pass's alone, and it writes nothing then: a page of the knowledge base with no built page at
-  its route, because the build stopped early or the structure file names a route Astro did not
-  write.
+- **`is missing. The build writes it.`** or **`differs from …`** — the file is not the one the
+  repository builds. A page or a data file changed after the build. Run `make site-build`. If the
+  finding stays, compare the file with the source that the finding names, for example
+  `node scripts/kb.mjs record <id>`.
+- **`is a built page that search-index.json does not list`** or **`lists <route>, and no such page
+  was built`** — the search file and the pages disagree. Run `make site-build`. If the finding
+  stays, `tools/src/site/gen-search-index.ts` skipped the page.
+- **`is not a JSON object with a pages list`** — the search file has another shape than
+  `SearchPayload`, which `site/src/components/SiteBar` reads. The build step that writes it failed.
+- **`its source <path> is not in the repository`** — the row of the structure file names a page
+  that is gone. Fix the row in `docs/data/site-structure.json`.
+- **`is a markdown file that no page of docs/ owns`**, **`is a JSON file that no entry of
+  index.json names as its record`** and **`is no file of tools/src/contract/schema`** — an old build
+  left the file, or another program wrote it. Run `make site-rebuild`.
+- **`index.json: breaks kb-index-1: <pointer>: <message>`** — the manifest does not hold the closed
+  form of its schema. The gate shows five findings, then **`in N more place(s)`**. `must NOT have additional
+  property "x"` means that `tools/src/site/site-publish.ts` writes a key that
+  `tools/src/contract/schema/kb-index-1.json` does not list. Add the key to the schema, with its
+  description, in the same change.
+- **`index.json: <route>: <key> is "x", and the record of the page says "y"`**, **`has no entry for
+  <route>`** and **`names …, but it is no page of the knowledge base`** — the manifest and the
+  records disagree about a page. Run `make site-build`. If the finding stays,
+  `tools/src/site/page-facts.ts` and `tools/src/kb/record.ts` read the place of the page in two ways.
+- **`llms.txt: links <file>, and no such file was built`** — the link opens nothing. The finding of
+  that file says why.
+- **`its head has no alternate link …`** or **`its head has the alternate link …, which is no file
+  of this page`** — the head and the files beside the page disagree. `site/src/layouts/Page.astro`
+  writes the links from `site/src/lib/page-meta.ts`.
+- **`docs/<path>.md: its record cannot be built: …`** — the page has a fault, such as a marked region
+  that never closes. `node scripts/kb.mjs record <id>` says the same. Fix the page there.
 
 ## Site RAG corpus
 
@@ -1628,144 +1599,76 @@ build reads every page through the frontmatter door, so it needs `bash`, `awk` a
 ## Site and markdown agree
 
 Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`
-(`tools/src/gates/check-site-parity.ts`). A page of the knowledge base reaches a reader three
-ways: as HTML, as the record beside it (`<page>.json`) and as its markdown (`<page>.md`). For
-every page `index.json` lists with a record, the gate reads all three and holds the HTML, the
-markdown, `index.json` and `graph.json` to the record. It reads the HTML with the layer rule
-(`tools/src/site/page-record-read.ts`) and the markdown the way `kb.mjs` does, and it checks each
-file against the schemas under `tools/src/contract/schema/`.
+(`tools/src/gates/check-site-parity.ts`). A page of the knowledge base reaches a reader in three
+ways: as HTML, as the record beside it (`<page>.json`) and as its markdown (`<page>.md`). The
+record is the reference. The gate holds the HTML, the markdown, `index.json` and `graph.json` to
+it, for each page that has one. `tools/src/site/page-record-read.ts` reads the HTML. The gate reads the
+markdown as `kb.mjs` does.
 
-The portability gate already holds each record to what `kb.mjs record` prints, so a finding here
-is never a stale record: two readers of one page saw it differently. Each finding names its file,
-what differs and both readings (`html "…" record "…"`); a no-break space is written `\u00a0`
-because it looks like a space and is not one. A page shows five findings and then `and N more`:
-read the first, since one cause often makes the rest. `PROJECTIONS` in the gate lists which files
-carry each key of a record, and its test fails when a key of the schema is not listed.
+The `site-files` gate holds each record to what `kb.mjs record` prints. So a finding here is never a
+stale record: two readers saw one page differently. Each finding names its file, what differs and
+both readings (`html "…" record "…"`). A no-break space shows as `\u00a0`. A page shows five
+findings and then `and N more`. Read the first one, since one cause often makes the rest.
 
-Rebuild first (`make site-build`). If a finding stays, find the reader that is wrong: the record
-is built by `tools/src/lib/kb-record.ts` and `tools/src/kb/record.ts`, the markdown is the file
-under `docs/` byte for byte, and the HTML is that markdown rendered by
-`tools/src/lib/site-markdown.ts`, Astro and the post-build pass in `tools/src/site/site-portable.ts`.
-`node scripts/kb.mjs record <id>` prints the record to compare with.
+Run `make site-build` first. If a finding stays, find the reader that is wrong. The record comes from
+`tools/src/lib/kb-record.ts` and `tools/src/kb/record.ts`. The markdown is the file under `docs/`,
+byte for byte. The HTML comes from `site/src/components/PageBody`.
 
-- **`<page>.html: #<id>: the words differ — html "…" record "…"`** — an element shows other words
-  than the record holds, and the reading is the stretch around the first difference. Link syntax
-  written as text, its brackets escaped, shows as written on every surface, so it is not a cause:
-  `tools/src/site/gen-site-docs.ts` leaves an escaped target alone.
-- **`#<id>: the html has no element with this id`** and **`the record has no element with this
-  id`** — an id the record holds is not on the page, or the page carries one the record does not.
-  Ids are positional, so an id written above an item renumbers the ones after it. An id on a
-  heading that the record gave none is Starlight's own slug for a link to it, and is not a
-  finding.
-- **`#<id>: the element differs`**, **`the block differs`** and **`the group differs`** — the id
-  sits on another kind of element, in another block or on the other side of a group. A group's
-  section ends after its last list when prose follows it (dialect X-06), and `groupEnd` in
-  `site-portable.ts` and `closesAfterList` in `kb-record.ts` must agree on where.
+- **`#<id>: the words differ`**, **`the words of <block> differ`**, **`the h1 differs`** and **`the
+  words above the first block differ`** — the page shows other words than the record holds. The
+  reading is the text around the first difference.
+- **`#<id>: the html has no element with this id`** and **`the record has no element with this id`** —
+  one side has an id that the other side lacks. Ids are positional, so an id above an item gives
+  each later item a new number.
+- **`#<id>: the element differs`** and **`the block differs`** — the id sits on another kind of
+  element, or in another block.
 - **`#<id>: the id is on a second element`** and **`the elements are in another order`** — two
   elements share an id, or the same ids come in another order.
-- **`the article's data-<fact> differs`**, **`the blocks differ`**, **`intro paragraph <n>
-  differs`** and **`the card's data-requires differs`** — the article block, the sections or the
-  prerequisite card say something other than the record. A reading of `html none` is a fact the
-  article does not state: rebuild.
-- **`relation <n> differs — html "<verb> <id>" record "<verb> <id>"`** — the relationships block
-  states other relations than the record lists, or in another order. The post-build pass writes
-  them from the record, so a stale `site/dist/` is the usual cause.
-- **`<page>.md: the markdown is not the file the record's source.sha256 names`** — the copy beside
-  the page and the file the record was built from differ: rebuild. **`#<id>: the words differ — md
-  "…"`** and **`the md has no element with this id`** say that the markdown, read as `kb.mjs` reads
-  it, gives other ids or words than the record; tests hold `deriveElements` in
-  `tools/src/lib/kb-attrs.ts` and `flatten` in `tools/src/lib/kb-record.ts` to the same list.
-- **`index.json: <route>: <field> differs — index "…" record "…"`** — the manifest entry, copied
-  from the page's head, says something other than the record.
-- **`graph.json: the edge <a> <verb> <b> is not among the relations of <page>`**, **`<page> lists a
-  relation no edge of graph.json states`**, **`node <id>: <field> differs`**, and **`its tour`**,
-  **`its themes`** or **`its mentions differ`** — `graph.json` and the records disagree about an
-  edge, a page or a tour. One builder, `tools/src/kb/record.ts`, writes both, so they were built
-  from different data: rebuild.
-- **`<file>: breaks kb-record-1: …`** (also `kb-graph-1` and `kb-index-1`) — the file does not
-  hold its published schema, so it is not read further; the schema gate and the portability gate
-  say why. **`<file>: is missing`**, **`has no knowledge region to read`**, **`lists no page with
-  a record`**, **`no built site at site/dist`** and **`tools/src/contract/schema/<file>.json: is
-  missing`** — build first, or restore the schema.
+- **`the <fact> in the head differs`** and **`the blocks differ`** — the head or the list of blocks
+  says something other than the record. A reading of `html none` is a fact that the page lacks.
+- **`link <n> of the relationships block differs`** and **`link <n> of the Read first list
+  differs`** — the page links other pages than the record lists, or in another order. Run `make gen`,
+  then `make site-build`.
+- **`<page>.md: the markdown is not the file the record's source.sha256 names`** — the copy and the
+  file differ: build again. The same findings with `md "…"` come from `deriveElements` in
+  `tools/src/lib/kb-attrs.ts` and `flatten` in `tools/src/lib/kb-record.ts`, which must agree.
+- **`index.json: <route>: <field> differs`** — the manifest entry says something other than the
+  record. `tools/src/site/page-facts.ts` reads the entry from the head of the page.
+- **`graph.json: …`** — `graph.json` and the records disagree about an edge, a page or a tour. One
+  builder, `tools/src/kb/record.ts`, writes both, so build again.
+- **`<file>: breaks kb-record-1: …`** (also `kb-graph-1` and `kb-index-1`) — the file does not hold
+  its schema, so the gate reads no more of it. The `site-files` gate says why.
+- **`is missing`**, **`has no knowledge region to read`**, **`lists no page with a record`** and **`no
+  built site at site/dist`** — build first: `make site-build`.
 
 ## Site noise and data layer
 
 Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`
-(`tools/src/gates/check-site-absence.ts`, the noise half in `tools/src/lib/site-noise.ts`).
-Both halves state their rule in their headers.
+(`tools/src/gates/check-site-absence.ts`). A built page holds its knowledge, its parts from the kit
+and nothing else. A program that reads the page finds the knowledge in one element.
 
-The data layer: a fact is a bare `data-*` on an element with no `class`, carrying nothing but
-`data-*` and an `id`; `data-kb-*` is a hook and never a fact. The article block holds a page's
-facts: `data-page`, `data-area` and `data-tags`, and on a page of the knowledge base `data-kind`,
-`data-band` and `data-group` after them, all three or none. Each item of such a page's
-relationships block holds `data-verb` and `data-to`, the relation of the page's record that the
-item shows. The post-build pass writes both from the head's `kb:*` meta and from the record, so
-the markup alone says what the head and the record say.
-
-- **`fact data-<x> on the classed element <tag class="…">`** — a fact landed on decoration. If
-  a site plugin or component wrote it, wrap the classed element in a class-free `<div>` carrying
-  the fact (`tools/src/lib/site-markdown.ts` does this for code frames and diagrams). If Starlight
-  or another generator writes the attribute as its own state, add it to `VENDOR` in the gate
-  with the reason.
-- **`data block <tag> carries <attribute>`** — a class-free element with a fact also carries a
-  foreign attribute (`title`, `role`, …). Move the attribute to an element inside, or the fact
-  out to a wrapper.
-- **`the knowledge region is not one <article> carrying exactly data-page, data-area,
-  data-tags, then all of data-kind, data-band, data-group or none of them`** — the post-build
-  pass did not wrap the page, something else sits beside the article, or the article carries
-  part of a place or a fact in another order: run `make site-build`. If it stays, read the
-  page's head: the pass copies `kb:kind`, `kb:band` and `kb:group` onto the article, and
-  `site/src/components/Head/Head.astro` writes them from `placeOfFile` in
-  `site/src/lib/page-meta.ts`, together or not at all.
-- **`<page>: the head states part of a place, without kb:<name>`**, **`its relationships block
-  lists <n> item(s) and its record holds <m> relation(s)`** and **`item <n> of its relationships
-  block opens <route>, and relation <n> of its record, <verb> <id>, is for <route>`** — not this
-  gate's findings: the post-build pass refuses the build, before it writes a page, with these
-  (the output of `make site-build`, `[site-pass]`). A head states all of a page's place or none
-  of it. A relationships block is written from `docs/data/relations.json` in the same order as
-  the page's record, so one that lists other relations is stale: run `make gen`, then
-  `make site-build`.
-- **`a skip marker … inside the knowledge region`** — chrome was marked inside the article, so
-  a machine reader would drop knowledge. Only chrome outside the knowledge region is skipped.
-- **`no knowledge region`**, **`2 knowledge regions`** or **`no class-free data-page-head block
-  holds the H1`** — the element carrying `data-kb-region`, which
-  `site/src/components/MarkdownContent` writes around the rendered body, is missing or doubled,
-  or a page lost the title block `PageTitle.astro` renders.
-
-The noise:
-
-- **`not at the formatter’s fixed point`** — a page changed after the build's last step, the
-  formatter (`tools/src/site/site-format.ts`). Run `make site-build`. A **`formatting would
-  change the page at character <n>`** finding is the formatter refusing a page it would change:
-  the printer misread markup, so fix `site-format.ts`, never the page.
-- **`<n> kb.js script tag(s)`** or **`the kb.js bundle loads as a module`** — every page loads
-  its behaviour from exactly one classic `kb.js`, which `site/src/components/Head` emits; a
-  module never runs from a folder.
-- **`an inline <script type="module">`** — code in the page text. There is no allowlist for
-  it: move the code into the bundle.
-- **`unnamed external script`**, **`unnamed inline script`**, **`unnamed stylesheet`**,
-  **`unnamed noscript style`**, **`<n> main stylesheet link(s)`**, **`no noscript style`** —
-  something the allowlists in `tools/src/lib/site-noise.ts` do not name. The lists are this
-  site's audit of what its build emits. A Starlight or Astro upgrade that renames a chunk or
-  rewrites a snippet is the moment to re-audit: add an entry with its reason, or stop shipping
-  it, never widen a pattern to fit. A changed `<noscript>` line in
-  `site/src/components/Head/Head.astro` changes `NOSCRIPT_STYLE` with it.
-- **`… on the not-found page`**, **`<n> style element(s) on the not-found page`** or **`the
-  not-found page's style …`** — `404.html` is the one page held to its own rule: a host serves it
-  at the address that missed, so it loads no stylesheet, script, icon or other file and carries
-  exactly one small inline style that fetches nothing. The post-build pass writes it
-  (`tools/src/site/site-not-found.ts`); a finding means something in `404.mdx` or that pass put a
-  file link back. See [hosting the site](../concepts/hosting-the-site.md).
-- **`the allowlist entry '<id>' … matched nothing`** — an entry names what the build no longer
-  emits. Drop it.
-- **`a <style> element outside a vector graphic and a noscript`**, **`a presentational
-  style="…"`**, **`an on<event> attribute`** — paint or behaviour written into the page. Move
-  it to the component's stylesheet or the bundle; only custom properties stay inline.
-- **`unmarked chrome <nav|header|footer|aside …> outside the knowledge region`** — a landmark a
-  machine reader cannot tell from knowledge. Ours carries `data-kb-skip` on its root; one the
-  generator writes joins `STARLIGHT_CHROME` in `tools/src/site/site-portable.ts`.
-- **`site/dist/<file>.js: a script file no page loads`** — the post-build pass prunes these by
-  reachability; one that survived means the pass missed it. Run `make site-build`.
+- **`has <n> <main> elements`** — the layout of the kit writes one. Remove the second one from the
+  component that adds it.
+- **`has <n> element(s) with data-kb-region`** or **`has its knowledge region outside <main>`** — a
+  page of the knowledge base has one region, and any other page has none.
+  `site/src/components/PageBody` writes it.
+- **`has a style element`**, **`<tag> has a style attribute`** and **`<tag> has the inline handler
+  on…`** — style or behaviour sits in the page. Move it to a stylesheet or a `*.client.ts` module.
+- **`has an inline script`** — a page can hold three. They are the mode script of the kit, the script
+  that shows the filter of a hub, and the JSON-LD block. Move any other code to a `*.client.ts` module. If
+  a new version of the kit changed its mode script, check the new text. Then change `PRE_PAINT` in the
+  gate.
+- **`loads <file> as a classic script`** — a classic script stops the first paint. Load a module.
+- **`has the comment …`** — a component writes an HTML comment. Delete it at its source.
+- **`has a diagram of the style <name> and does not link …`** or **`links … and has no diagram of
+  that style`** — a page links the stylesheet of each diagram style that it shows, and no other.
+  Build again. If the finding stays, `site/src/layouts/Page.astro` gets the wrong list.
+- **`loads the script <file>, which is no file of the build`** (or the stylesheet) — each script and
+  stylesheet comes from `_astro/` or `diagrams/` in the build. Import the file, so that Astro
+  builds it.
+- **`is loaded by a page and was not built`** and **`is a file that no page loads`** — an old build
+  is the usual cause: run `make site-rebuild`. `tools/src/site/site-publish.ts` removes each file
+  that no page loads.
 
 ## Site accessibility floor
 
@@ -1779,12 +1682,13 @@ Runs after the site is built (`make site-build`, CI job `site`), over `site/dist
 - **`role="option" … with no role="listbox" ancestor`** — an option outside its listbox.
 - **`<img …> has no alt attribute`** — describe the image, or write `alt=""` for decoration.
 - **`<svg …> has no accessible name`** — a graphic with no `<title>`, `aria-label` or resolving
-  `aria-labelledby`. A diagram is named where it is framed (`rehypeKbDiagrams` in
-  `tools/src/lib/site-markdown.ts`); an icon is `aria-hidden="true"`.
-- **`a hub page whose only heading is its <h1>`** — `SectionHub.astro` renders group labels as
-  headings; a hub without them has no outline.
-- **`<tag class="kb-…"> is reached by no :focus-visible selector`** — a kb control with no
-  focus ring. The floor is the shared rule in `site/src/styles/primitives.css`.
+  `aria-labelledby`. The frame around a diagram names it. An icon is `aria-hidden="true"`.
+- **`the first link of the page does not skip to the content`** or **`the skip link goes to #<id>,
+  and no element has that id`** — the frame of the kit writes the link. The layout changed it.
+- **`positive tabindex`** — a `tabindex` above 0 gives the keyboard another order than the page. Use
+  `0` or `-1`.
+- **`<tag class="…"> is reached by no :focus-visible selector`** — a control with no focus ring. Use
+  the kit component. Give a control of your own a `:focus-visible` rule in its stylesheet.
 - **`<n>% of the page text is chrome (cap 80%)`** — most of the page's text is navigation.
   Restructure the page, or add a reasoned entry to `CHROME_ALLOWLIST` in the gate (it ships
   empty). A note saying an allowlisted page is back under the cap means its entry can go; a
@@ -1797,62 +1701,56 @@ Runs after the site is built (`make site-build`, CI job `site`), over `site/dist
 
 ## Site accessibility in a browser
 
-Runs after the site is built (`make site-build`, CI job `site`): every page of `site/dist/`
-opened from disk in headless Chromium, in both themes, checked by axe-core at WCAG 2.1 A and
-AA (`tools/src/gates/check-site-axe.ts`). A second pass takes the home page and the first
-pattern page through five states, each in both themes: the search dialog open with a query
-typed, the phone menu drawer open at 390px, the page at rest at 390px and at 800px, and the
-page's own marks pressed.
+Runs after the site is built (`make site-build`, CI job `site`). It serves `site/dist/` under its base
+path. It opens each page in headless Chromium, in the light and the dark mode. axe-core checks the
+page at WCAG 2.1 A and AA (`tools/src/gates/check-site-axe.ts`). A second pass takes the home page,
+the first pattern page and one hub through five states:
 
-- **`<rule> [<theme>, <impact>]: … at <selector> — … — <help link>`**, or from the second
-  pass **`<rule> [<theme>, <state>, <impact>]: …`** — one violation in one theme and, for the
-  second pass, in one state: `search open`, `menu open at 390px`, `at rest at 390px`,
-  `at rest at 800px` or `marks pressed`. The dialog's rows and the drawer's links are the same markup on every
-  page, so a state finding names the first page that shows it, not the only one. No state
-  carries a waiver: `STATE_WAIVERS` ships empty. A contrast failure is a colour: fix the token in
-  `site/src/styles/tokens.css`, never a literal in a component. Anything else is markup: fix
-  the component or the post-build pass that writes it (`scrollable-region-focusable`, for one,
-  is `focusScrollableCode` and `wrapScrollableTables` in `tools/src/site/site-portable.ts`).
+- the search open with a query
+- the list of areas open at 390px
+- the page at rest at 390px
+- the page at rest at 800px
+- the marks pressed
+
+The findings:
+
+- **`<rule> [<mode>, <impact>]: … at <selector> — … — <help link>`**, or from the second pass
+  **`<rule> [<mode>, <state>, <impact>]: …`** — one violation in one mode and, for the second pass, in
+  one state. The search and the list of areas have the same markup on each page. So a finding of a
+  state names the first page that shows it, not the only one. `STATE_WAIVERS` ships empty.
+- **a `color-contrast` rule** — the pair of colours is wrong. Use the `--ui-*` variables of the kit in
+  the roles that the kit gives them. Do not type a colour.
+- **any other rule** — the markup is wrong. Fix the component under `site/src`. If a part of the kit
+  has the fault, check its props first.
 - **`could not launch Chromium — run make site-deps`** — the browser is missing or broken.
-- **`skipped: no Chromium installed`** on stdout — a clean exit with nothing checked; run
-  `make site-deps` and the gate again.
-- **`no Chromium installed and KB_REQUIRE_BROWSER=1`** — the environment demands a browser
-  (CI's `site` job sets it, so a runner without one cannot pass by checking nothing): run
-  `make site-deps`.
+- **`skipped: no Chromium installed`** on stdout — a clean exit with nothing checked. Run
+  `make site-deps`, then the gate again.
+- **`no Chromium installed and KB_REQUIRE_BROWSER=1`** — the environment needs a browser. The `site`
+  job of CI sets the variable, so a runner without a browser cannot pass. Run `make site-deps`.
 
 ## Site size budget
 
 Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`
-(`tools/src/gates/check-site-budget.ts`). Every number is in its `BUDGETS` constant beside the
-value it was set from; gzip sizes are level 9, what a host's compression reaches.
+(`tools/src/gates/check-site-budget.ts`). The `BUDGETS` constant holds each number. A gzip size is at
+level 9.
 
-- **`<page>.html: is N bytes, over the page budget of M; biggest part: …`** (or `…gzipped…`, or
-  the tighter budget for a page that is not a case study, or for a hub) — a page grew. The
-  message names the part that holds most of it: inline diagrams and their style blocks, inline
-  scripts, navigation or tables. Trim that part at its source under `docs/`, or in the
-  component or markdown plugin that writes it.
-- **`<file>: is N bytes, over its budget of M; biggest part: …`** — the bundle
-  (`kb.<hash>.js`), the search payload (`search-index.<hash>.js`) or the manifest
-  (`index.json`) grew. For the payload and the manifest the message names the field that holds
-  most of it; the payload's fields are written by `tools/src/site/gen-search-index.ts`.
-- **`<page>.json: is N bytes, over its budget of M; biggest part: the "<key>" key, …`** — a
-  page's record grew, or so did `graph.json`, `llms.txt` or `llms-full.txt`: the files a machine
-  reader takes whole, measured only when the manifest names a record for some page. A record
-  grows with the page it describes, so trim the page under `docs/`, and `llms-full.txt` is the
-  markdown of every page one after the other, so it grows with `docs/` as a whole. The key
-  named is the one holding most of a record or of the graph (`blocks`, `edges` …); the code
-  that writes it is `tools/src/kb/record.ts`.
-- **`loads N bytes of blocking stylesheets, over the budget of M`** — a page's stylesheets
-  (the main one, the code frames' and any shared diagram style) sum past the budget; the message
-  names the biggest.
-- **`needs N bytes gzipped before its first render, over the budget of M`** — the page's HTML,
-  its blocking stylesheets and its synchronous scripts; the message names the biggest.
-- **`asks for N files … over the budget of M`** — a script, a stylesheet or an icon too many.
-- **`<file>: is missing — the build writes it`** — the bundle, payload or manifest is absent, or
-  a record the manifest names, `graph.json`, `llms.txt` or `llms-full.txt`: `make site-build`.
-- **A budget that must move.** Measure the built site again, write the new value and what it was
-  measured from beside it in `BUDGETS`, and say why in the change. A host that does not compress
-  is no reason: [hosting the site](../concepts/hosting-the-site.md) says what it must do.
+- **`<page>.html: is N bytes, over the page budget of M; biggest part: …`** (or `gzipped`, or `the hub
+  budget`) — a page grew. The message names its biggest part, such as the diagrams, the scripts or the
+  tables. Trim that part under `docs/` or in the component that writes it.
+- **`<file>: is N bytes, over its budget of M; biggest part: …`** — `search-index.json`, `index.json`,
+  a record, `graph.json`, `llms.txt` or `llms-full.txt` grew. The message names the biggest field. A
+  record grows with its page, and `llms-full.txt` grows with `docs/`. The fields of the search file
+  come from `tools/src/site/gen-search-index.ts`.
+- **`loads N bytes of blocking stylesheets, over the budget of M`** — the stylesheets of one page are
+  too big together. The message names the biggest.
+- **`needs N bytes gzipped before its first render, over the budget of M`** — the page, its blocking
+  stylesheets and its classic scripts are too big together. The message names the biggest.
+- **`asks for N files …, over the budget of M`** — a page loads too many files. A small module that
+  each page loads can join another one.
+- **`<file>: is missing — the build writes it`** — run `make site-build`.
+- **A budget that must move.** Measure the built site again and write the measured size plus 15
+  percent in `BUDGETS`. Say in the commit what grew and why. A host that does not compress is no reason:
+  [hosting the site](../concepts/hosting-the-site.md) says what a host must do.
 
 ## Site search facts
 
@@ -1863,130 +1761,99 @@ each page. The published root is `publicRoot()`, which is `SITE_URL` or else `PU
 - **`shares its title "…" with …`** — two pages built the same `<title>`. A title is the page's
   own title plus its kind's word (`site/src/lib/page-title.ts`), so rename one page at its source
   under `docs/`, or give a hub a label of its own in `docs/data/site-structure.json`.
-- **`has no <title>`** — Starlight writes one from the page title; a page built without one lost
-  its frontmatter `title`.
+- **`has no <title>`** — `site/src/layouts/Page.astro` writes the title from the page title. The page
+  lost the `title` of its front matter.
 - **`has no meta description`** or **`has a N-character meta description, over 160`** — fix the
-  description where it is written: the page's frontmatter `description`, or for a hub its row in
-  `docs/data/site-structure.json` (then `make map`).
-- **`has canonical …, outside the published root`**, **`has og:url …, not its canonical …`** or
-  **`has JSON-LD url …, not its canonical …`** — the three addresses of a page disagree. The
-  canonical link and `og:url` are moved under the root by the post-build pass
-  (`publicUrls` in `tools/src/site/site-portable.ts`); the JSON-LD `url` is built by `jsonLd` in
-  `site/src/lib/page-meta.ts`. A build run with `SITE_URL` set to another root writes all three
-  under it.
+  description where it is written: the front matter of the page, or for a hub its row in
+  `docs/data/site-structure.json`.
+- **`has canonical link …, not its own address …`**, and the same for `og:url` and `JSON-LD url` — the
+  three addresses of a page disagree. `site/src/layouts/Page.astro` writes the first two, and
+  `site/src/lib/page-meta.ts` the third. A build with `SITE_URL` set writes all three under that root.
 - **`has no og:image`**, **`… outside the published root`** or **`… a file the build did not
-  write`** — the picture comes from the `head` entries in `site/astro.config.mjs` and
-  `SOCIAL_IMAGE` in `tools/src/site/site-output.ts`; its file is `site/public/og.png`.
-- **`does not list …, an indexable page`** or **`lists …, which is no indexable page's
-  canonical address`** — the sitemap and the pages disagree. The post-build pass
-  (`publicSitemap`) drops a page whose robots meta says `noindex` and keeps every other; a URL
-  the integration wrote for a page that no longer builds means a stale `site/dist/`:
-  `make site-clean` and build again.
-- **`lists no sitemap file`** — the sitemap integration wrote no `sitemap-0.xml`; Starlight adds
-  it only when `site` is set in `site/astro.config.mjs`.
+  write`** — `site/src/layouts/Page.astro` names the picture, and its file is `site/public/og.png`.
+- **`does not list …, an indexable page`** or **`lists …, which is no indexable page's canonical
+  address`** — the sitemap and the pages disagree. `tools/src/site/site-sitemap.ts` drops a page whose
+  robots meta says `noindex` and keeps each other page. Run `make site-rebuild`.
+- **`lists no sitemap file`** — the sitemap integration of `site/astro.config.ts` wrote no
+  `sitemap-0.xml`. It needs the `site` option there.
 
 ## Site reader flows
 
-Runs on its own after the site is built (`make site-e2e` after `make site-build`, CI job
-`site`), never inside the build: fifty-eight flows under `tools/e2e/`. Fifty-five run four
-ways — the built site from disk and from a local static server, at a 1600px desktop and a 390px
-phone — and the fourteen tagged `@tablet` run from the server at 800px, the width where cards
-sit side by side while the sidebar is still a drawer. Three of those fourteen, `tablet-cards`,
-`tablet-drawer` and `tablet-table-scroll` in `layout.spec.ts`, are also tagged `@tablet-only`
-and run at 800px alone (`tools/src/gates/check-site-e2e.ts` wraps Playwright). The routes a flow visits are picked in
-`tools/e2e/fixtures.ts` from `docs/data/site-structure.json` and `site/dist/index.json`.
+Runs on its own after the site is built (`make site-e2e` after `make site-build`, CI job `site`), never
+inside the build. The flows are in `tools/e2e/`. Each flow runs in three projects: `desktop` (1600px),
+`tablet` (800px) and `phone` (390px). A local server gives them the site under its base path
+(`tools/src/gates/check-site-e2e.ts` starts Playwright). `tools/e2e/fixtures.ts` picks the pages of a
+flow from the built site.
 
-- **`FAIL <flow>: [<project>] <what> (tools/e2e/<spec>.spec.ts:<line>)`** — that flow broke in
-  that project. Rerun it alone with its browser window:
+- **`<flow>: [<project>] <what> (tools/e2e/<spec>.spec.ts:<line>)`** — that flow broke in that
+  project. Run it alone, with a window:
   `node node_modules/@playwright/test/cli.js test -c tools/e2e/playwright.config.ts -g <flow> --headed`.
-  Red in every project is usually the component the flow drives (`site/src/components/`); red
-  only on `file-*` is something that needs a server, such as a module script; red only on
-  `*-phone` is the drawer or the layout below 72rem, and red only on `served-tablet` is a
-  layout between the two (the cards below 50rem, the drawer below 76rem).
-- **`FAIL deep-link: …`** — a link with a `#fragment` landed wrong: the target is under the
-  sticky header, a `<details>` around it stayed closed, or `:target` painted nothing
-  (`site/src/styles/primitives.css`). The ids are read from the built pages, so a page that
-  lost the id fails in `tools/e2e/fixtures.ts` instead, naming the kind of page it wanted.
-- **`console errors in the flow "<flow>" that EXPECTED_CONSOLE … does not name`** — a page
-  script threw or logged an error while the flow ran. A message that is a known debt is named,
-  with its reason and flows, in `EXPECTED_CONSOLE` in `tools/e2e/fixtures.ts`; an entry whose
-  flow stops printing it fails too, so delete it when the cause is fixed.
-- **A flow that passes once and fails once** — a flake. Run `make site-e2e-repeat`, which runs
-  every flow three times in a row; a flow that fails there is waiting on something it does not
-  wait for. Fix the wait (an `expect` that polls), never add a retry.
-- **`the link "<href>" leads to <route>, which is no built page`** — a link a flow followed
-  (sidebar, card, pager, search row) points at nothing. The component writing that href is at
-  fault, or the page moved without its row in `docs/data/site-structure.json`.
-- **`the run itself failed: no built page is …`** — a fixture found no page of the kind a flow
-  needs (a diagram beside a sketch, a prerequisite card). Rebuild; if it stays, the site lost
-  that kind of page, and the flow or its pick in `tools/e2e/fixtures.ts` has to change with it.
-- **`playwright exited <n> and named no failing flow`** — the runner broke before any flow,
-  most often the served projects' port (4719) already in use: stop what holds it, or set
-  `KB_E2E_PORT`.
-- **`skipped: no Chromium installed`** on stdout — a clean exit with nothing run; run
-  `make site-deps` and the gate again. With `KB_REQUIRE_BROWSER=1` set (CI's `site` job does),
-  the same absence is **`no Chromium installed and KB_REQUIRE_BROWSER=1`**, a finding.
-- **`flow "x" skipped in <n> project(s)`**, **`more than the <m> its entry allows`**, **`entry
-  "x" allows <m> skip(s) … but <n> happened`** — the skipped flows are pinned in
-  `docs/data/allow/site-e2e.json`, one entry per flow with its `count` and reason. A flow that
-  skips more often, or that has no entry, is a regression in what it needs (a draft page, a
-  phone width): fix that. An entry allowing more than happened is stale: lower or delete it.
+  Red in each project is usually the component that the flow uses. Red only on `phone` or `tablet` is
+  the layout at that width.
+- **`deep-link: …`** — a link with a fragment landed wrong. The target is under the bar, or a closed
+  part of the page hides it.
+- **a console error** — a script of the page threw or logged an error while the flow ran. Fix the
+  script. A flow that expects an error names it.
+- **A flow that passes once and fails once** — a flake. Run `make site-e2e-repeat`, which runs each flow
+  three times. Fix the wait with an `expect` that polls. Do not add a retry.
+- **`the run itself failed: …`** — a fixture found no page of the kind that a flow needs. Build again.
+  If it stays, the site lost that kind of page. Change the flow or its pick in
+  `tools/e2e/fixtures.ts`.
+- **`playwright exited <n> and named no failing flow`** — the runner broke before the first flow. The
+  usual cause is that port 4719 is in use. Stop the program that holds it, or set `KB_E2E_PORT`.
+- **`skipped: no Chromium installed`** on stdout — a clean exit with nothing run. Run `make site-deps`,
+  then the gate again. With `KB_REQUIRE_BROWSER=1` set, which the `site` job of CI does, it is a finding.
+- **`flow "x" skipped in <n> project(s)`**, **`more than the <m> its entry allows`** and **`entry "x"
+  allows <m> skip(s) … but <n> happened`** — `docs/data/allow/site-e2e.json` holds the flows that can
+  skip, each with its `count` and reason. A new skip is a regression: fix it. An entry that allows more
+  than happened is stale: lower it or delete it.
 - **`no built site at site/dist`** — build first: `make site-build`.
 
 ## Site built links
 
 Runs after the site is built (`make site-build`, CI job `site`), over `site/dist/`
-(`tools/src/gates/check-site-links.ts`). A link resolves when a file is on disk there, since
-the site opens from a folder.
+(`tools/src/gates/check-site-links.ts`). A link to a page of the site starts with the base path
+`/software-design-atlas/`.
 
-- **`site/dist/<page>.html: link '<url>' → <path> does not exist`** — a link to a page or file
-  that was not built. Rebuild first (`make site-build`); if it stays, the source page links
-  what is not there: fix the page under `docs/` and rebuild.
-- **`… is a folder, not a page`** — a link naming a folder, which opens nothing from disk.
-  Link the folder's hub page (`<folder>.html`) instead.
-- **`… has no element with id '<id>'`** — the fragment matches no `id` or `name` on the target,
-  or only one inside a code sample, which is text. A heading was reworded or an id changed.
-- **`link '<url>' climbs out of the site root`** — one `../` too many.
-- **`link '<url>' is root-absolute`** — a link starting with one `/`, which opens nothing from a
-  folder. The post-build pass makes every link relative, so a stale or partial build is the
-  usual cause: run `make site-build`.
-- **`link 'https://github.com/…/blob/main/<path>' → <path> is no file in this repository`** —
-  a page under `docs/` links a file the site does not publish, so the build sent the link to
-  GitHub, and no such file is in the tree: usually a typo in the link. `make validate`'s
-  repository-links gate names the same line. Fix the link in the page and rebuild.
-- **`is a folder of pages with no hub page`** — a folder of built pages whose hub
-  (`<folder>.html` beside it, or `index.html` at the root) was not built: the structure file
-  has no area for it.
-- **`is linked from no hub`** or **`is linked from 2 hubs`** — every page but the home page
-  belongs to exactly one hub's list. Only links in a hub's knowledge region count, up to its
-  next-steps section; the sidebar and the breadcrumbs do not. Put the page in one area of
+- **`link '<url>' → <path> does not exist`** — the build made no such page or file. Run
+  `make site-build`. If the finding stays, fix the page under `docs/` that has the link.
+- **`… is a folder, not a page`** — link the hub of the folder (`<folder>.html`).
+- **`… has no element with id '<id>'`** — no element of the target has that `id` or `name`. A heading
+  has new words, or an id changed.
+- **`link '<url>' is outside the base path …`** — a component wrote a link without the base path. Use
+  `to()` of `site/src/site.ts`.
+- **`link '<url>' climbs out of the site root`** — the link has one `../` too many.
+- **`link 'https://github.com/…/blob/main/<path>' → <path> is no file in this repository`** — a page
+  under `docs/` links a file that is not in the tree. The site does not publish that file, so the build
+  sends the link to GitHub. Fix the link in the page and build again.
+- **`is a folder of pages with no hub page`** — the structure file has no area for the folder.
+- **`is linked from no hub`** or **`is linked from <n> hubs`** — one hub lists each page, except the
+  home page and the not-found page. Only the list of a hub counts. Put the page in one area of
   `docs/data/site-structure.json`.
-- **`lists <page> before <page> in one group, against the reading order`** — within one group
-  of a hub (the entries under one `<h2>`), the area's pages must follow the structure file's
-  order; the hub generator (`orderHub` in `tools/src/site/gen-site-hubs.ts`) keeps it. A stale
-  build, or a change to the generator or to `SectionHub` that reorders entries: rebuild with
-  `make site-build`, and if it stays red, fix the reordering, not the order in the file.
-- **`docs/data/learning-paths.json: profile "<id>" stage <route> matches no built page`** — a
-  learning path walks a page that is not built: the page was renamed or removed. Fix the stage
-  in the file and run `make gen`.
-- **`docs/data/site-structure.json: is not readable JSON`** or
-  **`docs/data/learning-paths.json: is not readable`** — the gate reads which pages are hubs,
-  and the stages to check, from these files: `make gate G=check-json` names the parse error.
+- **`lists <page> before <page> in one group, against the reading order`** — in one group of a hub, the
+  pages follow the order of the structure file. `site/src/components/Hub/hub-groups.ts` keeps it. Build
+  again. If the finding stays, fix that module, not the order in the file.
+- **`docs/data/learning-paths.json: profile "<id>" stage <route> matches no built page`** — a learning
+  path names a page that is gone. Fix the stage in the file and run `make gen`.
+- **`docs/data/site-structure.json: is not readable JSON`** or **`docs/data/learning-paths.json: is not
+  readable`** — `make gate G=check-json` names the parse error.
 - **`no built site at site/dist`** or **`no .html files under site/dist`** — build first:
   `make site-build`.
 
 ## Build the site
 
-The CI step `Build the site` runs `make site-compile`: lint over `site/`, the site's unit tests,
-then `npm run build` in `site/` (the mirror and hubs, the bundle, `astro check`, Astro, the
-post-build passes). Its own output names the step that failed.
+The CI step `Build the site` runs `make site-compile`: lint over `site/`, the unit tests of the site,
+then `npm run build` in `site/`. That command runs `astro check`, Astro, and then the programs of
+`tools/src/site/` that write the files for machines. The output names the step that failed.
 
-- **`[gen-site-docs] FAIL docs/<path>.md: is missing required frontmatter: …`** — a published
-  page lacks a key the site needs. Add it to the page's frontmatter.
-- **`astro check` or the build names a page and a key** (`area`, `level`, `tags`) — a value
-  outside its closed list: the areas are `docs/data/site-structure.json`, the tags
-  `docs/data/tags.json`.
-- **a stale page after a plugin change** — Astro caches rendered markdown: `make site-rebuild`.
+- **a page and a key of its front matter** (`title`, `description`, `tags`) — the page lacks the key, or
+  its value is wrong. The tags are in `docs/data/tags.json`.
+- **`[site-publish] FAIL …`** — a page of the knowledge base has no record or no built page. The line
+  names the page.
+- **a diagram that does not draw** — the build draws each `mermaid` block in headless Chromium. Fix the
+  block, or run `make site-deps` if the browser is missing.
+- **an old diagram after a change of the diagram code** — `site/.astro` holds the drawn diagrams. Run
+  `make site-rebuild`.
 
 ## Install repo tooling
 
@@ -2022,7 +1889,7 @@ without `--index-sha` it asks once and waits for nothing.
 - **`<root>index.json answered HTTP 404, not 200`**, and the same for `llms.txt`, a schema, the
   record or `rag/rag.json` — the host holds no such file. Re-run first, since the host may still be on a build that
   had none. If it stays red, run `make site-build` and look in `site/dist/`: a file missing there
-  is the build's fault, and the `site-portable` gate names it.
+  is the build's fault, and the `site-files` gate names it.
 - **`<root>index.json could not be fetched: fetch failed (<cause>)`** or **`answered HTTP 503, not
   200`** — the host did not answer: a reset connection, a request past its ten seconds or a
   server error. The index is asked again for the whole wait and every other address once, so
@@ -2034,11 +1901,11 @@ without `--index-sha` it asks once and waits for nothing.
 - **`<root>index.json breaks kb-index-1: <pointer>: <message> (<keyword>)`**, at most five of
   them, then **`in N more place(s)`** — the index on the host does not hold the published schema.
   Re-run once to rule out an old build. If it repeats, run `make site-build` and the
-  `site-portable` gate; the pointer says where in the file the fault is.
+  `site-files` gate; the pointer says where in the file the fault is.
 - **`<root><record route> breaks kb-record-1: …`** or **`has id "x", but <root>index.json lists
   the page as "y"`** — the first pattern's record on the host does not hold the schema, or is not
   the page the index says. An invalid record is the build's fault: run `make site-build`, then
-  the `site-portable` and `kb-record-schema` gates, which hold every record. A valid record with
+  the `site-files` and `kb-record-schema` gates, which hold every record. A valid record with
   another id means the index and the record came from different builds (re-run), or the index
   names the wrong file as the record.
 - **`tools/src/contract/schema/<file>.json: differs from the deployed copy at

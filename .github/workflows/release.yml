@@ -1,8 +1,5 @@
 name: release
 
-# Creates the GitHub Release for a pushed version tag, with generated notes. A tag pushed again,
-# or a run repeated, leaves an existing release as it is. The nightly RAG workflow
-# (rag-nightly.yml) attaches the synced store to the latest release, so this one uploads no asset.
 on:
   push:
     tags:

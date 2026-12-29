@@ -1,60 +1,55 @@
 ---
-description: "What a comment in this repo's code may say: the mechanism and its reason, in the present tense, with no issue number, date, history, first person or person's name. Use when writing or changing a comment in a script, a gate, a hook, a workflow, the Makefile or the site runtime."
-paths: ["scripts/*.mjs", "scripts/*.sh", "tools/**", "tests/**", ".claude/hooks/**", ".claude/workflows/**", ".githooks/**", "Makefile", "site/src/**/*.ts", "site/src/**/*.astro", "site/src/**/*.css", "site/astro.config.mjs"]
+description: "Code in this repo has no comments: a reason goes to the AGENTS.md of the folder and open work to its TODO.md. Use when writing or changing a script, a gate, a hook, a workflow, the Makefile or the site runtime."
+paths: ["scripts/*.mjs", "scripts/*.sh", "tools/**", "tests/**", ".claude/hooks/**", ".claude/workflows/**", ".githooks/**", "Makefile", "site/src/**/*.ts", "site/src/**/*.astro", "site/src/**/*.css", "site/astro.config.*"]
 ---
 
 # Code comments
 
-**Question:** what may a comment say?
+**Question:** where does the reason for this code go?
 
-A comment is read by whoever opens the file next, months from now, with no memory of the
-change that put it there. Write for that reader: state what the code does that the code
-cannot say for itself, and why it is that way. The history is in `git log`, and `git blame`
-is one command away; a comment that carries history goes stale the moment anything moves.
+**Bottom line:** Do not write a comment in code, in any language. A docstring is a comment. Names,
+types and tests explain the code, and the folder docs hold the reasons.
 
-## Write it without history
+## Where the text goes
 
-- **No issue, pull request or commit references.** The number belongs in the commit message.
-- **No dates and no release names.** Either one dates the file rather than explaining it.
-- **No history.** Not `used to`, `no longer`, `previously`, `until now`. State the rule the
-  code enforces now; the reason it exists is the failure it prevents.
-- **No first person.** Not `we`, `our`, `I`. Say what the code does. Second person addressing
-  the next author (`raise it when you raise coverage`) is fine.
-- **No person's name.** `git blame` already names the author.
-- **No temporal words.** Not `today`, `currently`, `for now`, `recently`. `for now` promises a
-  follow-up nothing tracks.
+| The text | Its home |
+| --- | --- |
+| A rule, a trap or a reason | The `AGENTS.md` of the folder |
+| The same, when `AGENTS.md` is near 80 lines | A `DESIGN.md` beside it, with a link from `AGENTS.md` |
+| A reason in a skill or its script | The `SKILL.md`, or a file in its `references/` |
+| A reason in a hook or in the pre-commit script | [Working in this repo](../../docs/concepts/working-in-this-repo.md) |
+| A reason in a workflow | [The design of the workflows](../../.github/DESIGN.md) |
+| A reason in the `Makefile` | [The design of the Makefile](../../DESIGN.md) |
+| Open work | A row in the `TODO.md` of the folder |
+| A story of the change | The commit message |
+| Words that repeat the code | Nowhere. Delete them |
 
-The past tense is allowed for one thing: a failure the code is built to prevent, told without
-saying when it happened. A criterion read out of somebody else's documentation is pinned with
-its URL and the date it was read; that date is a citation, not this repo's history.
+## Text that a program prints
 
-## Write it readable
+Text that a tool reads or prints is a value, not a comment.
 
-- **Say why, not what.** A comment that renames the line under it is noise. The ones worth
-  writing carry a constraint, a trap, an ordering that matters, or the reason an obvious
-  simpler shape does not work.
-- **Full sentences, ordinary words**, wrapped near the file's line length.
-- **One idea per paragraph.** A block answering three questions is three paragraphs.
-- **No commented-out code**, and no `TODO`, `FIXME`, `XXX` or `HACK`. Delete the code; git has
-  it. Unfinished work goes to [the backlog](../../plans/backlog.md), and a trap to
-  [the inbox](../../docs/inbox.md).
+- **Usage text** is a `USAGE` constant or a `usage` function.
+- **The help line of a `make` target** is a `HELP_<target>` variable above the target.
+- **A `catch` that ignores an error** has a statement, such as `return undefined` or `continue`.
 
-## Prefer a block above the code
+## What stays
 
-- **Every file gets a header comment**: `/** … */` in TypeScript and JavaScript, a `#` block
-  under the shebang in shell. It says what the file is for, what the caller may assume, what
-  it deliberately does not do, and its usage line.
-- **Every exported symbol gets a doc comment**, so an editor shows it at the call site.
-- **Above, not beside.** A trailing comment is for a fragment of a few words. Anything with a
-  reason in it goes on its own lines above the statement.
+- A shebang on line 1.
+- `/// <reference>` in TypeScript.
+- The version beside a pinned action in `.github/workflows/`, because the `workflow-pins` gate reads it.
+- The licence note of copied code. The gate lists each one in `LICENCES`.
 
-## The test
+A comment in a code sketch of a page is content, not code of this repo. **kb-sketch** has its rules.
 
-Read the comment with the diff hidden and the history unavailable. If it only makes sense to
-someone who watched the change land, rewrite it into the rule the code follows and put the
-story in the commit message.
+## Write the folder doc for a reader with no history
+
+- State the rule and the failure that it prevents, in the present tense.
+- Do not write a date, a person's name or the number of an issue, a pull request or a commit.
+- Name a symbol, not a line number.
+- A path or a command in the doc is a claim: obey [claims.md](claims.md).
 
 ## What holds it
 
-Review holds this rule; no gate enforces it. A comment naming a path or a command is a claim
-like any other: [claims.md](claims.md).
+The `no-comments` gate, [check-no-comments.ts](../../tools/src/gates/check-no-comments.ts), reads the
+paths in its `HELD` list with a parser for each language. `make devkit-check` holds the Python files.
+`plans/` is a record and is not in `HELD`. Review judges if a reason got a home.

@@ -28,8 +28,9 @@ fits:
 
 1. **A gate or a test**, when the trap leaves evidence in the tree: a file that disagrees
    with another, a path that does not resolve, a list with two copies.
-2. **A comment beside the code**, when whoever would make the mistake is already reading
-   that file.
+2. **The `DESIGN.md` of the folder**, when the trap is the reason behind a piece of code there.
+   Code has no comments, so the reason never goes beside the code. A folder with no `DESIGN.md`
+   keeps the reason in its `AGENTS.md`.
 3. **A numbered rule**, when the trap says what a page or data file must be: a row of
    [page-rules.md](reference/page-rules.md) when a gate decides it, else
    [markdown-authoring.md](../.claude/rules/markdown-authoring.md) or [tone.md](../.claude/rules/tone.md).

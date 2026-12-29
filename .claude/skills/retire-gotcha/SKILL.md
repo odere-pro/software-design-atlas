@@ -1,6 +1,6 @@
 ---
 name: retire-gotcha
-description: "Move one entry out of the trap inbox, docs/inbox.md, into its real home — a gate or test, a comment, a numbered rule, a directory layer, the triage page or a guard row. Use when the inbox nears its cap of 20, a trap you are fixing is listed there, or someone asks what to do with an entry. Not for adding an entry or a trap with no home yet."
+description: "Move one entry out of the trap inbox, docs/inbox.md, into its real home — a gate or test, a folder's AGENTS.md or DESIGN.md, a numbered rule, the triage page or a guard row. Use when the inbox nears its cap of 20, a trap you are fixing is listed there, or someone asks what to do with an entry. Not for adding an entry or a trap with no home yet."
 ---
 
 # Retire an inbox entry
@@ -22,7 +22,8 @@ one leaves.
    fits no tier is two facts in one bullet: split it and route each half.
 3. **Land the home, with what that tier owes.** A gate owes the five pieces
    [tools/AGENTS.md](../../../tools/AGENTS.md) lists, then `make gates`. A numbered rule owes a
-   row with its own id and anchor. A layer line owes a displaced line when the layer is at its
+   row with its own id and anchor. A trap of the code goes to the `AGENTS.md` of its folder, never
+   to a comment ([code-comments.md](../../rules/code-comments.md)). A layer line owes a displaced line when the layer is at its
    budget. A guard row owes a case in `tests/hooks/guard-commands.test.sh` proving the deny and
    the corrected form.
 4. **Delete the entry in the same change.** Remove the whole bullet, continuation lines
