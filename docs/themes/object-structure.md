@@ -1,0 +1,132 @@
+---
+title: Object Structure
+description: Wrapping and joining objects so callers see one interface and the parts can change apart
+area: themes-shaping
+owner: Oleksandr Derechei
+tags: [low-level-design, composition, abstraction]
+status: stable
+aliases: [structural patterns, GoF structural patterns, wrapper patterns, wrapping and joining objects]
+asks: ["How do I decide between adapter, decorator, proxy, facade and bridge when they all look like wrappers?", "Which family of classic design patterns is about how classes fit together, rather than how they are made or behave?", "What are the different ways to put one object around another, and when do I use each?", Our class adds caching and access checks around a client with the same interface; is it a proxy or decorator?]
+---
+
+# Object Structure
+
+Structural patterns wrap and join objects so that callers see the interface they expect, or share them to save memory.
+
+## The question
+<!--meta block=description-->
+
+Objects rarely arrive in the shape the caller wants, so you wrap or join them. An adapter fits a mismatched interface. A facade fronts a subsystem of many classes. A bridge stops a hierarchy that multiplies with every variation. A decorator adds behaviour, and a proxy controls access. A composite lets callers treat a tree as one node. A flyweight shares state when too many similar objects fill memory.
+
+## Explained
+<!--meta block=explain-->
+
+The structural patterns wrap, join or share objects. Three wrap one object. An adapter converts one interface into the one the client expects. A decorator keeps the interface and adds behaviour. A proxy keeps the interface and controls access. A facade puts a few high-level calls over a whole subsystem. A decorator and a proxy look alike, so choose by intent: a wrong name misleads the next reader. A bridge splits two independent concerns into two hierarchies so you extend each alone. A composite lets one item and a group answer the same calls. A flyweight shares the unchanging part of many objects. Each wrapper adds a hop and an object to remember, so add one only for a present need.
+
+**Example.** A drawing app has 3 shapes and 4 renderers. With one subclass per pair, that is 12 classes, and a fifth renderer adds 3 more. A bridge splits them into 3 plus 4, seven concrete classes, and the fifth renderer adds one. A group of shapes is a composite, so moving it is one call to the same move method. A document with 1 million letters would hold 1 million glyph objects. A flyweight shares one object per distinct character, and the layout code passes each position in. With about 60 distinct characters, about 60 glyph objects serve the document.
+
+## The trade-space
+<!--meta block=tradespace-->
+
+A bridge joins its two sides by a held reference instead of a subclass per pair ([composition over inheritance](../principles/composition-over-inheritance.md)). If only one side varies, a [strategy](../patterns/gof/behavioral/strategy.md), one swappable object, is enough. The [File System](../designs/file-system.md) case study uses a composite for files and folders. In the [Logging Service](../designs/logging-service.md), the text format and the output (console or file) both vary. One class, the destination, holds one strategy for the format and one for the output. It has no subclasses of its own, so it needs no bridge.
+
+```mermaid caption="How does each pattern wrap, join or share objects? An adapter changes the interface; a decorator and a proxy keep it and differ by intent."
+flowchart LR
+    subgraph Wrap["Wrap: three one-object wrappers and a facade"]
+        C["Caller"] -->|"convert · add · control"| W["Adapter, decorator or proxy"]
+        W -->|"forwards to"| T["One wrapped object"]
+        C -->|"simplify"| F["Facade"]
+        F -->|"calls into"| S["Subsystem of many classes"]
+    end
+    subgraph Join["Join: change the structure"]
+        A["Bridge: abstraction"] -->|"holds a reference to"| I["Implementor"]
+        G["Composite: leaf or group"] -->|"a group holds children"| G
+    end
+    C -->|"passes per-use state to"| Y["Flyweight: one shared object per value"]
+```
+
+Each choice has its own price. A wrapper adds a hop to each call. Stacked decorators can give a different result in a different order. A wrapped object is no longer the original, so checks on its identity or concrete class can fail. A proxy can hide delay and failure: a remote call looks local, so give it a timeout. A bridge gives you two hierarchies to follow, and a new operation on the implementor can touch every implementation. A facade that grows into a catch-all becomes another large class to learn. A flyweight costs a factory lookup and per-use state that callers pass in. It saves little memory if callers must store much of that state. A composite costs type safety: leaves must answer container-only calls, or callers must tell the two apart.
+
+## The tour
+<!--meta block=tour-->
+
+<!-- tour:start -->
+
+<!-- GENERATED by gen-tours from docs/data/learning-paths.json. Do not edit this block. -->
+
+### [Adapter](../patterns/gof/structural/adapter.md) {#tour-adapter}
+
+A class implements the target interface and forwards each call to the adaptee, translating names, argument shapes and return values. It fixes a mismatch after the fact, where a bridge designs the split up front.
+
+**Runs as:** java.io.InputStreamReader, java.util.Arrays.asList, SLF4J.
+
+### [Facade](../patterns/gof/structural/facade.md) {#tour-facade}
+
+One object with a small, high-level interface named after the tasks callers repeat, over several lower-level parts. If the parts stay public, callers can use them for tasks it does not cover. SLF4J is a Java logging library. Its Logger API is a facade, and its slf4j-jdk14 module is an adapter from that API to java.util.logging.
+
+**Runs as:** Python requests, AWS SDK for Java S3 Transfer Manager, SLF4J.
+
+### [Bridge](../patterns/gof/structural/bridge.md) {#tour-bridge}
+
+The abstraction holds a reference to an implementation, and that reference is the bridge. Either side extends without touching the other while the interface between them stays the same. A bridge can also have one implementation. Qt's d-pointer links a public class to its private data, so that data can change without breaking compiled callers.
+
+**Runs as:** Java Database Connectivity (JDBC), Qt Platform Abstraction (QPA), Qt d-pointer.
+
+### [Decorator](../patterns/gof/structural/decorator.md) {#tour-decorator}
+
+A wrapper has the same interface as the thing it wraps and adds behaviour around the forwarded call. Callers that use only that interface cannot tell the layers apart, so wrappers stack. Order matters: the outermost wrapper runs first on the way in and last on the way out, and a wrong order may raise no error.
+
+**Runs as:** Java I/O streams, Python functools.lru\_cache, React.memo.
+
+### [Proxy](../patterns/gof/structural/proxy.md) {#tour-proxy}
+
+A stand-in with the same interface that can check permissions, create the subject lazily, cache a result or ship the call elsewhere. A caching wrapper can be a proxy or a decorator, so name it by why you added it.
+
+**Runs as:** Hibernate lazy loading, java.lang.reflect.Proxy, gRPC client stubs, JavaScript Proxy.
+
+### [Composite](../patterns/gof/structural/composite.md) {#tour-composite}
+
+Leaves and containers share one component interface, and containers hold children that may be other containers. Client code calls the same operations on both, and an iterator or a visitor can run across the whole tree. The trade is where child-management calls live. On the shared interface, the leaf exposes calls it cannot honour. On the container only, callers that add children must know which nodes are containers.
+
+**Runs as:** The DOM, Android ViewGroup, JUnit Platform TestDescriptor.
+
+### [Flyweight](../patterns/gof/structural/flyweight.md) {#tour-flyweight}
+
+Split an object into shared (intrinsic) state, which must never change, and per-use (extrinsic) state kept outside it, such as a position. A factory hands back the shared instances. This saves memory when most state is shared and few distinct values exist. Interned strings are the simplest case: the whole value is shared.
+
+**Runs as:** Java String pool, Python sys.intern, Unreal Engine Instanced Static Mesh.
+
+<!-- tour:end -->
+
+## When to reach for what
+<!--meta block=decide-->
+
+| If the symptom is… | Lean | Reach for |
+| --- | --- | --- |
+| An existing class has the wrong interface for your caller, and you cannot change it | Convert it | [Adapter](../patterns/gof/structural/adapter.md) |
+| Callers must learn a dozen classes to do one task | Simplify many into few | [Facade](../patterns/gof/structural/facade.md) |
+| One class mixes two concerns that both keep growing, and every combination needs a subclass | Split into two hierarchies | [Bridge](../patterns/gof/structural/bridge.md) |
+| You need to add behaviour to one object without subclassing | Wrap and add | [Decorator](../patterns/gof/structural/decorator.md) |
+| You need to control access to an object, or create it lazily | Stand in front of it | [Proxy](../patterns/gof/structural/proxy.md) |
+| Callers should treat one item and a group of items the same way | Build a tree | [Composite](../patterns/gof/structural/composite.md) |
+| Millions of similar objects use too much memory and most of their state is identical and never changes | Share the unchanging part | [Flyweight](../patterns/gof/structural/flyweight.md) |
+
+## Related areas
+<!--meta block=siblings-->
+
+- [Object Creation](./object-creation.md) — Who builds these objects and how a wrapper gets its target.
+- [Object Behavior](./object-behavior.md) — How objects change what they do at run time, rather than how they are wrapped.
+- [API Design](./api-design.md) — The contract a service publishes to its callers, rather than the objects inside it.
+
+## How it relates
+<!--meta block=relationships-->
+
+<!-- relationships:start -->
+
+<!-- GENERATED by gen-relations from docs/data/relations.json. Do not edit this block. -->
+
+**Combines with**
+
+- [Composition over Inheritance](../principles/composition-over-inheritance.md) — Bridge and decorator replace a subclass per combination with a held reference
+
+<!-- relationships:end -->
