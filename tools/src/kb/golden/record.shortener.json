@@ -1,0 +1,719 @@
+{
+  "$schema": "https://odere-pro.github.io/software-design-atlas/schema/kb-record-1.json",
+  "contract": "kb-record/1",
+  "scope": null,
+  "id": "shortener",
+  "title": "Shortener",
+  "description": "The shortener page",
+  "kind": "design",
+  "band": "design",
+  "group": "design",
+  "area": "designs-mid",
+  "areaChain": [
+    {
+      "id": "designs",
+      "label": "designs"
+    },
+    {
+      "id": "designs-mid",
+      "label": "designs-mid"
+    }
+  ],
+  "status": "stable",
+  "owner": "Test Owner",
+  "tags": [
+    "resilience",
+    "latency"
+  ],
+  "aliases": [],
+  "solves": [
+    "my short links collide"
+  ],
+  "favourite": false,
+  "route": "/designs/shortener.html",
+  "markdown": "/designs/shortener.md",
+  "source": {
+    "path": "docs/designs/shortener.md",
+    "sha256": "3dc8f0c02b20bea5700290caf4e53465573ad4c76594fa626db3492518efdec9"
+  },
+  "intro": [
+    {
+      "type": "paragraph",
+      "id": null,
+      "fp": null,
+      "text": "Short names for long links.",
+      "md": "Short names for long links."
+    }
+  ],
+  "blocks": [
+    {
+      "id": "description",
+      "name": "description",
+      "heading": {
+        "text": "Understanding the problem",
+        "md": "Understanding the problem"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "description-p-1",
+          "fp": "9a145a6d",
+          "text": "Q1 — How many links? → NFR: scale. About a million a day.",
+          "md": "**Q1 — How many links?** → NFR: scale. About a million a day."
+        }
+      ]
+    },
+    {
+      "id": "requirements",
+      "name": "requirements",
+      "heading": {
+        "text": "Requirements",
+        "md": "Requirements"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "group",
+          "fact": "requirement",
+          "value": "fr",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Functional",
+            "md": "Functional"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "requirements-fr-1",
+                  "fp": "bef7c319",
+                  "text": "Shorten a link.",
+                  "md": "Shorten a link.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "requirements-fr-2",
+                  "fp": "c72a41cb",
+                  "text": "Expand a code.",
+                  "md": "Expand a code.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "fact": "requirement",
+          "value": "nfr",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Non-functional",
+            "md": "Non-functional"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "requirements-nfr-1",
+                  "fp": "f469802a",
+                  "text": "Scale",
+                  "md": "**Scale**",
+                  "lead": "Scale",
+                  "checked": null,
+                  "content": [
+                    {
+                      "type": "list",
+                      "id": null,
+                      "fp": null,
+                      "ordered": false,
+                      "start": null,
+                      "items": [
+                        {
+                          "id": null,
+                          "fp": null,
+                          "text": "A million a day.",
+                          "md": "A million a day.",
+                          "lead": null,
+                          "checked": null,
+                          "content": []
+                        },
+                        {
+                          "id": null,
+                          "fp": null,
+                          "text": "Reads dominate.",
+                          "md": "Reads dominate.",
+                          "lead": null,
+                          "checked": null,
+                          "content": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "id": "requirements-h-additional",
+              "fp": "5c1bec5b",
+              "text": "Additional — later",
+              "md": "**Additional — later**"
+            },
+            {
+              "type": "list",
+              "id": "requirements-ul-additional",
+              "fp": "522cb8af",
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "requirements-nfr-2",
+                  "fp": "1a62a084",
+                  "text": "Custom aliases.",
+                  "md": "Custom aliases.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "requirements-nfr-3",
+                  "fp": "ef1916a9",
+                  "text": "Expiry.",
+                  "md": "Expiry.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entities",
+      "name": "entities",
+      "heading": {
+        "text": "Core entities & data design",
+        "md": "Core entities & data design"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "list",
+          "id": null,
+          "fp": null,
+          "ordered": false,
+          "start": null,
+          "items": [
+            {
+              "id": "entities-li-1",
+              "fp": "9df260f1",
+              "text": "Link — The mapping.",
+              "md": "**Link** — The mapping.",
+              "lead": "Link",
+              "checked": null,
+              "content": [
+                {
+                  "type": "sketch",
+                  "id": "entities-sketch-1",
+                  "fp": "04a94ce1",
+                  "form": "code",
+                  "lang": "sql",
+                  "summary": {
+                    "text": "Link table",
+                    "md": "Link table"
+                  },
+                  "caption": null,
+                  "wide": false,
+                  "code": "create table link (code text primary key);",
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "name": "architecture",
+      "heading": {
+        "text": "How the system is built",
+        "md": "How the system is built"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "architecture-p-1",
+          "fp": "8584a5e2",
+          "text": "An API in front of a cache.",
+          "md": "An API in front of a cache."
+        },
+        {
+          "type": "table",
+          "id": "architecture-table-1",
+          "fp": "7b689235",
+          "align": [
+            null,
+            null
+          ],
+          "header": [
+            {
+              "text": "Component",
+              "md": "Component"
+            },
+            {
+              "text": "Role",
+              "md": "Role"
+            }
+          ],
+          "rows": [
+            {
+              "id": "architecture-row-1",
+              "fp": "10af79ec",
+              "cells": [
+                {
+                  "text": "API",
+                  "md": "API"
+                },
+                {
+                  "text": "Takes writes",
+                  "md": "Takes writes"
+                }
+              ]
+            },
+            {
+              "id": "architecture-row-2",
+              "fp": "af7a41f9",
+              "cells": [
+                {
+                  "text": "Cache",
+                  "md": "Cache"
+                },
+                {
+                  "text": "Serves reads",
+                  "md": "Serves reads"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deepdives",
+      "name": "deepdives",
+      "heading": {
+        "text": "Deep dives",
+        "md": "Deep dives"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "heading",
+          "id": "deepdives-dive-1",
+          "fp": "2e835ac2",
+          "depth": 3,
+          "text": "1 · Codes that never collide → NFR: scale",
+          "md": "1 · Codes that never collide → NFR: scale"
+        },
+        {
+          "type": "paragraph",
+          "id": "deepdives-p-1",
+          "fp": "334d94e6",
+          "text": "Use a counter.",
+          "md": "Use a counter."
+        },
+        {
+          "type": "sketch",
+          "id": "deepdives-sketch-1",
+          "fp": "18d7368c",
+          "form": "prose",
+          "lang": null,
+          "summary": {
+            "text": "Why hashing fails",
+            "md": "**Why hashing fails**"
+          },
+          "caption": null,
+          "wide": false,
+          "code": null,
+          "content": [
+            {
+              "type": "paragraph",
+              "id": "deepdives-p-2",
+              "fp": "a715d89d",
+              "text": "Two links can share a hash.",
+              "md": "Two links can share a hash."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "name": "build",
+      "heading": {
+        "text": "Build it",
+        "md": "Build it"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "group",
+          "fact": "polarity",
+          "value": "stack",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Stack",
+            "md": "Stack"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "build-stack-1",
+                  "fp": "5f124d72",
+                  "text": "API — AWS Lambda behind API Gateway, or a small service on any host. Twelve writes a second at peak.",
+                  "md": "**API** — AWS Lambda behind API Gateway, or a small service on any host. Twelve writes a second at peak.",
+                  "lead": "API",
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "build-stack-2",
+                  "fp": "62e55dae",
+                  "text": "Cache — Amazon ElastiCache for Redis, or Redis. Holds the hot codes, about 2 GB.",
+                  "md": "**Cache** — Amazon ElastiCache for Redis, or Redis. Holds the hot codes, about 2 GB.",
+                  "lead": "Cache",
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "build-stack-3",
+                  "fp": "2c897274",
+                  "text": "Store — Amazon DynamoDB, or PostgreSQL. One row per link.",
+                  "md": "**Store** — Amazon DynamoDB, or PostgreSQL. One row per link.",
+                  "lead": "Store",
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "fact": "polarity",
+          "value": "cost",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Cost",
+            "md": "Cost"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "build-cost-1",
+                  "fp": "6e92d1be",
+                  "text": "About $300 a month — at a million links a day; AWS list prices as of 2026-11, illustrative.",
+                  "md": "**About $300 a month** — at a million links a day; AWS list prices as of 2026-11, illustrative.",
+                  "lead": "About $300 a month",
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "build-cost-2",
+                  "fp": "2d3581dc",
+                  "text": "Cache — about half, from the 2 GB hot set.",
+                  "md": "**Cache** — about half, from the 2 GB hot set.",
+                  "lead": "Cache",
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "fact": "polarity",
+          "value": "upkeep",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Team and upkeep",
+            "md": "Team and upkeep"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "build-upkeep-1",
+                  "fp": "87fd850f",
+                  "text": "Build — two engineers, four weeks to step 1.",
+                  "md": "**Build** — two engineers, four weeks to step 1.",
+                  "lead": "Build",
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "build-upkeep-2",
+                  "fp": "06655820",
+                  "text": "Run — one engineer part time, on a shared on-call.",
+                  "md": "**Run** — one engineer part time, on a shared on-call.",
+                  "lead": "Run",
+                  "checked": null,
+                  "content": []
+                },
+                {
+                  "id": "build-upkeep-3",
+                  "fp": "a9e81cde",
+                  "text": "Watch — the cache hit rate and the store's write latency.",
+                  "md": "**Watch** — the cache hit rate and the store's write latency.",
+                  "lead": "Watch",
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "growth",
+      "name": "growth",
+      "heading": {
+        "text": "How it grows",
+        "md": "How it grows"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "growth-p-1",
+          "fp": "697b6730",
+          "text": "Each step adds only what the last one could not carry.",
+          "md": "Each step adds only what the last one could not carry."
+        },
+        {
+          "type": "list",
+          "id": null,
+          "fp": null,
+          "ordered": false,
+          "start": null,
+          "items": [
+            {
+              "id": "growth-step-1",
+              "fp": "6bc44b99",
+              "text": "Step 1 · One store — An API and one table meet both requirements at a million links a day.",
+              "md": "**Step 1 · One store** — An API and one table meet both requirements at a million links a day.",
+              "lead": "Step 1 · One store",
+              "checked": null,
+              "content": []
+            },
+            {
+              "id": "growth-step-2",
+              "fp": "bdc88678",
+              "text": "Step 2 · A cache — Reads pass 10,000 a second and the store saturates; a cache in front takes them.",
+              "md": "**Step 2 · A cache** — Reads pass 10,000 a second and the store saturates; a cache in front takes them.",
+              "lead": "Step 2 · A cache",
+              "checked": null,
+              "content": []
+            },
+            {
+              "id": "growth-step-3",
+              "fp": "bcecf2ad",
+              "text": "Step 3 · Counter blocks — Writes contend on one counter; each instance claims a block of 1,000.",
+              "md": "**Step 3 · Counter blocks** — Writes contend on one counter; each instance claims a block of 1,000.",
+              "lead": "Step 3 · Counter blocks",
+              "checked": null,
+              "content": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tradeoffs",
+      "name": "tradeoffs",
+      "heading": {
+        "text": "Limitations & trade-offs",
+        "md": "Limitations & trade-offs"
+      },
+      "generated": null,
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "tradeoffs-p-1",
+          "fp": "14007aed",
+          "text": "The counter is a single point.",
+          "md": "The counter is a single point."
+        },
+        {
+          "type": "group",
+          "fact": "polarity",
+          "value": "pro",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Strengths",
+            "md": "Strengths"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "tradeoffs-pro-1",
+                  "fp": "145ed781",
+                  "text": "Simple.",
+                  "md": "Simple.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "fact": "polarity",
+          "value": "con",
+          "heading": {
+            "id": null,
+            "fp": null,
+            "text": "Risks",
+            "md": "Risks"
+          },
+          "content": [
+            {
+              "type": "list",
+              "id": null,
+              "fp": null,
+              "ordered": false,
+              "start": null,
+              "items": [
+                {
+                  "id": "tradeoffs-con-1",
+                  "fp": "5d7ba20f",
+                  "text": "A hot counter.",
+                  "md": "A hot counter.",
+                  "lead": null,
+                  "checked": null,
+                  "content": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "relationships",
+      "name": "relationships",
+      "heading": {
+        "text": "How it relates",
+        "md": "How it relates"
+      },
+      "generated": null,
+      "content": []
+    }
+  ],
+  "relations": [],
+  "themes": [],
+  "tour": [],
+  "prerequisites": {
+    "requires": [],
+    "related": []
+  },
+  "links": [],
+  "mentions": [],
+  "anchors": {
+    "description": "/blocks/0",
+    "description-p-1": "/blocks/0/content/0",
+    "requirements": "/blocks/1",
+    "requirements-fr-1": "/blocks/1/content/0/content/0/items/0",
+    "requirements-fr-2": "/blocks/1/content/0/content/0/items/1",
+    "requirements-nfr-1": "/blocks/1/content/1/content/0/items/0",
+    "requirements-h-additional": "/blocks/1/content/1/content/1",
+    "requirements-ul-additional": "/blocks/1/content/1/content/2",
+    "requirements-nfr-2": "/blocks/1/content/1/content/2/items/0",
+    "requirements-nfr-3": "/blocks/1/content/1/content/2/items/1",
+    "entities": "/blocks/2",
+    "entities-li-1": "/blocks/2/content/0/items/0",
+    "entities-sketch-1": "/blocks/2/content/0/items/0/content/0",
+    "architecture": "/blocks/3",
+    "architecture-p-1": "/blocks/3/content/0",
+    "architecture-table-1": "/blocks/3/content/1",
+    "architecture-row-1": "/blocks/3/content/1/rows/0",
+    "architecture-row-2": "/blocks/3/content/1/rows/1",
+    "deepdives": "/blocks/4",
+    "deepdives-dive-1": "/blocks/4/content/0",
+    "deepdives-p-1": "/blocks/4/content/1",
+    "deepdives-sketch-1": "/blocks/4/content/2",
+    "deepdives-p-2": "/blocks/4/content/2/content/0",
+    "build": "/blocks/5",
+    "build-stack-1": "/blocks/5/content/0/content/0/items/0",
+    "build-stack-2": "/blocks/5/content/0/content/0/items/1",
+    "build-stack-3": "/blocks/5/content/0/content/0/items/2",
+    "build-cost-1": "/blocks/5/content/1/content/0/items/0",
+    "build-cost-2": "/blocks/5/content/1/content/0/items/1",
+    "build-upkeep-1": "/blocks/5/content/2/content/0/items/0",
+    "build-upkeep-2": "/blocks/5/content/2/content/0/items/1",
+    "build-upkeep-3": "/blocks/5/content/2/content/0/items/2",
+    "growth": "/blocks/6",
+    "growth-p-1": "/blocks/6/content/0",
+    "growth-step-1": "/blocks/6/content/1/items/0",
+    "growth-step-2": "/blocks/6/content/1/items/1",
+    "growth-step-3": "/blocks/6/content/1/items/2",
+    "tradeoffs": "/blocks/7",
+    "tradeoffs-p-1": "/blocks/7/content/0",
+    "tradeoffs-pro-1": "/blocks/7/content/1/content/0/items/0",
+    "tradeoffs-con-1": "/blocks/7/content/2/content/0/items/0",
+    "relationships": "/blocks/8"
+  }
+}
