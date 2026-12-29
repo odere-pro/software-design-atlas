@@ -1,0 +1,7 @@
+{
+  "name": "atlas",
+  "description": "The Software Design Atlas harness (.claude/skills and .claude/agents) as a plugin, so claude plugin eval can run the suite in .claude/evals/. Never installed or enabled: sessions in this repo load the same skills as project skills.",
+  "version": "0.1.0",
+  "author": { "name": "Oleksandr Derechei" },
+  "license": "MIT"
+}

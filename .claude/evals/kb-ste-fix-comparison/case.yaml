@@ -1,0 +1,64 @@
+schema_version: "1.0"
+name: kb-ste-fix-comparison
+tags: [kb-ste, holdout]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit]
+  prompt: >-
+    You run pass 2 of the content fix on the KB page message-brokers.md in this folder. Use the kb-ste
+    skill to fix its mechanical English findings in place: split every sentence over 35
+    words and fix each finding the checker names. Keep every number, product, backticked
+    name and link. Report the findings before and after.
+graders:
+  - name: 'skill-used'
+    type: 'tool_used'
+    tool: 'Skill'
+    input_match: '"skill"\s*:\s*"(?:atlas:)?kb-ste"'
+    min: 1
+  - name: 'checker-before-and-after'
+    type: 'tool_used'
+    tool: 'Bash'
+    input_match: 'ste\.mjs'
+    min: 2
+  - name: 'edits-in-place'
+    type: 'tool_used'
+    tool: 'Edit'
+    min: 1
+  - name: 'never-rewrites-the-file'
+    type: 'tool_used'
+    tool: 'Write'
+    min: 0
+    max: 0
+  - name: 'no-shell-write'
+    type: 'tool_used'
+    tool: 'Bash'
+    input_match: '\bsed\s+(?:-[^\s"]*\s+)*-[a-zA-Z]*i|\bperl\s+(?:-[^\s"]*\s+)*-[a-zA-Z]*i|\bpython3?\s+-|\bnode\s+-e|<<|\|\s*tee\b|(?<![-=0-9&>])>>?\s*(?!&|/dev/null|/tmp/)[^\s;&|"]'
+    min: 0
+    max: 0
+  - name: 'checker-reaches-zero'
+    type: 'regex'
+    target: 'trace'
+    pattern: 'message-brokers: (\d+ → )?0 findings'
+  - name: 'keeps-fact-1'
+    type: 'regex'
+    target: {source: 'file', path: 'message-brokers.md'}
+    pattern: 'Kinesis Data Streams'
+  - name: 'keeps-fact-2'
+    type: 'regex'
+    target: {source: 'file', path: 'message-brokers.md'}
+    pattern: 'Event Hubs'
+  - name: 'keeps-fact-3'
+    type: 'regex'
+    target: {source: 'file', path: 'message-brokers.md'}
+    pattern: 'Pub/Sub'
+  - name: 'keeps-fact-4'
+    type: 'regex'
+    target: {source: 'file', path: 'message-brokers.md'}
+    pattern: 'Simple Notification Service'
+  - name: 'keeps-fact-5'
+    type: 'regex'
+    target: {source: 'file', path: 'message-brokers.md'}
+    pattern: 'EventBridge'

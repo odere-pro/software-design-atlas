@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "patterns-site", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8000"], "port": 8000, "cwd": "site/dist" },
+    { "name": "atlas-http", "runtimeExecutable": "make", "runtimeArgs": ["http"], "port": 8787 },
+    { "name": "atlas-mcp-dev", "runtimeExecutable": "make", "runtimeArgs": ["mcp-dev"], "port": 8788 }
+  ]
+}
