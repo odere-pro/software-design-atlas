@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "note": "The retrieval system's performance ceilings, read by tools/src/rag/bench.ts under --budgets (make rag-bench BUDGETS=docs/data/rag-budgets.json). `budgets` mirrors the bench's report: each number is the ceiling for the report's number at the same path, and a measurement above it is a finding. Latency is the warm p95 over every search-oracle question, in milliseconds; store.bytes is the SQLite store's file; mcp.rssMb is the MCP server's resident set after it has answered initialize and five atlas_find calls on the hybrid lane. Each ceiling is about twice the measurement of 2026-11-09 on a developer Mac (Apple silicon, Node 24.20, Ollama nomic-embed-text, the 12,102-document corpus in sqlite:tmp/rag.sqlite), rounded up: keyword p95 10.85 ms → 25, hybrid p95 25.37 ms → 55, store 50,196,480 bytes → 110,000,000, MCP 1,041.7 MB → 2,100. The 2026-11-10 measurement with the repository's default embedder, ollama:qwen3-embedding:8b (4096 dims) over Ollama on a GPU box through an SSH tunnel, the embed round trip at p95 148.75 ms, set the ceilings that stand now, each about twice it: hybrid p95 48.04 ms → 100, store 207,044,608 bytes → 420,000,000, MCP 910.3 MB → 2,100 (kept), keyword p95 9.44 ms → 25 (kept). The cold figures, `cold.keyword.p50` and `cold.hybrid.p50`, are what one `node scripts/kb.mjs find` costs in a fresh process, measured by `make rag-bench COLD=1` over five questions after a warm-up run: on 2026-12-28 on a developer Mac (Apple silicon, the 12,139-document corpus, a local Ollama) the keyword lane took 662 ms, and its ceiling is about twice that, 1,400. The hybrid lane with qwen3-embedding:8b, each question asked for the first time and the corpus's cut kept on disk, took 1,990 ms while other work kept the machine at a load of 30, and its ceiling is twice that, 4,000. With five samples p95 is the slowest run, so the ceiling is on p50. A shared CI runner is slower than that machine, so read a breach there against this note before raising a ceiling. Raise a ceiling only with a new measurement written here; make the code faster first. This is not a make validate gate: timing on a shared runner is noisy.",
+  "budgets": {
+    "latencyMs": {
+      "keyword": { "p95": 25 },
+      "hybrid": { "p95": 100 }
+    },
+    "cold": { "keyword": { "p50": 1400 }, "hybrid": { "p50": 4000 } },
+    "store": { "bytes": 420000000 },
+    "mcp": { "rssMb": 2100 }
+  }
+}
