@@ -54,6 +54,11 @@ describe('the words above the first block', () => {
   it('are the whole region of a page with no section, and no lead when another element follows the title', () => {
     expect(read(page('<p>All.</p>', '<div>Marks</div><p>Not a lead.</p>')).intro).toBe('All.');
   });
+
+  it('take the lead below the menu of the sections, and none of the words of that menu', () => {
+    const menu = '<details><summary>On this page</summary><nav aria-label="On this page: Title"><ul><li><a href="#a">Usage</a></li></ul></nav></details>';
+    expect(read(page('<p>Two.</p>', `${menu}<p>One.</p>`)).intro).toBe('One. Two.');
+  });
 });
 
 describe('the blocks', () => {
@@ -125,6 +130,12 @@ describe('the links', () => {
 
   it('read the pages to read first from the items above the region, one for each item', () => {
     const opening = '<p>Lead</p><div><p>Read first <a href="/kb/x.html">x</a></p><ul><li><a href="/kb/b.html">B</a>: with <a href="/kb/c.html">C</a></li><li>none</li></ul></div>';
+    expect(read(page('', opening)).requires).toEqual(['/b.html']);
+  });
+
+  it('read no page to read first from the menu of the sections', () => {
+    const menu = '<details><summary>On this page</summary><nav><ul><li><a href="#a">Usage</a></li></ul></nav></details>';
+    const opening = `${menu}<p>Lead</p><div><ul><li><a href="/kb/b.html">B</a></li></ul></div>`;
     expect(read(page('', opening)).requires).toEqual(['/b.html']);
   });
 });

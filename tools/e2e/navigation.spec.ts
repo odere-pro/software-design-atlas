@@ -87,7 +87,7 @@ for (const [kind, id] of [
 
 test('outline', async ({ page, atlas }) => {
   await atlas.visit(breaker.route);
-  const outline = page.getByRole('navigation', { name: 'Sections of this page' });
+  const outline = await atlas.outline(breaker.title);
   await outline.getByRole('link', { name: 'Trade-offs' }).click();
   await expect(page.locator('#tradeoffs')).toBeInViewport();
   expect(pageAt(atlas.route()).title).toBe(breaker.title);

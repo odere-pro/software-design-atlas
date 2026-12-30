@@ -38,8 +38,14 @@ describe('KbPage', () => {
     expect(ids.filter((at, i) => ids.indexOf(at) !== i)).toEqual([]);
   });
 
-  it('lists the sections beside the page', () => {
-    for (const block of recordAt(id).blocks) expect(html).toContain(`href="#${block.id}"`);
+  it('lists the sections 2 times: beside the page, and in a menu above the text for a narrow screen', () => {
+    for (const block of recordAt(id).blocks) {
+      expect(html.split(`href="#${block.id}"`).length, block.id).toBeGreaterThan(2);
+    }
+    expect(html).toContain('aria-label="Sections of this page"');
+    const menu = html.indexOf('aria-label="On this page: Circuit Breaker"');
+    expect(menu).toBeGreaterThan(-1);
+    expect(menu).toBeLessThan(html.indexOf('id="description"'));
   });
 
   it('has the marks, the pages to read first, the mentions and the way on', () => {

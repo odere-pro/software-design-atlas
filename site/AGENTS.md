@@ -33,7 +33,7 @@ To test by hand, flow by flow: [Testing the site](../docs/concepts/testing-the-s
   - `library.ts` loads the knowledge base one time for each build.
   - `store.ts` is the one reader and writer of the marks in the browser.
 - `src/site.ts` holds the base of the site and `to()`, which makes each internal link.
-- `src/styles/site.css` holds the layout rules of the parts of a page. `src/styles/shell.css` holds the rules of the side columns.
+- `src/styles/site.css` holds the layout rules of the parts of a page. `src/styles/shell.css` holds the rules of the side columns. `src/styles/page-body.css` holds the rules of the body of a page.
 - To build only some pages, set `ATLAS_PAGES=<id>,<id>` for `astro build` or `astro dev`.
 - `.astro/diagrams/` keeps each drawn diagram under the hash of its text. A build draws only what changed.
 - A test that renders an `.astro` file has the name `<name>.render.test.ts` and runs in Node. Each other test runs in `happy-dom`.

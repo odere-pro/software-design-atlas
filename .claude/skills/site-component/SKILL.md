@@ -50,8 +50,8 @@ spaces and type, `astro-kit:astro-debug` when a part does nothing.
 
 ## Layout rules and colours
 
-`site/src/styles/site.css` holds the layout rules of the parts of a page, and `shell.css` beside it
-holds the rules of the side columns. A stylesheet places things and does not draw them.
+`site/src/styles/site.css` holds the layout rules of the parts of a page. Beside it, `shell.css`
+holds the rules of the side columns and `page-body.css` holds the rules of the body of a page. A stylesheet places things and does not draw them.
 
 - Every value reads a `--ui-*` variable. A colour literal is a finding of the `site-tokens` gate.
 - Do not select a `ui-` class. Give the kit part a class of the site, such as `class="opening"`,

@@ -116,6 +116,8 @@ const rowText = (row: El): string => childEls(row).map((cell) => shown([cell])).
 
 const isMarker = (el: El): boolean => el.tagName === 'span' && el.childNodes.length === 0;
 
+const isSectionMenu = (el: El): boolean => el.tagName === 'details' && find(el.childNodes, (inside) => inside.tagName === 'nav') !== null;
+
 function elementAt(el: El, id: string, path: readonly El[], next: El | undefined, block: string | null): ReadElement {
   if (!isMarker(el)) return { id, tags: [el.tagName], block, text: shown([el]) };
   const parent = path.at(-1) as El;
@@ -177,7 +179,7 @@ export function readPageRecord(html: string, root: URL): PageRecordRead | null {
   if (main === null || title === null || region === null) return null;
 
   const layout = find([main], (el) => el.childNodes.includes(region)) as El;
-  const opening = layout.childNodes.slice(0, layout.childNodes.indexOf(region)).filter(isEl);
+  const opening = layout.childNodes.slice(0, layout.childNodes.indexOf(region)).filter(isEl).filter((el) => !isSectionMenu(el));
   const lead = opening.slice(opening.indexOf(title) + 1).find((el, i) => i === 0 && el.tagName === 'p');
   const isBlock = (node: Node): node is El => isEl(node) && node.tagName === 'section' && attr(node, 'id') !== undefined;
   const sections = region.childNodes.filter(isBlock);

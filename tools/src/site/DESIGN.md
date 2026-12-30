@@ -58,6 +58,11 @@ timestamp: 2026-12-29T17:01:00Z
 - A fingerprint that is empty or wrong is misuse. A workflow that lost its output must fail and not skip the check.
 - A host can ignore `Range` and send the whole `docs.jsonl`. The program reads only the first line in the two cases.
 
+## The reader of a built page: `page-record-read.ts`
+
+- The reader takes the words that belong to the page, not the words of a control. It skips a `summary`, a `button`, the language label of a code block and a hidden label. If not, the `site-parity` gate reports words that the record does not have.
+- The reader skips the menu of the sections above the text: a `details` that holds a `nav`. If not, the lead below the menu is lost, and each link of the menu counts as a page to read first.
+
 ## The build in a test: `site-sandbox.ts`
 
 - It removes `NODE_ENV`, `DEV`, `PROD`, `MODE` and each `VITE` variable. Vitest sets them, and Astro then builds a development site.

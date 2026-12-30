@@ -1,7 +1,6 @@
 ---
 import Badge from '@odere-pro/ui-components-kit-astro/Badge.astro';
 import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
-import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
 
 import Document from '../../layouts/Document.astro';
 import { factsOf } from '../../lib/kb-facts';
@@ -31,7 +30,7 @@ const glance = glanceOf(record.blocks);
 const kicker = record.areaChain.map(({ label }) => label).join(' / ');
 ---
 
-<Document facts={facts} kicker={kicker} diagramStyles={stylesOf(id)}>
+<Document facts={facts} kicker={kicker} diagramStyles={stylesOf(id)} outline={tree.sections}>
   {lead !== '' && <Lead class="opening" text={lead} />}
   {facts.status !== 'stable' && <Badge label={facts.status} tone="warn" />}
   {glance !== null && <Glance glance={glance} />}
@@ -39,5 +38,4 @@ const kicker = record.areaChain.map(({ label }) => label).join(' / ');
   <ReadFirst id={id} route={record.route} />
   <PageBody tree={tree} />
   <Connections record={record} />
-  <Toc slot="right" part="1" label="Sections of this page" items={tree.sections} />
 </Document>

@@ -23,7 +23,7 @@ paths: ["site/src/components/**"]
   is an attribute on the element (`aria-pressed`, `hidden`), never a class or a style.
 - **A hook is a `data-*` attribute** that says what it is for, such as `data-progress`.
 - **No comments, no `<style>`, no colour.** A layout rule goes in `site/src/styles/site.css`, or in
-  `shell.css` beside it for the side columns, and reads `--ui-*` variables only. The glass look of the home page is the one style there that the kit
+  `shell.css` beside it for the side columns or `page-body.css` for the body of a page, and reads `--ui-*` variables only. The glass look of the home page is the one style there that the kit
   does not have.
 
 ## What holds it
