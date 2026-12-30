@@ -16,7 +16,7 @@ export function bodyOf(id: string): PageBody {
   const resolve = resolverFor(id);
   const body = pageBody(recordAt(id));
   const made = {
-    text: body.text,
+    ...body,
     fences: body.fences.map((fence) =>
       fence.lang === 'mermaid'
         ? {

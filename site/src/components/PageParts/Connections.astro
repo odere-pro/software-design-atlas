@@ -1,6 +1,7 @@
 ---
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
 import List from '@odere-pro/ui-components-kit-astro/List.astro';
+import PartEnd from '@odere-pro/ui-components-kit-astro/PartEnd.astro';
 import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
 
 import type { PageRecord } from '../../../../tools/src/kb/record';
@@ -16,6 +17,14 @@ interface Props {
 const { record } = Astro.props;
 const mentions = loadMentions(repo).get(record.route) ?? [];
 const steps = readingOrder(record.route);
+const end = (rel: string, name: string): Record<string, { href: string; label: string }> =>
+  Object.fromEntries(
+    steps
+      .filter((step) => step.rel === rel)
+      .map((step) => [name, { href: to(step.route), label: `${step.word}: ${step.label}` }]),
+  );
+const ends = { ...end('prev', 'previous'), ...end('next', 'next') };
+const up = steps.filter((step) => step.rel === 'up');
 const sibling = (extension: string): string => to(record.route.replace(/\.html$/, extension));
 ---
 
@@ -29,8 +38,9 @@ const sibling = (extension: string): string => to(record.route.replace(/\.html$/
 <Section id="where-next" title="Where next" level={2} class="connections" data-read-end>
   <List>
     <Fragment slot="itemsContent">
-      {steps.map((step) => <li>{step.word}: <Link href={to(step.route)} label={step.label} rel={step.rel} /></li>)}
+      {up.map((step) => <li>{step.word}: <Link href={to(step.route)} label={step.label} rel={step.rel} /></li>)}
       <li>This page as data: <Link href={sibling('.md')} label="Markdown" />, <Link href={sibling('.json')} label="JSON record" /></li>
     </Fragment>
   </List>
+  {Object.keys(ends).length > 0 && <PartEnd label={`After: ${record.title}`} {...ends} />}
 </Section>

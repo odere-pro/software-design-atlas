@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { breaker, expect, test } from './fixtures.js';
 
 const button = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true });
+const rowMark = (page: Page) => page.locator(`[data-row-mark=${breaker.slug}] [data-mark]:visible`);
 
 test('favourite', async ({ page, atlas }) => {
   await atlas.visit(breaker.route);
@@ -19,8 +20,10 @@ test('practiced', async ({ page, atlas }) => {
   await atlas.visit(breaker.route);
   await button(page, 'Practiced').click();
   await atlas.visit(breaker.hub);
-  await expect(page.locator(`[data-mark-of=${breaker.slug}]`)).toHaveText('Practiced');
-  await expect(page.getByRole('main')).toContainText('1 practiced of 16');
+  await expect(rowMark(page)).toHaveText('Practiced');
+  await expect(page.getByRole('progressbar', { name: /^Your progress/ })).toHaveAttribute('aria-valuetext', '1 / 16 read');
+  await expect(page.getByRole('main')).toContainText('1 / 16 read');
+  await expect(page.getByRole('main')).toContainText('1 practiced');
 });
 
 test('read-at-the-end', async ({ page, atlas }) => {
@@ -28,7 +31,7 @@ test('read-at-the-end', async ({ page, atlas }) => {
   await page.locator('#where-next').scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('kb-read-v1'))).toContain(breaker.slug);
   await atlas.visit(breaker.hub);
-  await expect(page.locator(`[data-mark-of=${breaker.slug}]`)).toHaveText('Read');
+  await expect(rowMark(page)).toHaveText('Read');
 });
 
 test('continue', async ({ page, atlas }) => {
@@ -83,8 +86,8 @@ test('marks-of-a-missing-page', async ({ page, atlas }) => {
 
 test('marks-in-two-tabs', async ({ page, atlas, context }) => {
   await atlas.visit(breaker.hub);
-  const mark = page.locator(`[data-mark-of=${breaker.slug}]`);
-  await expect(mark).toHaveText('');
+  const mark = rowMark(page);
+  await expect(mark).toHaveCount(0);
   const other = await context.newPage();
   await other.goto(new URL(breaker.route.slice(1), new URL('.', new URL('../../', page.url()))).href);
   await button(other, 'Practiced').click();

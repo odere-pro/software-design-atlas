@@ -1,0 +1,18 @@
+---
+import Callout from '@odere-pro/ui-components-kit-astro/Callout.astro';
+import VisuallyHidden from '@odere-pro/ui-components-kit-astro/VisuallyHidden.astro';
+
+import type { ToneNode } from './tones';
+
+interface Props {
+  node: ToneNode;
+}
+
+const { node } = Astro.props;
+const tone = node.tone === undefined ? {} : { class: `tone-${node.tone}` };
+---
+
+<Callout label={node.label} icon={node.icon} {...tone}>
+  {node.anchor !== undefined && <h3 id={node.anchor}><VisuallyHidden text={node.label} /></h3>}
+  <slot />
+</Callout>

@@ -15,7 +15,7 @@ const page = (authored = false): string => `
   <div data-page-marks="circuit-breaker" data-route="/a/circuit-breaker.html" data-title="Circuit Breaker">
     <button data-value="favourite" data-authored="${String(authored)}" aria-pressed="false"></button>
     <button data-value="practiced" aria-pressed="false"></button>
-    <p data-tally="circuit-breaker retry"></p>
+    <span data-count-of="circuit-breaker retry"></span>
   </div>
   <section data-read-end></section>`;
 
@@ -42,7 +42,7 @@ function open(body: string) {
     return found;
   };
   const pressed = (value: string) => button(value).getAttribute('aria-pressed');
-  const tally = () => document.querySelector('[data-tally]')?.textContent;
+  const tally = () => document.querySelector('[data-count-of]')?.textContent;
   return { view, document, seen, button, pressed, tally };
 }
 
@@ -55,14 +55,14 @@ describe('bindPageMarks', () => {
     expect([pressed('favourite'), pressed('practiced'), tally()]).toEqual([
       'false',
       'false',
-      '0 read, 0 practiced of 2',
+      '0 / 2 read',
     ]);
     button('favourite').click();
     button('practiced').click();
     expect([pressed('favourite'), pressed('practiced'), tally()]).toEqual([
       'true',
       'true',
-      '1 read, 1 practiced of 2',
+      '1 / 2 read',
     ]);
     expect(readFlags(view, FAVOURITES_KEY)).toEqual({ 'circuit-breaker': true });
     button('favourite').click();
@@ -96,7 +96,7 @@ describe('bindPageMarks', () => {
     seen[0]?.report(true);
     expect(readFlags(view, READ_KEY)).toEqual({ 'circuit-breaker': true });
     expect(seen[0]?.disconnect).toHaveBeenCalledTimes(1);
-    expect(tally()).toBe('1 read, 0 practiced of 2');
+    expect(tally()).toBe('1 / 2 read');
   });
 
   it('remembers the page as the last one', () => {

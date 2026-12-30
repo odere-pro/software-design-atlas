@@ -1,0 +1,29 @@
+---
+import CopyButton from '@odere-pro/ui-components-kit-astro/CopyButton.astro';
+import Disclosure from '@odere-pro/ui-components-kit-astro/Disclosure.astro';
+import type { HTMLAttributes } from 'astro/types';
+
+import { COPY } from '../../texts';
+import { foldLabel, isLong } from './fold';
+import { highlight, languageName } from './highlight';
+
+interface Props extends HTMLAttributes<'div'> {
+  code: string;
+  language: string;
+  description: string;
+}
+
+const { code, language, description, ...attributes } = Astro.props;
+const pieces = await highlight(code, language);
+const name = languageName(language);
+const shown = name === undefined ? {} : { language: name };
+const kind = name === undefined ? {} : { class: `language-${language}` };
+const Fold = isLong(code) ? Disclosure : Fragment;
+const fold = isLong(code) ? { label: foldLabel(code, name), class: 'code-fold' } : {};
+---
+
+<Fold {...fold}>
+  <CopyButton {...COPY} description={description} {...shown} {...attributes}>
+    <pre><code {...kind}>{pieces.map((piece) => piece.kind === undefined ? piece.text : <span data-code={piece.kind}>{piece.text}</span>)}</code></pre>
+  </CopyButton>
+</Fold>

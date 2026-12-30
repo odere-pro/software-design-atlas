@@ -6,6 +6,7 @@ import type {
   Item,
   TableNode,
 } from '../../../../tools/src/lib/kb-record';
+import { toneOf, type ToneFacts } from './tones';
 
 export interface Fence {
   readonly id: string | null;
@@ -19,12 +20,15 @@ export interface Fence {
 export interface PageBody {
   readonly text: string;
   readonly fences: readonly Fence[];
+  readonly tones: readonly ToneFacts[];
 }
 
 interface Content {
   readonly intro: readonly BodyNode[];
   readonly blocks: readonly Block[];
 }
+
+const NOTE = '[!NOTE]';
 
 const DELIMITER = { left: ':--', right: '--:', center: ':-:' } as const;
 
@@ -52,6 +56,8 @@ const plain = (inline: Inline | null): string => inline?.text ?? '';
 class Writer {
   readonly fences: Fence[] = [];
 
+  readonly tones: ToneFacts[] = [];
+
   nodes(nodes: readonly BodyNode[]): string {
     return joined(nodes.map((node) => this.node(node)));
   }
@@ -62,8 +68,16 @@ class Writer {
         return named(node.md, node.id);
       case 'heading':
         return `${'#'.repeat(node.depth)} ${named(node.md, node.id)}`;
-      case 'group':
-        return joined([`### ${named(node.heading.md, node.heading.id)}`, this.nodes(node.content)]);
+      case 'group': {
+        const tone = node.heading.id === null ? toneOf(node.fact, node.value) : undefined;
+        if (tone === undefined)
+          return joined([
+            `### ${named(node.heading.md, node.heading.id)}`,
+            this.nodes(node.content),
+          ]);
+        this.tones.push({ label: node.heading.text, tone });
+        return quoted(joined([NOTE, `### ${node.heading.md}`, this.nodes(node.content)]));
+      }
       case 'list':
         return joined([
           anchor(node.id),
@@ -152,5 +166,5 @@ export function pageBody(content: Content): PageBody {
       joined([`## ${named(block.heading.md, block.id)}`, writer.nodes(block.content)]),
     ),
   ]);
-  return { text, fences: writer.fences };
+  return { text, fences: writer.fences, tones: writer.tones };
 }

@@ -1,0 +1,37 @@
+---
+import Badge from '@odere-pro/ui-components-kit-astro/Badge.astro';
+import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
+import CardGrid from '@odere-pro/ui-components-kit-astro/CardGrid.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+
+import type { Glance } from './glance';
+
+interface Props {
+  glance: Glance;
+}
+
+const { glance } = Astro.props;
+const { when, avoid } = glance;
+const textsOf = (points: readonly string[]) => points.map((text) => ({ text }));
+---
+
+<div class="glance">
+  <CardGrid
+    label="At a glance"
+    items={[
+      { value: 'when', label: when.label },
+      { value: 'avoid', label: avoid.label },
+    ]}
+  >
+    <Card slot="when" title={when.label} level={2}>
+      <Badge label="Good fit" tone="pass" />
+      <List items={textsOf(when.points)} />
+    </Card>
+    <Card slot="avoid" title={avoid.label} level={2}>
+      <Badge label="Poor fit" tone="warn" />
+      <List items={textsOf(avoid.points)} />
+    </Card>
+  </CardGrid>
+  <p><Link href={`#${glance.block}`} label={`The reasons: ${glance.title}`} /></p>
+</div>

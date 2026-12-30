@@ -1,10 +1,12 @@
 ---
 import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
 import ButtonGroup from '@odere-pro/ui-components-kit-astro/ButtonGroup.astro';
+import { checkmark16, pin16 } from '@odere-pro/ui-components-kit-icons';
 
 import type { PageRecord } from '../../../../tools/src/kb/record';
 import { corpus } from '../../lib/library';
 import { readingMinutes } from '../../lib/reading-time';
+import ReadCount from '../Hub/ReadCount.astro';
 
 interface Props {
   record: PageRecord;
@@ -17,15 +19,24 @@ const minutes = readingMinutes(corpus.doc(record.id).source.replace(/^---[\s\S]*
 
 <div class="page-marks" data-page-marks={record.id} data-route={record.route} data-title={record.title}>
   <ButtonGroup label="Your marks">
-    <Button label="Favourite" pressed={record.favourite} value="favourite" data-authored={String(record.favourite)} />
-    <Button label="Practiced" pressed={false} value="practiced" />
+    <Button
+      label="Favourite"
+      pressed={record.favourite}
+      value="favourite"
+      data-authored={String(record.favourite)}><Fragment set:html={pin16} /></Button
+    >
+    <Button label="Practiced" pressed={false} value="practiced"
+      ><Fragment set:html={checkmark16} /></Button
+    >
   </ButtonGroup>
   <p>{minutes} min read</p>
-  {tour !== undefined && <p data-tally={tour.join(' ')} role="status"></p>}
+  {tour !== undefined && <ReadCount slugs={tour} label="This tour" practiced />}
 </div>
 
 <script>
+  import { bindFolds } from '../PageBody/folds.client';
   import { bindPageMarks } from './page-marks.client';
 
   bindPageMarks(window);
+  bindFolds(window);
 </script>

@@ -10,7 +10,7 @@ import { DIST, publicRoot, readStructure } from '../site/site-output.js';
 
 export const BUDGETS = {
   pageHtml: { raw: 218_000, gzip: 64_500 },
-  hubRaw: 40_500,
+  hubRaw: 54_500,
   cssPerPage: 154_600,
   payload: { raw: 355_500, gzip: 56_200 },
   manifest: { raw: 1_766_000, gzip: 172_000 },

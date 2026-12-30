@@ -12,7 +12,9 @@ import PageBody from '../PageBody/PageBody.astro';
 import { pageTree } from '../PageBody/page-tree';
 import PageMarks from './PageMarks.astro';
 import Connections from './Connections.astro';
+import Glance from './Glance.astro';
 import ReadFirst from './ReadFirst.astro';
+import { glanceOf } from './glance';
 import { openingOf } from './opening';
 
 interface Props {
@@ -25,12 +27,14 @@ const record = recordAt(id);
 const facts = factsOf(record);
 const { lead, tree } = openingOf(pageTree(bodyOf(id), resolverFor(id)));
 const tour = tourAt(readTours(), record.route);
+const glance = glanceOf(record.blocks);
 const kicker = record.areaChain.map(({ label }) => label).join(' / ');
 ---
 
 <Document facts={facts} kicker={kicker} diagramStyles={stylesOf(id)}>
   {lead !== '' && <Lead class="opening" text={lead} />}
   {facts.status !== 'stable' && <Badge label={facts.status} tone="warn" />}
+  {glance !== null && <Glance glance={glance} />}
   <PageMarks record={record} {...tour === undefined ? {} : { tour: tour.slugs }} />
   <ReadFirst id={id} route={record.route} />
   <PageBody tree={tree} />

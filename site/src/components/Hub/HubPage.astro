@@ -13,6 +13,7 @@ import { crumbsOf } from '../../lib/routes';
 import { to } from '../../site';
 import { hubData, slugsUnder } from './hub-data';
 import PageRow from './PageRow.astro';
+import ReadCount from './ReadCount.astro';
 
 interface Props {
   id: string;
@@ -43,7 +44,9 @@ const nounArea = trail.length > 2 ? 'page' : id;
 
 <Document facts={facts} {...kicker === '' ? {} : { kicker }}>
   <Lead class="opening" text={area.hub.intro} />
-  <p class="hub-count">{countOf(nounArea, all.length)}. <span data-tally={all.join(' ')} role="status"></span></p>
+  <div class="hub-progress">
+    <ReadCount slugs={all} label={`Your progress: ${countOf(nounArea, all.length)}`} practiced />
+  </div>
   {children.length > 0 && <Section id="areas" title="Areas" level={2}>
     <div class="card-grid">
       {children.map((child) => <Card
@@ -51,6 +54,7 @@ const nounArea = trail.length > 2 ? 'page' : id;
         label={countOf('page', child.slugs.length)}
         text={child.description}
       >
+        <ReadCount slugs={child.slugs} label="Read so far" />
         <Link slot="actions" href={to(child.route)} label={`Open ${child.label}`} />
       </Card>)}
     </div>
@@ -83,6 +87,7 @@ const nounArea = trail.length > 2 ? 'page' : id;
     title={named.length === 1 ? 'Pages' : name}
     level={2}
   >
+    <p class="hub-count" data-count-of={entries.map((entry) => entry.id).join(' ')}></p>
     <List class="page-rows">
       <Fragment slot="itemsContent">
         {entries.map((entry) => <PageRow entry={entry} />)}
@@ -92,7 +97,7 @@ const nounArea = trail.length > 2 ? 'page' : id;
 </Document>
 
 <script>
-  import { bindTallies } from '../../lib/progress';
+  import { bindCounts } from '../../lib/counts-bar';
 
-  bindTallies(window);
+  bindCounts(window);
 </script>

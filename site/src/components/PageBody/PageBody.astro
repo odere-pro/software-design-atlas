@@ -3,7 +3,10 @@ import Markdown from '@odere-pro/ui-components-kit-astro/Markdown.astro';
 import type { MarkdownTree } from '@odere-pro/ui-components-kit-markdown';
 
 import { MARKDOWN_TEXTS } from '../../texts';
+import BodyTable from './BodyTable.astro';
 import Fence from './Fence.astro';
+import Group from './Group.astro';
+import Strong from './Strong.astro';
 
 interface Props {
   tree: MarkdownTree;
@@ -14,6 +17,6 @@ interface Props {
   tree={Astro.props.tree}
   texts={MARKDOWN_TEXTS}
   part="1"
-  components={{ codeBlock: Fence }}
+  components={{ codeBlock: Fence, callout: Group, strong: Strong, table: BodyTable }}
   data-kb-region="knowledge"
 />

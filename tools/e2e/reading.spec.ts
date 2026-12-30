@@ -92,6 +92,34 @@ test('diagram', async ({ page, atlas }) => {
   await expectNoSidewaysScroll(page);
 });
 
+test('diagram-large', async ({ page, atlas }) => {
+  await atlas.visit(breaker.route);
+  await page.getByRole('button', { name: 'Open the diagram large' }).first().click();
+  const large = page.getByRole('dialog');
+  await expect(large.getByRole('group')).toBeVisible();
+  await large.getByRole('button', { name: 'Close the large diagram' }).click();
+  await expect(large).toBeHidden();
+  await expect(page.locator('#structure-fig-1').getByRole('group')).toBeVisible();
+});
+
+test('long-code', async ({ page, atlas }) => {
+  await atlas.visit(breaker.route);
+  const code = page.locator('#sketch-variant-2 pre');
+  await expect(code).toBeHidden();
+  await page.locator('#sketch-variant-2 summary').click();
+  await expect(code).toBeVisible();
+  await atlas.visit(`${breaker.route}#sketch-variant-2`);
+  await expect(code).toBeVisible();
+});
+
+test('summary-first', async ({ page, atlas }) => {
+  await atlas.visit(breaker.route);
+  const summary = page.getByRole('list', { name: 'At a glance' });
+  await expect(summary.getByRole('heading')).toHaveText(['Reach for it when', 'Avoid when']);
+  await page.getByRole('link', { name: 'The reasons: When to use it' }).click();
+  await expect(page.locator('#usage')).toBeInViewport();
+});
+
 test('skip-link', async ({ page, atlas }) => {
   await atlas.visit(breaker.route);
   await page.keyboard.press('Tab');

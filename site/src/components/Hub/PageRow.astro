@@ -17,5 +17,8 @@ const { entry, topic } = Astro.props;
   <Link href={to(entry.route)} label={entry.title} />{' '}
   {entry.status !== 'stable' && <Badge label={entry.status} tone="warn" />}
   <span class="row-text">{entry.description}</span>
-  <span class="row-mark" data-mark-of={entry.id}></span>
+  <span class="row-mark" data-row-mark={entry.id}>
+    <Badge label="Read" data-mark="read" hidden />
+    <Badge label="Practiced" tone="pass" data-mark="practiced" hidden />
+  </span>
 </li>

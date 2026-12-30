@@ -106,8 +106,8 @@ expect. With no Chromium the gate skips and exits 0 on your machine; CI sets
 | --- | --- |
 | `navigation.spec.ts` | the way from the home page to a page, the areas, the neighbours, read first, mentioned by, where next, deep links, the outline, the stack page, a missing address |
 | `search.spec.ts` | a name, a tag, a term, the keyboard, no match, a search file that does not load |
-| `marks.spec.ts` | favourite, practiced, read at the end of a page, continue, the filter of a hub, export, clear and import |
-| `reading.spec.ts` | no sideways scroll, the two modes, blocked storage, the copy button, a diagram, the skip link |
+| `marks.spec.ts` | favourite, practiced with the count of a hub, read at the end of a page, continue, the filter of a hub, export, clear and import |
+| `reading.spec.ts` | no sideways scroll, the two modes, blocked storage, the copy button, a diagram, a diagram opened large, a long code block, the summary below the title, the skip link |
 
 After you add or change a flow, run `make site-e2e-repeat`: it runs every flow three times in a
 row. A flow that passes once and fails once in three is a flake, usually a read that does not wait
@@ -158,7 +158,8 @@ thing on every run, so a row that fails by hand but passes there is a gap in the
 | the same page, at 390px | Press **List of areas**; follow the link up to Resilience at the foot of the page | The list opens and each link lands; the hub lists the pages of the area; nothing scrolls sideways | the same flows, `no-sideways-scroll` |
 | `map/stack.html`, at 390px | Press **On this page**, then **Not for sale** | The list of sections opens above the text, and the link lands | `outline-of-a-map` |
 | the same page | Follow **Timeout / Deadline** under the title | The page to read first opens | `read-first` |
-| the same page, at its foot | Follow a page under **Mentioned by**, then the previous and next links | Each link lands on the page it names | `mentioned-by`, `where-next` |
+| the same page | Read the two cards below the opening, then follow **The reasons: When to use it** | The cases to use and to avoid, then the block with the reasons | `summary-first` |
+| the same page, at its foot | Follow a page under **Mentioned by**, then the **Next** and **Previous** links | Each link lands on the page it names | `mentioned-by`, `where-next` |
 | the same page, at its foot | Open **Markdown** and **JSON record** | The source of the page and its record, as text | `page-as-data` |
 | `…/circuit-breaker.html#tradeoffs-con-2` | Paste the address into the bar | The page opens at that item | the `deep-link` flows |
 | any page | Press Ctrl K (⌘ K on a Mac), type `circuit breaker`, press Enter | Circuit Breaker is the first result, and Enter opens it | the `search` flows |
@@ -166,8 +167,10 @@ thing on every run, so a row that fails by hand but passes there is a gap in the
 | any page | Press Tab once, then Enter | A **Skip to the content** link shows, and the focus moves past the navigation | `skip-link` |
 | `patterns/gof/structural/decorator.html` | Copy a code sketch and paste it | The code of the sketch, whole | `copy-a-sketch` |
 | `designs/ad-click-aggregator.html`, at 390px | Swipe the first diagram sideways | The words are large enough to read, and the diagram moves inside its own box | `diagram` |
+| `patterns/distributed/resilience/circuit-breaker.html` | Press **Open the diagram large**, then the close button | The diagram fills the window, then the page shows again | `diagram-large` |
+| the same page, in **Code sketch** | Press **Show the code: 38 lines of TypeScript** | The code shows, with its language and its colours | `long-code` |
 | `hazards.html` | Press a filter, then **All** | The list keeps the rows of that filter, then shows every row | `filter` |
-| a page, then its hub | Press **Practiced**; open the hub | The row says Practiced, and the count at the top goes up | `practiced` |
+| a page, then its hub | Press **Practiced**; open the hub | The row says Practiced, and the bar at the top says "1 / 16 read" and "1 practiced" | `practiced` |
 | a page, then its hub | Read to the end of the page; open the hub | The row says Read | `read-at-the-end` |
 | `progress.html` | Read a page, then open **My progress** | The page names the last page, with a link | `continue` |
 | `marks.html` | Export the marks, clear them, import the file | The lists empty only after you confirm, and the file brings them back | `marks-page` |

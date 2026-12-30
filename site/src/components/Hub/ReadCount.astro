@@ -1,0 +1,27 @@
+---
+import ProgressBar from '@odere-pro/ui-components-kit-astro/ProgressBar.astro';
+
+import { countText, practicedText } from '../../lib/counts-bar';
+
+interface Props {
+  slugs: readonly string[];
+  label: string;
+  practiced?: boolean;
+}
+
+const { slugs, label, practiced = false } = Astro.props;
+const none = { read: 0, practiced: 0, total: slugs.length };
+const detail = practiced ? { detail: practicedText(none) } : {};
+---
+
+{slugs.length > 0 && (
+  <ProgressBar
+    class="read-count"
+    label={label}
+    value={0}
+    max={slugs.length}
+    text={countText(none)}
+    {...detail}
+    data-count-of={slugs.join(' ')}
+  />
+)}

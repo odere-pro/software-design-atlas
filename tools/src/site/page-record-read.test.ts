@@ -74,6 +74,12 @@ describe('the blocks', () => {
     expect(read(page(body)).blocks[0]?.text).toBe('Seen');
   });
 
+  it('show nothing of the line that opens a fold or of the name of a language on a code block', () => {
+    const body =
+      '<section id="a"><details><summary><span>Show the code: 40 lines</span></summary><div><span data-part="language">TypeScript</span><pre><code>const a = 1;</code></pre></div></details><p>A <span data-part="other">language</span></p></section>';
+    expect(read(page(body)).blocks[0]?.text).toBe('const a = 1; A language');
+  });
+
   it('collapse the white space of HTML and keep a no-break space', () => {
     expect(squeeze(` a \n\t b${NBSP}c `)).toBe(`a b${NBSP}c`);
   });

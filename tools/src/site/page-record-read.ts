@@ -59,9 +59,11 @@ const RELATIONSHIPS = 'relationships';
 
 const GENERATED_ID = /^ui-/;
 
-const NO_WORDS: ReadonlySet<string> = new Set(['script', 'style', 'template', 'noscript', 'button', 'caption']);
+const NO_WORDS: ReadonlySet<string> = new Set(['script', 'style', 'template', 'noscript', 'button', 'caption', 'summary']);
 
 const HIDDEN_CLASS = 'ui-visually-hidden';
+
+const LABEL_PART = 'language';
 
 const INLINE: ReadonlySet<string> = new Set(['a', 'b', 'code', 'del', 'em', 'i', 'kbd', 's', 'span', 'strong', 'sub', 'sup']);
 
@@ -75,7 +77,8 @@ const attr = (el: El, name: string): string | undefined => el.attrs.find((a) => 
 
 export const squeeze = (words: string): string => words.replace(/[ \t\n\r\f]+/g, ' ').replace(/^ | $/g, '');
 
-const isSilent = (el: El): boolean => el.namespaceURI === SVG_NS || NO_WORDS.has(el.tagName) || attr(el, 'class') === HIDDEN_CLASS;
+const isSilent = (el: El): boolean =>
+  el.namespaceURI === SVG_NS || NO_WORDS.has(el.tagName) || attr(el, 'class') === HIDDEN_CLASS || attr(el, 'data-part') === LABEL_PART;
 
 function rawText(node: Node): string {
   if (isText(node)) return node.value;

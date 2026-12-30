@@ -1,4 +1,4 @@
-import { drawTallies } from '../../lib/progress';
+import { drawCounts } from '../../lib/counts-bar';
 import {
   FAVOURITES_KEY,
   flipFavourite,
@@ -29,7 +29,7 @@ export function bindPageMarks(view: Window): void {
       String(isFavourite(slug, authored, readFlags(view, FAVOURITES_KEY))),
     );
     practiced?.setAttribute('aria-pressed', String(readFlags(view, PRACTICED_KEY)[slug] === true));
-    drawTallies(view);
+    drawCounts(view);
   };
 
   favourite?.addEventListener('click', () => {
@@ -52,7 +52,7 @@ export function bindPageMarks(view: Window): void {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       seen.disconnect();
       setFlag(view, READ_KEY, slug, true);
-      drawTallies(view);
+      drawCounts(view);
     });
     seen.observe(end);
   }

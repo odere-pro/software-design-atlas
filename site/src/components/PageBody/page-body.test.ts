@@ -67,6 +67,27 @@ describe('pageBody', () => {
     expect(body.text).toBe('#### Deep {#h}\n\n### Gains\n\nOne.');
   });
 
+  it('writes a good and a bad group as a note, and keeps its word aside in page order', () => {
+    const group = (value: string, word: string, id: string | null = null): BodyNode => ({
+      type: 'group',
+      fact: 'polarity' as never,
+      value,
+      heading: { id, fp: null, text: word, md: word },
+      content: [paragraph('One.'), code('x')],
+    });
+    const body = written(group('good', 'Good'), group('bad', 'Bad'), group('good', 'Held', 'g-1'));
+    const note = (word: string): string =>
+      `> [!NOTE]\n>\n> ### ${word}\n>\n> One.\n>\n> \`\`\`text\n> x\n> \`\`\``;
+    expect(body.text).toBe(
+      `${note('Good')}\n\n${note('Bad')}\n\n### Held {#g-1}\n\nOne.\n\n\`\`\`text\nx\n\`\`\``,
+    );
+    expect(body.tones).toEqual([
+      { label: 'Good', tone: 'good' },
+      { label: 'Bad', tone: 'bad' },
+    ]);
+    expect(body.fences).toHaveLength(3);
+  });
+
   it('numbers an ordered list from its start and marks a task', () => {
     expect(
       written(list([item('three', { id: 'i-3' }), item('four')], { ordered: true, start: 3 })).text,

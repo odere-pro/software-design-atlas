@@ -47,8 +47,8 @@ test('mentioned-by', async ({ page, atlas }) => {
 test('where-next', async ({ page, atlas }) => {
   await atlas.visit(breaker.route);
   const next = page.locator('#where-next');
-  await atlas.follow(next.locator('a[rel=next]'));
-  await atlas.follow(next.locator('a[rel=prev]'));
+  await atlas.follow(next.getByRole('link', { name: /^Next: / }));
+  await atlas.follow(next.getByRole('link', { name: /^Previous: / }));
   await atlas.follow(next.locator('a[rel=up]'));
   expect(atlas.route()).toBe(breaker.hub);
 });

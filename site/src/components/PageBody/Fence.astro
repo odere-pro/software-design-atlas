@@ -1,8 +1,7 @@
 ---
-import CopyButton from '@odere-pro/ui-components-kit-astro/CopyButton.astro';
 import Figure from '@odere-pro/ui-components-kit-astro/Figure.astro';
 
-import { COPY } from '../../texts';
+import Code from './Code.astro';
 import { diagrams } from './drawn';
 import type { FenceNode } from './page-tree';
 
@@ -10,15 +9,17 @@ interface Props {
   node: FenceNode;
 }
 
+const OPEN = { openLabel: 'Open the diagram large', closeLabel: 'Close the large diagram' };
 const { node } = Astro.props;
 const { fence } = node;
 const caption = [fence.summary, fence.caption].filter((text) => text !== '').join(' ');
 const id = fence.id === null ? {} : { id: fence.id };
 const diagram = fence.lang === 'mermaid' ? diagrams.get(fence.code) : undefined;
+const named = caption === '' ? {} : { caption, ...OPEN };
 ---
 
 {diagram !== undefined ? (
-  <Figure {...id} {...caption === '' ? {} : { caption }}>
+  <Figure {...id} {...named}>
     <div
       class="diagram"
       role="group"
@@ -29,12 +30,12 @@ const diagram = fence.lang === 'mermaid' ? diagrams.get(fence.code) : undefined;
   </Figure>
 ) : caption !== '' ? (
   <Figure {...id} caption={caption}>
-    <CopyButton {...COPY} description={fence.summary === '' ? node.place : fence.summary}>
-      <pre><code>{node.text}</code></pre>
-    </CopyButton>
+    <Code
+      code={fence.code}
+      language={fence.lang}
+      description={fence.summary === '' ? node.place : fence.summary}
+    />
   </Figure>
 ) : (
-  <CopyButton {...COPY} {...id} description={node.place}>
-    <pre><code>{node.text}</code></pre>
-  </CopyButton>
+  <Code {...id} code={fence.code} language={fence.lang} description={node.place} />
 )}

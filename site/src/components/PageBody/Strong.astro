@@ -1,0 +1,15 @@
+---
+import { LEAD_DASH, type LeadNode } from './leads';
+
+interface Props {
+  node: LeadNode;
+}
+
+const { node } = Astro.props;
+---
+
+{node.lead === true ? (
+  <Fragment><strong class="lead"><slot /></strong><span class="lead-dash">{LEAD_DASH}</span></Fragment>
+) : (
+  <strong><slot /></strong>
+)}

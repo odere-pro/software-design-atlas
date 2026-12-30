@@ -1,0 +1,43 @@
+---
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import type { InlineNode } from '@odere-pro/ui-components-kit-markdown';
+
+interface Props {
+  nodes: readonly InlineNode[];
+  externalHint: string;
+}
+
+const { nodes, externalHint } = Astro.props;
+const ELEMENTS = { emphasis: 'em', strong: 'strong', deleted: 'del' } as const;
+---
+
+{nodes.map((node) => {
+  switch (node.type) {
+    case 'text':
+      return node.unbroken ? <span data-unbroken>{node.text}</span> : node.text;
+    case 'code':
+      return <code>{node.text}</code>;
+    case 'anchor':
+      return <span id={node.id} tabindex="-1" />;
+    case 'break':
+      return <br />;
+    case 'link':
+      return <Link
+        href={node.href}
+        label={node.label}
+        external={node.external}
+        externalHint={externalHint}
+        ><Fragment slot="labelContent"
+          ><Astro.self nodes={node.children} externalHint={externalHint}
+        /></Fragment></Link
+      >;
+    case 'emphasis':
+    case 'strong':
+    case 'deleted': {
+      const Element = ELEMENTS[node.type];
+      return <Element><Astro.self nodes={node.children} externalHint={externalHint} /></Element>;
+    }
+    default:
+      throw new Error(`a cell of a table holds "${node.type}", which a table of a page does not draw`);
+  }
+})}

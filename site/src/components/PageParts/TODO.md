@@ -10,5 +10,5 @@ timestamp: 2026-12-29T17:45:00Z
 
 | Item | Why it is open | Who decides |
 |---|---|---|
-| Breadcrumbs with links | The kit has no breadcrumbs. The line above the title shows the path as text | The owner of the kit |
-| Previous and next as a control | The kit has no pager. The section **Where next** has the links | The owner of the kit |
+| Breadcrumbs with links | The kit has `Breadcrumbs`. `Document.astro` in `site/src/layouts/` draws the line above the title as text | The owner |
+| A star or a bookmark icon for **Favourite** | The icons of the kit have none. The button shows a pin | The owner of the kit |
