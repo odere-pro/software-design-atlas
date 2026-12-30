@@ -20,11 +20,11 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",
-    "@odere-pro/ui-components-kit-astro": "0.6.0",
-    "@odere-pro/ui-components-kit-core": "0.6.0",
-    "@odere-pro/ui-components-kit-css": "0.6.0",
-    "@odere-pro/ui-components-kit-icons": "0.6.0",
-    "@odere-pro/ui-components-kit-markdown": "0.6.0",
+    "@odere-pro/ui-components-kit-astro": "1.0.0",
+    "@odere-pro/ui-components-kit-core": "1.0.0",
+    "@odere-pro/ui-components-kit-css": "1.0.0",
+    "@odere-pro/ui-components-kit-icons": "1.0.0",
+    "@odere-pro/ui-components-kit-markdown": "1.0.0",
     "astro": "7.3.2",
     "mermaid": "11.17.2",
     "mermaid-isomorphic": "3.1.0"

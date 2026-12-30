@@ -37,6 +37,6 @@ describe('SiteBar', () => {
     const html = await render('/patterns.html');
     expect(html).toContain(`data-index="${base}search-index.json"`);
     expect(html).toMatch(/data-ui-search-dialog/);
-    expect(html).toContain('Switch to dark mode');
+    expect(html).toMatch(/<button[^>]*aria-pressed[^>]*>[\s\S]*?Dark mode/);
   });
 });

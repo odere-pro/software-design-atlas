@@ -28,7 +28,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const ink = (): Promise<string> => page.evaluate("getComputedStyle(document.querySelector('h1')).color");
       await atlas.visit(breaker.route);
       const before = await ink();
-      await page.getByRole('banner').getByRole('button', { name: `Switch to ${other} mode` }).click();
+      await page.getByRole('banner').getByRole('button', { name: 'Dark mode' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-mode', other);
       const after = await ink();
       expect(after).not.toBe(before);
