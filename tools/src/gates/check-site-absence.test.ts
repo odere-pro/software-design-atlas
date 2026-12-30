@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { expectFail, expectMisuse, expectPass, makeSandbox, type Sandbox } from '../lib/sandbox.js';
-import { builtPage, builtSite, BUILT, PAGE_CSS, PAGE_JS } from '../site/site-fixtures.js';
+import { builtPage, builtSite, BUILT, PAGE_CSS, PAGE_JS, SIDE_PRE_PAINT_SCRIPT } from '../site/site-fixtures.js';
 import { readNoise, REVEAL, spec } from './check-site-absence.js';
 
 const BASE = '/software-design-atlas/';
@@ -39,8 +39,11 @@ describe('a page', () => {
     expect(noise('<svg><rect style="fill:none"></rect></svg>')).toEqual([]);
   });
 
-  it('has no inline script but the mode script of the kit, the one that shows a filter and the JSON-LD block', () => {
-    expect(noise('<script>track()</script>')).toEqual(['has an inline script: `track()`. Only the mode script of the kit, the script that shows the filter of a hub and the JSON-LD block are inline']);
+  it('has no inline script but the 2 scripts of the kit, the one that shows a filter and the JSON-LD block', () => {
+    expect(noise('<script>track()</script>')).toEqual(['has an inline script: `track()`. Only the mode script and the column script of the kit, the script that shows the filter of a hub and the JSON-LD block are inline']);
+    expect(noise(`<script>${SIDE_PRE_PAINT_SCRIPT}</script>`)).toEqual([]);
+    expect(noise(`<script>${SIDE_PRE_PAINT_SCRIPT}<b>track()</script>`)).toHaveLength(1);
+    expect(noise(`<script>track();${SIDE_PRE_PAINT_SCRIPT}</script>`)).toHaveLength(1);
     expect(noise(`<script>\n  ${REVEAL}\n</script>`)).toEqual([]);
     expect(noise(`<script>${REVEAL} track();</script>`)).toHaveLength(1);
   });

@@ -4,7 +4,6 @@ import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
 import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
 import StatTiles from '@odere-pro/ui-components-kit-astro/StatTiles.astro';
 import Table from '@odere-pro/ui-components-kit-astro/Table.astro';
-import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
 
 import { SERVICE_COLUMNS, stackData } from '../../../../tools/src/lib/site-map';
 import Document from '../../layouts/Document.astro';
@@ -54,7 +53,10 @@ const facts = siteFacts({
 });
 ---
 
-<Document facts={facts}>
+<Document
+  facts={facts}
+  outline={[...sold.map(({ id, label }) => ({ id, label })), { id: NOT_SOLD, label: 'Not for sale' }]}
+>
   {area !== undefined && <Lead class="opening" text={area.hub.description} />}
   <StatTiles
     tiles={[
@@ -132,10 +134,4 @@ const facts = siteFacts({
       </span>)}
     </p>)}
   </Section>
-  <Toc
-    slot="right"
-    part="1"
-    label="Areas of patterns"
-    items={[...sold.map(({ id, label }) => ({ id, label })), { id: NOT_SOLD, label: 'Not for sale' }]}
-  />
 </Document>

@@ -12,6 +12,8 @@ const PAGES = [
   breaker.route,
 ];
 
+const AFTER_BACK = 3;
+
 for (const route of PAGES) {
   test(`no-sideways-scroll: ${route}`, async ({ page, atlas }) => {
     await atlas.visit(route);
@@ -28,7 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const ink = (): Promise<string> => page.evaluate("getComputedStyle(document.querySelector('h1')).color");
       await atlas.visit(breaker.route);
       const before = await ink();
-      await page.getByRole('banner').getByRole('button', { name: 'Dark mode' }).click();
+      await page.getByRole('button', { name: 'Dark mode' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-mode', other);
       const after = await ink();
       expect(after).not.toBe(before);
@@ -37,6 +39,28 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('read-progress', async ({ page, atlas }) => {
+  const bar = page.getByRole('progressbar', { name: 'Part of the page read' });
+  const read = (): Promise<number> =>
+    page.evaluate('Math.round((100 * scrollY) / (document.documentElement.scrollHeight - innerHeight))');
+  const shown = async (): Promise<number> => Number.parseInt((await bar.getAttribute('aria-valuetext')) ?? '', 10);
+  const drift = async (): Promise<number> => Math.abs((await shown()) - (await read()));
+  await atlas.visit(breaker.route);
+  await expect(bar).toHaveAttribute('aria-valuetext', '0%');
+  await page.locator('#tradeoffs').scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(read).toBeGreaterThan(10);
+  await expect.poll(drift).toBe(0);
+  await atlas.visit(breaker.hub);
+  await expect(bar).toHaveAttribute('aria-valuetext', '0%');
+  await page.goBack();
+  await expect.poll(read).toBeGreaterThan(10);
+  await expect.poll(shown).toBeGreaterThan(10);
+  await expect.poll(drift).toBeLessThanOrEqual(AFTER_BACK);
+  await page.evaluate('scrollTo(0, document.documentElement.scrollHeight)');
+  await expect(bar).toHaveAttribute('aria-valuetext', '100%');
+});
 
 test('without-storage', async ({ page, atlas }) => {
   await page.addInitScript("Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage is off'); } })");

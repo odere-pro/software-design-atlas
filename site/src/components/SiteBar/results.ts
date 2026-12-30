@@ -12,6 +12,8 @@ const TERM_ICON = 'book_open';
 
 export const RESULT_ICONS = [PAGE_ICON, TERM_ICON] as const;
 
+export const SEARCH_ID = 'site-search';
+
 export const SHOWN = 30;
 
 const KIND_WORDS: ReadonlySet<string> = new Set([

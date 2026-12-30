@@ -11,6 +11,8 @@ import { DIST, publicRoot } from '../site/site-output.js';
 
 export const PRE_PAINT = /^try\{var m=localStorage\.getItem\('odere-pro-mode'\);[^<]{0,200}$/;
 
+export const SIDE_PRE_PAINT = /^\(function\(\)\{var r=document\.documentElement;function g\(k\)\{try\{return localStorage\.getItem\('odere-pro-'\+k\)\}[^<]{0,300}$/;
+
 export const REVEAL = 'document.currentScript.parentElement.firstElementChild.hidden = false;';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -58,8 +60,8 @@ export function readNoise(html: string, base: string): PageRead {
     if (src !== undefined) {
       asset(src, 'loads the script');
       if (type !== 'module') findings.push(`loads ${src} as a classic script. A module does not stop the first paint`);
-    } else if (type !== 'application/ld+json' && !PRE_PAINT.test(textOf(node)) && textOf(node).trim() !== REVEAL) {
-      findings.push(`has an inline script: \`${textOf(node).trim().slice(0, 60)}\`. Only the mode script of the kit, the script that shows the filter of a hub and the JSON-LD block are inline`);
+    } else if (type !== 'application/ld+json' && !PRE_PAINT.test(textOf(node)) && !SIDE_PRE_PAINT.test(textOf(node)) && textOf(node).trim() !== REVEAL) {
+      findings.push(`has an inline script: \`${textOf(node).trim().slice(0, 60)}\`. Only the mode script and the column script of the kit, the script that shows the filter of a hub and the JSON-LD block are inline`);
     }
   };
 

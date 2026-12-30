@@ -1,11 +1,15 @@
 ---
-import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
 import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
+import Frame from '@odere-pro/ui-components-kit-astro/Frame.astro';
+import Kicker from '@odere-pro/ui-components-kit-astro/Kicker.astro';
+import PageTitle from '@odere-pro/ui-components-kit-astro/PageTitle.astro';
+import PartMenu from '@odere-pro/ui-components-kit-astro/PartMenu.astro';
+import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
 
 import SiteBar from '../components/SiteBar/SiteBar.astro';
+import SiteSearch from '../components/SiteBar/SiteSearch.astro';
 import SiteFooter from '../components/SiteFooter/SiteFooter.astro';
 import type { PageFacts } from '../lib/page-meta';
-import { neighboursOf } from '../lib/neighbours';
 import Page from './Page.astro';
 
 interface Props {
@@ -14,32 +18,51 @@ interface Props {
   hidden?: boolean;
   glass?: boolean;
   diagramStyles?: readonly string[];
+  outline?: readonly { id: string; label: string }[];
+  landing?: string;
 }
 
-const { facts, kicker, hidden = false, glass = false, diagramStyles = [] } = Astro.props;
-const neighbours = neighboursOf(facts.route);
-const right = Astro.slots.has('right') ? (await Astro.slots.render('right')).trim() : '';
+const {
+  facts,
+  kicker,
+  hidden = false,
+  glass = false,
+  diagramStyles = [],
+  outline = [],
+  landing,
+} = Astro.props;
+const given = Astro.slots.has('right') ? (await Astro.slots.render('right')).trim() : '';
+const sections = outline.length > 1 ? outline.map(({ id, label }) => ({ id, label })) : [];
+const listed = sections.length > 0;
+const Shell = (landing === undefined ? DocLayout : Frame) as typeof Frame;
+const shell = {
+  class: glass ? 'atlas glass' : 'atlas',
+  leftLabel: 'Site navigation',
+  skipLabel: 'Skip to the content',
+  sideControls: true,
+  ...(listed || given !== '' ? { rightLabel: 'On this page' } : {}),
+  ...(listed ? { rightWideOnly: true } : {}),
+  ...(landing === undefined ? { title: facts.title } : {}),
+  ...(landing === undefined && kicker !== undefined ? { kicker } : {}),
+};
 ---
 
 <Page facts={facts} hidden={hidden} diagramStyles={diagramStyles}>
-  <DocLayout
-    class={glass ? 'atlas glass' : 'atlas'}
-    title={facts.title}
-    {...kicker === undefined ? {} : { kicker }}
-    leftLabel="Pages in this area"
-    skipLabel="Skip to the content"
-    {...right === '' ? {} : { rightLabel: 'On this page' }}
-  >
-    <SiteBar slot="top" route={facts.route} />
-    {neighbours !== null && <AppNav
-      slot="left"
-      label={`Pages in ${neighbours.label}`}
-      appName={neighbours.label}
-      menuLabel={`List of pages in ${neighbours.label}`}
-      items={neighbours.items}
+  <Shell {...shell}>
+    <SiteBar slot="left" route={facts.route} />
+    {landing !== undefined && <PageTitle slot="header" title={facts.title} lead={landing} tallMesh />}
+    {listed && <PartMenu
+      label="On this page"
+      navLabel={`On this page: ${facts.title}`}
+      items={sections}
     />}
     <slot />
-    {right !== '' && <Fragment slot="right" set:html={right} />}
-  </DocLayout>
+    <SiteSearch />
+    {listed && <Fragment slot="right">
+      <Kicker text="On this page" aria-hidden="true" />
+      <Toc part="1" label="Sections of this page" items={sections} />
+    </Fragment>}
+    {!listed && given !== '' && <Fragment slot="right" set:html={given} />}
+  </Shell>
   <SiteFooter />
 </Page>

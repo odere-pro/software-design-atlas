@@ -29,7 +29,7 @@ glob here matches one.
 
 - A stylesheet of another origin, a script of another origin, an `on*=` attribute, or a `style=`
   outside a drawn diagram.
-- An inline script, other than the kit's mode script and the JSON-LD.
+- An inline script, other than the kit's mode script, the kit's column script and the JSON-LD.
 - A second `h1`, or a heading before the first one.
 
 ## What holds it

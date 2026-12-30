@@ -89,6 +89,9 @@ export const markup = (text: string): string => text.replace(/&/g, '&amp;').repl
 
 export const PRE_PAINT_SCRIPT = "try{var m=localStorage.getItem('odere-pro-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}";
 
+export const SIDE_PRE_PAINT_SCRIPT =
+  "(function(){var r=document.documentElement;function g(k){try{return localStorage.getItem('odere-pro-'+k)}catch(e){return null}}['left','right'].forEach(function(s){var w=g(s+'-width');if(/^(\\d{1,2}|100)$/.test(w))r.style.setProperty('--ui-side-now-'+s,w/100);if(g(s+'-collapsed')==='true')r.setAttribute('data-'+s+'-collapsed','')})})()";
+
 export interface BuiltPage {
   readonly route: string;
   readonly title: string;
@@ -139,6 +142,7 @@ export function builtPage(p: BuiltPage): string {
     p.markdown === true ? sibling('text/markdown', '.md') : '',
     p.record === true ? sibling('application/json', '.json') : '',
     `<script>${PRE_PAINT_SCRIPT}</script>`,
+    `<script>${SIDE_PRE_PAINT_SCRIPT}</script>`,
     `<script type="application/ld+json" data-kb="page">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'TechArticle', headline: p.title, url })}</script>`,
     `<link rel="stylesheet" href="${address(`/${PAGE_CSS}`)}">`,
     `<script type="module" src="${address(`/${PAGE_JS}`)}"></script>`,

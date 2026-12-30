@@ -1654,10 +1654,10 @@ and nothing else. A program that reads the page finds the knowledge in one eleme
   `site/src/components/PageBody` writes it.
 - **`has a style element`**, **`<tag> has a style attribute`** and **`<tag> has the inline handler
   on…`** — style or behaviour sits in the page. Move it to a stylesheet or a `*.client.ts` module.
-- **`has an inline script`** — a page can hold three. They are the mode script of the kit, the script
-  that shows the filter of a hub, and the JSON-LD block. Move any other code to a `*.client.ts` module. If
-  a new version of the kit changed its mode script, check the new text. Then change `PRE_PAINT` in the
-  gate.
+- **`has an inline script`** — a page can hold four. They are the mode script of the kit, the column
+  script of the kit, the script that shows the filter of a hub, and the JSON-LD block. Move any other
+  code to a `*.client.ts` module. If a new version of the kit changed one of its 2 scripts, check the
+  new text. Then change `PRE_PAINT` or `SIDE_PRE_PAINT` in the gate.
 - **`loads <file> as a classic script`** — a classic script stops the first paint. Load a module.
 - **`has the comment …`** — a component writes an HTML comment. Delete it at its source.
 - **`has a diagram of the style <name> and does not link …`** or **`links … and has no diagram of

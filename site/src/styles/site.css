@@ -100,53 +100,6 @@
   margin-block: var(--ui-space-4) var(--ui-space-5);
 }
 
-.home-link {
-  display: inline-block;
-  padding-block: var(--ui-space-2);
-  border-radius: var(--ui-radius-control);
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-link:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--ui-space-1);
-}
-
-.home-link:focus-visible {
-  outline: var(--ui-focus-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-offset);
-}
-
-@container ui-frame (width < 880px) {
-  .home-name[data-part='app-name'] {
-    display: block;
-    margin: 0;
-    line-height: var(--ui-type-small-line-height);
-    letter-spacing: normal;
-    text-transform: none;
-  }
-
-  .home-name .home-link {
-    padding-block: 0;
-  }
-
-  .home-name ~ [data-part='page-name'] {
-    display: none;
-  }
-}
-
-@container ui-frame (width < 400px) {
-  .home-lead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 .glass {
   --glass-shine: color-mix(in srgb, var(--ui-color-text) 16%, transparent);
   --glass-edge: color-mix(in srgb, var(--ui-color-text) 13%, transparent);
@@ -170,12 +123,6 @@
   backdrop-filter: var(--glass-blur);
 }
 
-.glass > [data-slot='top'] {
-  border-block-end: var(--ui-border-width) solid var(--glass-edge);
-  background: color-mix(in srgb, var(--ui-color-side) 62%, transparent);
-  backdrop-filter: var(--glass-blur);
-}
-
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), print {
   .glass {
     background: var(--ui-color-page);
@@ -183,11 +130,6 @@
 
   .glass .card-grid > * {
     background: var(--ui-color-surface);
-    backdrop-filter: none;
-  }
-
-  .glass > [data-slot='top'] {
-    background: var(--ui-color-side);
     backdrop-filter: none;
   }
 }

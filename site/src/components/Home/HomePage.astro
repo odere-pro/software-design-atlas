@@ -23,7 +23,7 @@ const facts = siteFacts({
 });
 ---
 
-<Document facts={facts} glass>
+<Document facts={facts} landing={facts.description} glass>
   <Section id="areas" title="Browse by area" level={2}>
     <div class="card-grid">
       {topAreas.map((area) => {

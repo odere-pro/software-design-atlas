@@ -1,0 +1,23 @@
+---
+import SearchDialog from '@odere-pro/ui-components-kit-astro/SearchDialog.astro';
+
+import { to } from '../../site';
+import { RESULT_ICONS, SEARCH_ID } from './results';
+---
+
+<SearchDialog
+  id={SEARCH_ID}
+  omitButton
+  label="Search"
+  fieldLabel="Search by page name or tag"
+  closeLabel="Close the search"
+  resultsLabel="Results"
+  count="Results: {shown}"
+  emptyText="Type a name, such as circuit breaker, or a tag, such as caching."
+  loadingText="Searching"
+  controlKey="Ctrl"
+  icons={[...RESULT_ICONS]}
+  groups={[]}
+  remote
+  data-index={to('/search-index.json')}
+/>

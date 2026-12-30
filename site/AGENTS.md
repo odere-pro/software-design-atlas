@@ -25,12 +25,15 @@ To test by hand, flow by flow: [Testing the site](../docs/concepts/testing-the-s
 
 - `src/pages/` holds the routes. `[...slug].astro` draws each page, each hub and the stack page.
 - `src/layouts/` holds the head and the frame of a page.
+  - `Document.astro` gives each page 2 side columns: the navigation on the left and the outline on the right. The reader can collapse and resize each one.
+  - A page gives its sections in `outline`. The layout draws them as a `Toc` in the right column. Below 1266 px, it draws them as a `PartMenu` above the text.
+  - Only the home page gives `landing`. It gets a `Frame` with a `PageTitle`, and each other page gets a `DocLayout`.
 - `src/components/` holds one folder for each feature. The map is in its [AGENTS.md](src/components/AGENTS.md).
 - `src/lib/` holds the helpers.
   - `library.ts` loads the knowledge base one time for each build.
   - `store.ts` is the one reader and writer of the marks in the browser.
 - `src/site.ts` holds the base of the site and `to()`, which makes each internal link.
-- `src/styles/site.css` is the one stylesheet.
+- `src/styles/site.css` holds the layout rules of the parts of a page. `src/styles/shell.css` holds the rules of the side columns.
 - To build only some pages, set `ATLAS_PAGES=<id>,<id>` for `astro build` or `astro dev`.
 - `.astro/diagrams/` keeps each drawn diagram under the hash of its text. A build draws only what changed.
 - A test that renders an `.astro` file has the name `<name>.render.test.ts` and runs in Node. Each other test runs in `happy-dom`.

@@ -1015,7 +1015,7 @@
     {
       "id": "site-absence",
       "name": "Site noise and data layer",
-      "protects": "A built page carries its knowledge and nothing else that a reader of the HTML must skip. It has one main element, and a page of the knowledge base has one knowledge region inside it. It has no style element, style attribute, inline handler or comment. Its only inline scripts are the mode script of the kit and the JSON-LD block, its other scripts are modules, and each script and stylesheet is a file of the build. It links the stylesheet of each diagram style that it shows and no other. No file ships that no page loads.",
+      "protects": "A built page carries its knowledge and nothing else that a reader of the HTML must skip. It has one main element, and a page of the knowledge base has one knowledge region inside it. It has no style element, style attribute, inline handler or comment. Its only inline scripts are the mode script and the column script of the kit, the script that shows the filter of a hub and the JSON-LD block, its other scripts are modules, and each script and stylesheet is a file of the build. It links the stylesheet of each diagram style that it shows and no other. No file ships that no page loads.",
       "command": "node_modules/.bin/tsx tools/src/gates/check-site-absence.ts",
       "wired": "node_modules/.bin/tsx tools/src/gates/check-site-absence.ts",
       "local_command": "node_modules/.bin/tsx tools/src/gates/check-site-absence.ts",

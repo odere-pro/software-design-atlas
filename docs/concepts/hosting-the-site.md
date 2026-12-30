@@ -50,7 +50,7 @@ revalidates the stylesheets, the scripts and the fonts on every page.
 ## What the 404 page does
 
 A host serves `404.html` at the address that missed, such as `/patterns/a/b/missing.html`. It is
-an ordinary page of the site, with the bar, the search and a link to each area. It works at any
+an ordinary page of the site, with the navigation, the search and a link to each area. It works at any
 depth: each link and each file starts with the base of the site, `/software-design-atlas/`.
 
 ## Running it on your machine

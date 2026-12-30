@@ -1,7 +1,8 @@
 ---
 import '@odere-pro/ui-components-kit-css/theme.css';
 import '../styles/site.css';
-import { mode } from '@odere-pro/ui-components-kit-core';
+import '../styles/shell.css';
+import { mode, sideColumns } from '@odere-pro/ui-components-kit-core';
 
 import { SITE_NAME, SOCIAL_IMAGE } from '../../../tools/src/site/site-output';
 import { diagrams } from '../components/PageBody/drawn';
@@ -52,6 +53,7 @@ const image = absolute(`/${SOCIAL_IMAGE.path}`);
       ? <style is:inline set:html={diagrams.styles().get(style)}></style>
       : <link rel="stylesheet" href={to(`/diagrams/${style}.css`)} />)}
     <script is:inline set:html={mode.prePaint} />
+    <script is:inline set:html={sideColumns.prePaint} />
     <script is:inline type="application/ld+json" data-kb="page" set:html={jsonLdText(facts)} />
   </head>
   <body>

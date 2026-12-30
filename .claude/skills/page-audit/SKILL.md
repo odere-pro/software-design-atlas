@@ -24,7 +24,7 @@ fixed order. What a built page must be is [page-schema.md](../../rules/page-sche
    3. Is there one element with `data-kb-region="knowledge"`, and is the whole body inside it?
    4. Is every block id of the record an id in the page, once?
    5. Is there one `h1`, and do the headings go down one level at a time?
-   6. Is there no script or style of the page's own, other than the mode script and the JSON-LD?
+   6. Is there no script or style of the page's own, other than the mode script, the column script and the JSON-LD?
 4. **Measure the knowledge share**: the bytes from the opening tag of the knowledge region to the
    end of the page, against the page's total.
 

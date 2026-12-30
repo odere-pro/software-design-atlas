@@ -1,21 +1,23 @@
 ---
 import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
+import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
 import ModeSwitch from '@odere-pro/ui-components-kit-astro/ModeSwitch.astro';
-import SearchDialog from '@odere-pro/ui-components-kit-astro/SearchDialog.astro';
+import ProgressBar from '@odere-pro/ui-components-kit-astro/ProgressBar.astro';
+import { filters16 } from '@odere-pro/ui-components-kit-icons';
 
 import { SITE_NAME } from '../../../../tools/src/site/site-output';
 import { topAreas } from '../../lib/library';
+import { neighboursOf } from '../../lib/neighbours';
 import { MARKS, PROGRESS } from '../../lib/routes';
-import { to } from '../../site';
-import HomeName from './HomeName.astro';
-import { RESULT_ICONS } from './results';
+import { HOME, to } from '../../site';
+import { SEARCH_ID } from './results';
 
 interface Props {
   route: string;
 }
 
 const { route } = Astro.props;
-const items = [
+const areas = [
   ...topAreas,
   { label: 'My progress', route: PROGRESS },
   { label: 'My marks', route: MARKS },
@@ -24,39 +26,51 @@ const items = [
   href: to(item.route),
   ...(item.route === route ? { current: true } : {}),
 }));
+const neighbours = neighboursOf(route);
+const cut = SITE_NAME.lastIndexOf(' ') + 1;
+const opener = { 'data-ui-search-open': SEARCH_ID, 'aria-haspopup': 'dialog' } as const;
 ---
 
-<HomeName route={route}>
-  <AppNav
-    label="Areas"
-    appName={SITE_NAME}
-    menuLabel="List of areas"
-    moreLabel="More"
-    items={items}
-  >
+<div class="side" data-side>
+  <div class="side-head">
+    <p class="home-name">
+      <a class="home-link" href={to(HOME)} aria-current={route === HOME ? 'page' : undefined}
+        ><span class="home-lead">{SITE_NAME.slice(0, cut)}</span>{SITE_NAME.slice(cut)}</a
+      >
+    </p>
+    <Button class="side-search" label="Search" {...opener}><Fragment set:html={filters16} /></Button>
+  </div>
+  <AppNav class="side-areas" label="Areas" menuLabel="List of areas" items={areas}>
     <Fragment slot="end">
-      <SearchDialog
-        label="Search"
-        fieldLabel="Search by page name or tag"
-        closeLabel="Close the search"
-        resultsLabel="Results"
-        count="Results: {shown}"
-        emptyText="Type a name, such as circuit breaker, or a tag, such as caching."
-        loadingText="Searching"
-        controlKey="Ctrl"
-        searchPage={to('/patterns.html')}
-        icons={[...RESULT_ICONS]}
-        groups={[]}
-        remote
-        data-index={to('/search-index.json')}
-      />
+      <Button label="Search" iconAlone {...opener}><Fragment set:html={filters16} /></Button>
       <ModeSwitch label="Dark mode" />
     </Fragment>
   </AppNav>
-</HomeName>
+  {neighbours !== null && <AppNav
+    class="side-pages"
+    data-side-pages
+    label={`Pages in ${neighbours.label}`}
+    appName={neighbours.label}
+    menuLabel={`List of pages in ${neighbours.label}`}
+    items={neighbours.items}
+  />}
+  <div class="side-foot" data-side-foot>
+    <ProgressBar
+      class="read-progress"
+      value={0}
+      label="Part of the page read"
+      text="0%"
+      template="{percent}%"
+      variant="dotted"
+    />
+    <ModeSwitch label="Dark mode" />
+  </div>
+</div>
 
 <script>
+  import { bindCurrent } from './current.client';
   import { bindSearch } from './search.client';
 
+  bindCurrent(window);
   bindSearch(document);
 </script>

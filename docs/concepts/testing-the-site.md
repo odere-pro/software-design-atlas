@@ -152,15 +152,18 @@ thing on every run, so a row that fails by hand but passes there is a gap in the
 | Open this | Do this | You should see | Guarded by |
 | --- | --- | --- | --- |
 | `index.html` | Follow **Open Patterns**, **Open Network**, **Open Resilience**, then **Circuit Breaker** | A hub at each step, then the page with its title | `home-to-page` |
-| `patterns/distributed/resilience/circuit-breaker.html` | Read the side columns | The areas and the pages of Resilience on the left, with this page marked; the sections on the right | `areas`, `pages-in-the-area`, `outline` |
-| the same page, at 390px | Press **List of areas**, then **List of pages in Resilience** | Each list opens and each link lands; nothing scrolls sideways | the same flows, `no-sideways-scroll` |
+| `patterns/distributed/resilience/circuit-breaker.html` | Read the side columns | The name of the site, the search, the areas and the pages of Resilience on the left, with this page marked; the sections on the right | `areas`, `pages-in-the-area`, `outline`, `home-from-a-page` |
+| the same page | Press the button at the top of each column, drag the edge of a column, then go to another page | The column closes and opens, its width changes, and the next page keeps both | `collapse-a-column`, `resize-a-column` |
+| the same page | Scroll down, go to another page, then press Back | The bar **Part of the page read** follows the scroll, starts at 0% on the new page and shows the old place after Back | `read-progress` |
+| the same page, at 390px | Press **List of areas**; follow the link up to Resilience at the foot of the page | The list opens and each link lands; the hub lists the pages of the area; nothing scrolls sideways | the same flows, `no-sideways-scroll` |
+| `map/stack.html`, at 390px | Press **On this page**, then **Not for sale** | The list of sections opens above the text, and the link lands | `outline-of-a-map` |
 | the same page | Follow **Timeout / Deadline** under the title | The page to read first opens | `read-first` |
 | the same page, at its foot | Follow a page under **Mentioned by**, then the previous and next links | Each link lands on the page it names | `mentioned-by`, `where-next` |
 | the same page, at its foot | Open **Markdown** and **JSON record** | The source of the page and its record, as text | `page-as-data` |
 | `…/circuit-breaker.html#tradeoffs-con-2` | Paste the address into the bar | The page opens at that item | the `deep-link` flows |
 | any page | Press Ctrl K (⌘ K on a Mac), type `circuit breaker`, press Enter | Circuit Breaker is the first result, and Enter opens it | the `search` flows |
 | any page | Press the mode button, then go to another page | The mode changes and stays; the first visit follows your system | the `mode` flows |
-| any page | Press Tab once, then Enter | A **Skip to the content** link shows, and the focus moves past the bar | `skip-link` |
+| any page | Press Tab once, then Enter | A **Skip to the content** link shows, and the focus moves past the navigation | `skip-link` |
 | `patterns/gof/structural/decorator.html` | Copy a code sketch and paste it | The code of the sketch, whole | `copy-a-sketch` |
 | `designs/ad-click-aggregator.html`, at 390px | Swipe the first diagram sideways | The words are large enough to read, and the diagram moves inside its own box | `diagram` |
 | `hazards.html` | Press a filter, then **All** | The list keeps the rows of that filter, then shows every row | `filter` |
@@ -169,7 +172,7 @@ thing on every run, so a row that fails by hand but passes there is a gap in the
 | `progress.html` | Read a page, then open **My progress** | The page names the last page, with a link | `continue` |
 | `marks.html` | Export the marks, clear them, import the file | The lists empty only after you confirm, and the file brings them back | `marks-page` |
 | `map/stack.html` | Follow a product, then a page name in the first column | The vendor's documentation, then the page | `stack` |
-| `patterns/no/such/page.html` | Follow a link of the page | The not-found page, with the bar and the areas | `not-found` |
+| `patterns/no/such/page.html` | Follow a link of the page | The not-found page, with the navigation and the areas | `not-found` |
 
 The search finds a page by its title, its tags and the terms of the glossary, and by nothing else:
 

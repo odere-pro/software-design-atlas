@@ -38,6 +38,8 @@ export const breaker = {
 
 export const PHONE_WIDTH = 880;
 
+export const OUTLINE_WIDTH = 1266;
+
 const EXPECTED_CONSOLE: readonly ExpectedConsole[] = [
   {
     name: 'missing page',
@@ -55,11 +57,13 @@ const EXPECTED_CONSOLE: readonly ExpectedConsole[] = [
 
 interface Moves {
   readonly narrow: boolean;
+  readonly outlineColumn: boolean;
   visit(route: string): Promise<void>;
   route(): string;
   follow(link: Locator): Promise<ListedPage>;
   areas(): Promise<Locator>;
   search(text: string): Promise<Locator>;
+  outline(title: string): Promise<Locator>;
 }
 
 export const test = base.extend<{ atlas: Moves; consoleGuard: undefined }>({
@@ -80,9 +84,12 @@ export const test = base.extend<{ atlas: Moves; consoleGuard: undefined }>({
   atlas: async ({ page, baseURL }, use, info) => {
     const root = new URL(baseURL as string);
     const routeOf = (address: string): string => `/${new URL(address).pathname.slice(root.pathname.length) || 'index.html'}`;
-    const narrow = (info.project.use.viewport?.width ?? 1600) < PHONE_WIDTH;
+    const width = info.project.use.viewport?.width ?? 1600;
+    const narrow = width < PHONE_WIDTH;
+    const outlineColumn = width >= OUTLINE_WIDTH;
     await use({
       narrow,
+      outlineColumn,
       visit: async (route) => {
         await page.goto(new URL(route.slice(1), root).href);
       },
@@ -100,9 +107,14 @@ export const test = base.extend<{ atlas: Moves; consoleGuard: undefined }>({
         return page.getByRole('navigation', { name: 'Areas' });
       },
       search: async (text) => {
-        await page.getByRole('banner').getByRole('button', { name: /^Search/ }).click();
+        await page.getByRole('button', { name: 'Search', exact: true }).click();
         await page.getByRole('combobox', { name: 'Search by page name or tag' }).fill(text);
         return page.getByRole('option');
+      },
+      outline: async (title) => {
+        if (outlineColumn) return page.getByRole('navigation', { name: 'Sections of this page' });
+        await page.getByRole('main').locator('summary').filter({ hasText: 'On this page' }).click();
+        return page.getByRole('navigation', { name: `On this page: ${title}` });
       },
     });
   },

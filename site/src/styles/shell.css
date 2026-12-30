@@ -1,0 +1,108 @@
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-5);
+  min-block-size: calc(100dvh - var(--ui-space-7) - var(--ui-space-6));
+}
+
+.side-head {
+  display: grid;
+  gap: var(--ui-space-4);
+  justify-items: start;
+  padding-inline-start: var(--ui-space-3);
+}
+
+.home-name {
+  margin: 0;
+  font-weight: var(--ui-type-h4-weight);
+}
+
+.home-link {
+  display: inline-block;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-color-text);
+  text-decoration: none;
+}
+
+.home-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--ui-space-1);
+}
+
+.home-link:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.side-foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--ui-space-6));
+  display: grid;
+  gap: var(--ui-space-4);
+  justify-items: start;
+  margin-block: auto calc(-1 * var(--ui-space-6));
+  padding-block: var(--ui-space-4) var(--ui-space-6);
+  padding-inline-start: var(--ui-space-3);
+  background: var(--ui-color-side);
+}
+
+.read-progress {
+  justify-self: stretch;
+}
+
+@container ui-frame (width < 880px) {
+  .side,
+  .side-head,
+  .side-foot {
+    display: contents;
+  }
+
+  .side-search,
+  .side-pages,
+  .side-foot > [data-ui-mode] {
+    display: none;
+  }
+
+  .home-name {
+    flex: none;
+  }
+
+  .read-progress {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: block;
+  }
+
+  .read-progress > :not(progress) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .read-progress > progress {
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+  }
+}
+
+@container ui-frame (width < 560px) {
+  .home-lead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (scripting: none) {
+  .side [data-ui-search-open] {
+    display: none;
+  }
+}
