@@ -1,21 +1,16 @@
 ---
-import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
 import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
-import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
 import List from '@odere-pro/ui-components-kit-astro/List.astro';
 import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
 
-import { CONTENT_LICENSE, SITE_NAME } from '../../../../tools/src/site/site-output';
+import { SITE_NAME } from '../../../../tools/src/site/site-output';
 import Document from '../../layouts/Document.astro';
 import { countLine } from '../../lib/counts';
 import { structure, topAreas } from '../../lib/library';
 import { siteFacts } from '../../lib/page-meta';
-import { MARKS } from '../../lib/routes';
-import { readTours } from '../../lib/tours';
 import { startTracks, TIER_LABEL } from '../../lib/tracks';
 import { HOME, to } from '../../site';
-import { NEW_TAB } from '../../texts';
 
 const facts = siteFacts({
   route: HOME,
@@ -28,22 +23,8 @@ const facts = siteFacts({
 });
 ---
 
-<Document facts={facts}>
-  <Lead class="opening" text="Find the pattern that answers the problem in front of you, then follow what it relates to." />
-  <p><Button label="Search the Atlas" seal large data-open-search /></p>
-
-  <Section id="continue" title="Continue" level={2} hidden data-continue>
-    <p data-last hidden>Last page: <Link href={to(HOME)} label="Home" /></p>
-    <List>
-      <Fragment slot="itemsContent">
-        {readTours().map((tour) => <li hidden data-tour={tour.slugs.join(' ')}>
-          <Link href={to(tour.route)} label={tour.label} />: <span data-tally={tour.slugs.join(' ')}></span>
-        </li>)}
-      </Fragment>
-    </List>
-  </Section>
-
-  <Section id="areas" title="Where to start" level={2}>
+<Document facts={facts} glass>
+  <Section id="areas" title="Browse by area" level={2}>
     <div class="card-grid">
       {topAreas.map((area) => {
         const count = countLine(structure, area.id);
@@ -54,7 +35,7 @@ const facts = siteFacts({
     </div>
   </Section>
 
-  <Section id="start-here" title="Start here" level={2}>
+  <Section id="learning-tracks" title="Learning tracks" level={2}>
     <p>
       New to this? Pick a track and read its themes from top to bottom, the easiest first. You can
       also <Link href={to('/themes.html')} label="browse every theme" />.
@@ -72,20 +53,10 @@ const facts = siteFacts({
       </Card>)}
     </div>
   </Section>
-
-  <Section id="your-marks" title="Your marks and the licence" level={2}>
-    <p>
-      The site marks a page as read when you reach its end. You can also mark a page as a favourite
-      or as practiced. Your marks stay in this browser: see <Link href={to(MARKS)} label="My marks" />.
-    </p>
-    <p>
-      You can copy and adapt the pages under <Link href={CONTENT_LICENSE} label="CC BY 4.0" external externalHint={NEW_TAB} />, with credit to the {SITE_NAME}. The code that builds them has the MIT licence.
-    </p>
-  </Section>
 </Document>
 
 <script>
-  import { bindHome } from './home.client';
+  import { bindTallies } from '../../lib/progress';
 
-  bindHome(window);
+  bindTallies(window);
 </script>

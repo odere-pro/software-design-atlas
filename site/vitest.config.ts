@@ -14,7 +14,9 @@ export const folderFloors = {
   'src/components/Marks/**': floor(98, 81, 96, 99),
   'src/components/PageBody/**': floor(100, 100, 100, 100),
   'src/components/PageParts/**': floor(100, 100, 100, 100),
+  'src/components/Progress/**': floor(100, 90, 100, 100),
   'src/components/SiteBar/**': floor(97, 93, 92, 97),
+  'src/components/SiteFooter/**': floor(100, 100, 100, 100),
   'src/components/Stack/**': floor(100, 100, 100, 100),
   'src/lib/**': floor(99, 97, 100, 99),
 };

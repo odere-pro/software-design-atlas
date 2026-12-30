@@ -35,7 +35,7 @@ test('search-with-the-keyboard', async ({ page, atlas }) => {
 
 test('search-closes-with-escape', async ({ page, atlas }) => {
   await atlas.visit('/index.html');
-  await page.getByRole('button', { name: 'Search the Atlas' }).click();
+  await page.getByRole('button', { name: /^Search/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();

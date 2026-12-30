@@ -15,6 +15,7 @@ The marks stay in the browser, so the reader needs a way to see them, to move th
 ## How
 
 - The list of pages comes from `search-index.json`. The page says so when the file does not load.
+- Each list is a `Card` in one grid, so the lists are side by side and the page is short. The counts are on the page **My progress**.
 - A mark for a page that left the site shows under **No longer in the site**.
 - The file format is in `src/lib/store.ts`. Keep version 1 readable.
 

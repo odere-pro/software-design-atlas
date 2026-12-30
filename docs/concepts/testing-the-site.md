@@ -166,6 +166,7 @@ thing on every run, so a row that fails by hand but passes there is a gap in the
 | `hazards.html` | Press a filter, then **All** | The list keeps the rows of that filter, then shows every row | `filter` |
 | a page, then its hub | Press **Practiced**; open the hub | The row says Practiced, and the count at the top goes up | `practiced` |
 | a page, then its hub | Read to the end of the page; open the hub | The row says Read | `read-at-the-end` |
+| `progress.html` | Read a page, then open **My progress** | The page names the last page, with a link | `continue` |
 | `marks.html` | Export the marks, clear them, import the file | The lists empty only after you confirm, and the file brings them back | `marks-page` |
 | `map/stack.html` | Follow a product, then a page name in the first column | The vendor's documentation, then the page | `stack` |
 | `patterns/no/such/page.html` | Follow a link of the page | The not-found page, with the bar and the areas | `not-found` |

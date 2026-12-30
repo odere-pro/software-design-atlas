@@ -6,6 +6,7 @@ const PAGES = [
   '/hazards.html',
   '/map/stack.html',
   '/marks.html',
+  '/progress.html',
   '/comparisons/object-stores.html',
   '/designs/ad-click-aggregator.html',
   breaker.route,

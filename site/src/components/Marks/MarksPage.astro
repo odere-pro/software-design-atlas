@@ -1,20 +1,18 @@
 ---
 import Button from '@odere-pro/ui-components-kit-astro/Button.astro';
 import ButtonGroup from '@odere-pro/ui-components-kit-astro/ButtonGroup.astro';
+import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
 import Dialog from '@odere-pro/ui-components-kit-astro/Dialog.astro';
 import FileField from '@odere-pro/ui-components-kit-astro/FileField.astro';
-import Lead from '@odere-pro/ui-components-kit-astro/Lead.astro';
 import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
 import List from '@odere-pro/ui-components-kit-astro/List.astro';
-import Section from '@odere-pro/ui-components-kit-astro/Section.astro';
 
 import Document from '../../layouts/Document.astro';
 import { siteFacts } from '../../lib/page-meta';
-import { MARKS } from '../../lib/routes';
+import { MARKS, PROGRESS } from '../../lib/routes';
 import { HOME, to } from '../../site';
 
 const sections = [
-  { id: 'progress', title: 'Progress', empty: 'No pages to count.' },
   { id: 'favourites', title: 'Favourites', empty: 'You have no favourites yet.' },
   { id: 'practiced', title: 'Practiced', empty: 'You practiced no page yet.' },
   { id: 'read', title: 'Read', empty: 'You read no page yet.' },
@@ -36,27 +34,32 @@ const facts = siteFacts({
 ---
 
 <Document facts={facts}>
-  <Lead class="opening" text="The site marks a page as read when you reach its end. Mark it as practiced when you used it in real work. Your marks stay in this browser." />
   <div data-marks={to('/search-index.json')}>
+    <p class="hub-count">
+      Your marks stay in this browser. The site marks a page as read when you reach its end. Your counts
+      are on <Link href={to(PROGRESS)} label="My progress" />.
+    </p>
     <div class="marks-tools">
-    <ButtonGroup label="Your marks">
-      <Button label="Export the marks" data-marks-export />
-      <Button label="Clear all the marks" data-ui-dialog-open="clear-marks" />
-    </ButtonGroup>
-    <FileField
-      label="Import marks"
-      name="marks"
-      accept=".json,application/json"
-      help="The file that Export the marks made"
-      data-marks-file
-    />
-    <p class="hub-count" role="status" data-marks-message></p>
+      <ButtonGroup label="Your marks">
+        <Button label="Export the marks" data-marks-export />
+        <Button label="Clear all the marks" data-ui-dialog-open="clear-marks" />
+      </ButtonGroup>
+      <FileField
+        label="Import marks"
+        name="marks"
+        accept=".json,application/json"
+        help="The file that Export the marks made"
+        data-marks-file
+      />
     </div>
-    {sections.map(({ id, title, empty }) => <Section id={id} title={title} level={2} hidden={id === 'gone'}>
-      <List data-marks-list={id} data-empty={empty}>
-        <Fragment slot="itemsContent"><li>{empty}</li></Fragment>
-      </List>
-    </Section>)}
+    <p class="hub-count" role="status" data-marks-message></p>
+    <div class="card-grid">
+      {sections.map(({ id, title, empty }) => <Card id={id} title={title} level={2} hidden={id === 'gone'}>
+        <List data-marks-list={id} data-empty={empty}>
+          <Fragment slot="itemsContent"><li>{empty}</li></Fragment>
+        </List>
+      </Card>)}
+    </div>
     <template data-marks-row>
       <li><Link href={to(HOME)} label="Page" /> <span class="row-text"></span></li>
     </template>

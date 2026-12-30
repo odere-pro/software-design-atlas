@@ -64,11 +64,15 @@
 }
 
 .stack-table th[scope='row'] {
-  min-inline-size: 12rem;
+  min-inline-size: 11rem;
+}
+
+.stack-table td {
+  min-inline-size: 10rem;
 }
 
 .stack-table {
-  margin-block-end: var(--ui-space-6);
+  margin-block-end: var(--ui-space-4);
 }
 
 .opening {
@@ -89,8 +93,161 @@
 }
 
 .marks-tools {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--ui-space-5);
+  align-items: end;
+  margin-block: var(--ui-space-4) var(--ui-space-5);
+}
+
+.home-link {
+  display: inline-block;
+  padding-block: var(--ui-space-2);
+  border-radius: var(--ui-radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--ui-space-1);
+}
+
+.home-link:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-focus-offset);
+}
+
+@container ui-frame (width < 880px) {
+  .home-name[data-part='app-name'] {
+    display: block;
+    margin: 0;
+    line-height: var(--ui-type-small-line-height);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .home-name .home-link {
+    padding-block: 0;
+  }
+
+  .home-name ~ [data-part='page-name'] {
+    display: none;
+  }
+}
+
+@container ui-frame (width < 400px) {
+  .home-lead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.glass {
+  --glass-shine: color-mix(in srgb, var(--ui-color-text) 16%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ui-color-text) 13%, transparent);
+  --glass-blur: blur(var(--ui-space-5)) saturate(1.5);
+
+  background:
+    radial-gradient(60rem 40rem at 12% 8%, var(--ui-color-mesh-seal), transparent 70%),
+    radial-gradient(50rem 36rem at 88% 26%, var(--ui-color-mesh-ink), transparent 70%),
+    radial-gradient(56rem 40rem at 68% 88%, var(--ui-color-mesh-seal), transparent 70%),
+    radial-gradient(44rem 32rem at 10% 82%, var(--ui-color-mesh-ink-soft), transparent 70%),
+    var(--ui-color-page);
+  background-attachment: fixed;
+}
+
+.glass .card-grid > * {
+  border: var(--ui-border-width) solid var(--glass-edge);
+  background: color-mix(in srgb, var(--ui-color-surface) 55%, transparent);
+  box-shadow:
+    inset 0 var(--ui-border-width) 0 var(--glass-shine),
+    var(--ui-shadow-soft);
+  backdrop-filter: var(--glass-blur);
+}
+
+.glass > [data-slot='top'] {
+  border-block-end: var(--ui-border-width) solid var(--glass-edge);
+  background: color-mix(in srgb, var(--ui-color-side) 62%, transparent);
+  backdrop-filter: var(--glass-blur);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), print {
+  .glass {
+    background: var(--ui-color-page);
+  }
+
+  .glass .card-grid > * {
+    background: var(--ui-color-surface);
+    backdrop-filter: none;
+  }
+
+  .glass > [data-slot='top'] {
+    background: var(--ui-color-side);
+    backdrop-filter: none;
+  }
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) var(--ui-space-6);
+  padding: var(--ui-space-5) var(--ui-space-7);
+  border-block-start: var(--ui-border-width) solid var(--ui-color-line);
+  background: var(--ui-color-side);
+  color: var(--ui-color-muted);
+  font-family: var(--ui-font-sans);
+  font-size: var(--ui-type-small-size);
+  line-height: var(--ui-type-small-line-height);
+}
+
+.site-footer > p {
+  margin: 0;
+}
+
+@media (width < 880px) {
+  .site-footer {
+    padding-inline: var(--ui-space-5);
+  }
+}
+
+.card-grid > [hidden] {
+  display: none;
+}
+
+.card-grid.wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
+.last-page {
+  margin-block: 0 var(--ui-space-5);
+}
+
+.stack-note {
   max-inline-size: var(--ui-width-measure);
-  margin-block-end: var(--ui-space-7);
+  color: var(--ui-color-muted);
+}
+
+.stack-rest {
+  margin-block: var(--ui-space-3) 0;
+  font-size: var(--ui-type-small-size);
+  line-height: var(--ui-type-small-line-height);
+}
+
+.stack-table :is(th, td) {
+  padding-block: var(--ui-space-2);
+  vertical-align: top;
+}
+
+.stack-table :is(td, .row-pattern) {
+  font-size: var(--ui-type-small-size);
+  line-height: var(--ui-type-small-line-height);
+}
+
+.row-pattern {
+  display: block;
 }

@@ -32,11 +32,10 @@ test('read-at-the-end', async ({ page, atlas }) => {
 });
 
 test('continue', async ({ page, atlas }) => {
-  await atlas.visit('/index.html');
-  await expect(page.getByRole('heading', { name: 'Continue' })).toBeHidden();
+  await atlas.visit('/progress.html');
+  await expect(page.locator('[data-last]')).toBeHidden();
   await atlas.visit(breaker.route);
-  await atlas.visit('/index.html');
-  await expect(page.getByRole('heading', { name: 'Continue' })).toBeVisible();
+  await atlas.visit('/progress.html');
   await atlas.follow(page.locator('[data-last]').getByRole('link'));
 });
 

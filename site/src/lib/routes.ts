@@ -12,7 +12,9 @@ export const NOT_FOUND = '/404.html';
 
 export const MARKS = '/marks.html';
 
-export const TOOL_ROUTES: readonly string[] = [MARKS, NOT_FOUND];
+export const PROGRESS = '/progress.html';
+
+export const TOOL_ROUTES: readonly string[] = [MARKS, PROGRESS, NOT_FOUND];
 
 export function isTool(route: string | null): boolean {
   return route !== null && TOOL_ROUTES.includes(route);

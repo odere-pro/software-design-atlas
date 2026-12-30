@@ -3,6 +3,7 @@ import AppNav from '@odere-pro/ui-components-kit-astro/AppNav.astro';
 import DocLayout from '@odere-pro/ui-components-kit-astro/DocLayout.astro';
 
 import SiteBar from '../components/SiteBar/SiteBar.astro';
+import SiteFooter from '../components/SiteFooter/SiteFooter.astro';
 import type { PageFacts } from '../lib/page-meta';
 import { neighboursOf } from '../lib/neighbours';
 import Page from './Page.astro';
@@ -11,17 +12,18 @@ interface Props {
   facts: PageFacts;
   kicker?: string;
   hidden?: boolean;
+  glass?: boolean;
   diagramStyles?: readonly string[];
 }
 
-const { facts, kicker, hidden = false, diagramStyles = [] } = Astro.props;
+const { facts, kicker, hidden = false, glass = false, diagramStyles = [] } = Astro.props;
 const neighbours = neighboursOf(facts.route);
 const right = Astro.slots.has('right') ? (await Astro.slots.render('right')).trim() : '';
 ---
 
 <Page facts={facts} hidden={hidden} diagramStyles={diagramStyles}>
   <DocLayout
-    class="atlas"
+    class={glass ? 'atlas glass' : 'atlas'}
     title={facts.title}
     {...kicker === undefined ? {} : { kicker }}
     leftLabel="Pages in this area"
@@ -39,4 +41,5 @@ const right = Astro.slots.has('right') ? (await Astro.slots.render('right')).tri
     <slot />
     {right !== '' && <Fragment slot="right" set:html={right} />}
   </DocLayout>
+  <SiteFooter />
 </Page>

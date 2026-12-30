@@ -8,11 +8,12 @@ import Toc from '@odere-pro/ui-components-kit-astro/Toc.astro';
 
 import { SERVICE_COLUMNS, stackData } from '../../../../tools/src/lib/site-map';
 import Document from '../../layouts/Document.astro';
-import { repo, structure } from '../../lib/library';
+import { hubs, repo, structure } from '../../lib/library';
 import { siteFacts } from '../../lib/page-meta';
 import { crumbsOf } from '../../lib/routes';
 import { to } from '../../site';
 import { cellMarkup } from './cell';
+import { sameProductRows } from './rows';
 
 interface Props {
   title: string;
@@ -23,6 +24,25 @@ const { title, route } = Astro.props;
 const area = structure.areas.find(({ id }) => id === 'map');
 const data = await stackData(repo);
 const head = ['Pattern', ...SERVICE_COLUMNS.map(({ label }) => label)];
+const bands = data.bands.map((band) => {
+  const rows = band.groups.flatMap((group) => group.rows);
+  return {
+    ...band,
+    hub: hubs.find((hub) => hub.area === band.id)?.route,
+    tables: band.groups
+      .map((group) => ({
+        ...group,
+        rows: sameProductRows(group.rows.filter((row) => row.state === 'mapped')),
+      }))
+      .filter((group) => group.rows.length > 0),
+    whole: rows.filter((row) => row.state === 'linked'),
+    gaps: rows.filter((row) => row.state === 'gap'),
+    none: rows.filter((row) => row.state === 'none'),
+  };
+});
+const sold = bands.filter((band) => band.tables.length > 0);
+const unsold = bands.filter((band) => band.tables.length === 0);
+const NOT_SOLD = 'not-for-sale';
 const facts = siteFacts({
   route,
   title,
@@ -44,36 +64,37 @@ const facts = siteFacts({
       { name: 'Not mapped yet', value: String(data.open), detail: 'A gap in this index' },
     ]}
   />
-  <p>
-    Where a cloud sells the pattern ready-made, the cells name the product, and the link under the
-    pattern goes to the capability row that names it. A dash means that this index records no
-    product. The note of the band or the line under the pattern tells you when none exists. Any
-    other dash is a gap in the index, and it says nothing about the market.
+  <p class="stack-note">
+    A table has only the patterns that a cloud sells ready-made. The patterns that the same products
+    answer are in 1 row. The link under them goes to the capability that names the products. The patterns with no product are in a short list under each table.
   </p>
-  {data.bands.map((band) => <Section id={band.id} title={band.label} level={2}>
-    <p>{band.description}</p>
-    {band.unbuyable !== undefined && <p><strong>No cloud sells these.</strong> {band.unbuyable}</p>}
-    {band.groups.map((group) => {
+  {sold.map((band) => <Section id={band.id} title={band.label} level={2}>
+    <p class="stack-note">{band.description}</p>
+    {band.tables.map((group) => {
       const caption = group.label === undefined ? band.label : `${band.label}: ${group.label}`;
-      const rows = group.rows.map((row) => [row.pattern.title, ...row.cells]);
+      const rows = group.rows.map((row) => [
+        row.patterns.map(({ pattern }) => pattern.title).join(', '),
+        ...row.cells,
+      ]);
       return <Table caption={caption} head={head} rows={rows} class="stack-table">
         <Fragment slot="rowsContent">
           <thead>
             <tr>{head.map((name) => <th scope="col">{name}</th>)}</tr>
           </thead>
           <tbody>
-            {group.rows.map((row) => <tr id={row.id}>
+            {group.rows.map((row) => <tr>
               <th scope="row">
-                <Link href={to(row.pattern.href)} label={row.pattern.title} />
-                {row.reason !== undefined && <span class="row-text">No product: {row.reason}</span>}
-                {row.source !== undefined && <span class="row-text">
-                  From <Link href={to(row.source.href)} label={row.source.title}>
-                    <Fragment slot="labelContent" set:html={row.source.html} />
+                {row.patterns.map((sold) => <span class="row-pattern" id={sold.id}>
+                  <Link href={to(sold.pattern.href)} label={sold.pattern.title} />
+                  {sold.compare.map((page) => <span class="row-text">
+                    Compare <Link href={to(page.href)} label={page.title} />
+                  </span>)}
+                </span>)}
+                {row.patterns[0]?.source !== undefined && <span class="row-text">
+                  From <Link href={to(row.patterns[0].source.href)} label={row.patterns[0].source.title}>
+                    <Fragment slot="labelContent" set:html={row.patterns[0].source.html} />
                   </Link>
                 </span>}
-                {row.compare.map((page) => <span class="row-text">
-                  Compare <Link href={to(page.href)} label={page.title} />
-                </span>)}
               </th>
               {row.cells.map((cell) => <td set:html={cellMarkup(cell)} />)}
             </tr>)}
@@ -81,11 +102,40 @@ const facts = siteFacts({
         </Fragment>
       </Table>;
     })}
+    {band.whole.length > 0 && <p class="stack-rest">
+      <strong>A whole capability sells these:</strong>{' '}
+      {band.whole.map((row, i) => <span id={row.id}>
+        {i > 0 && ', '}<Link href={to(row.pattern.href)} label={row.pattern.title} />
+        {row.source !== undefined && <Fragment> (<Link href={to(row.source.href)} label={row.source.title} />)</Fragment>}
+      </span>)}
+    </p>}
+    {band.gaps.length > 0 && <p class="stack-rest">
+      <strong>Not mapped yet:</strong>{' '}
+      {band.gaps.map((row, i) => <span id={row.id}>
+        {i > 0 && ', '}<Link href={to(row.pattern.href)} label={row.pattern.title} />
+      </span>)}
+    </p>}
+    {band.none.length > 0 && <p class="stack-rest">
+      <strong>Code that you write, with no product:</strong>{' '}
+      {band.none.map((row, i) => <span id={row.id}>
+        {i > 0 && ', '}<Link href={to(row.pattern.href)} label={row.pattern.title} />
+      </span>)}
+    </p>}
   </Section>)}
+  <Section id={NOT_SOLD} title="Not for sale" level={2}>
+    <p class="stack-note">No cloud sells the patterns of these areas. You write them in your code.</p>
+    {unsold.map((band) => <p class="stack-rest" id={band.id}>
+      <strong>{band.hub === undefined ? band.label : <Link href={to(band.hub)} label={band.label} />}.</strong>{' '}
+      {band.unbuyable ?? band.description}{' '}
+      {band.none.map((row, i) => <span id={row.id}>
+        {i > 0 && ', '}<Link href={to(row.pattern.href)} label={row.pattern.title} />
+      </span>)}
+    </p>)}
+  </Section>
   <Toc
     slot="right"
     part="1"
-    label="Bands of patterns"
-    items={data.bands.map(({ id, label }) => ({ id, label }))}
+    label="Areas of patterns"
+    items={[...sold.map(({ id, label }) => ({ id, label })), { id: NOT_SOLD, label: 'Not for sale' }]}
   />
 </Document>

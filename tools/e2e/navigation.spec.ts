@@ -66,7 +66,7 @@ test('not-found', async ({ page, atlas }) => {
 
 test('stack', async ({ page, atlas }) => {
   await atlas.visit('/map/stack.html');
-  const row = page.locator('#stack-embeddings');
+  const row = page.getByRole('row').filter({ has: page.locator('#stack-embeddings') });
   await expect(row).toContainText('Amazon Bedrock');
   await atlas.follow(row.getByRole('link', { name: 'Embeddings' }));
 });

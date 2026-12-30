@@ -23,8 +23,8 @@ const facts = siteFacts({
   <Lead class="opening" text="The address that you opened is not a page of this site. Use the search, or start from one of these pages." />
   <List>
     <Fragment slot="itemsContent">
-      {[{ label: 'Home', route: HOME }, ...topAreas].map((area) => <li>
-        <Link href={to(area.route)} label={area.label} />
+      {[{ label: 'Home', route: HOME, description: 'Each area of the Atlas, and the learning tracks.' }, ...topAreas].map((area) => <li>
+        <Link href={to(area.route)} label={area.label} />: {area.description}
       </li>)}
     </Fragment>
   </List>

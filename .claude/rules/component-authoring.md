@@ -21,9 +21,10 @@ paths: ["site/src/components/**"]
   `<name>.client.ts`, the tests beside them, an `AGENTS.md` with a file table and a `TODO.md`.
 - **A client file exports one `bind…(window)` function.** It has no effect at import. The state
   is an attribute on the element (`aria-pressed`, `hidden`), never a class or a style.
-- **A hook is a `data-*` attribute** that says what it is for, such as `data-open-search`.
+- **A hook is a `data-*` attribute** that says what it is for, such as `data-progress`.
 - **No comments, no `<style>`, no colour.** A layout rule goes in `site/src/styles/site.css` and
-  reads `--ui-*` variables only.
+  reads `--ui-*` variables only. The glass look of the home page is the one style there that the kit
+  does not have.
 
 ## What holds it
 

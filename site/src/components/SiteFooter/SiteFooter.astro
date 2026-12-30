@@ -1,0 +1,20 @@
+---
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+
+import {
+  AUTHOR_URL,
+  CONTENT_LICENSE,
+  REPO_BLOB,
+  SITE_NAME,
+  SITE_OWNER,
+} from '../../../../tools/src/site/site-output';
+import { NEW_TAB } from '../../texts';
+
+const outside = { external: true, externalHint: NEW_TAB };
+---
+
+<footer class="site-footer">
+  <p>{SITE_NAME} by <Link href={AUTHOR_URL} label={SITE_OWNER} {...outside} /></p>
+  <p>Pages: <Link href={CONTENT_LICENSE} label="CC BY 4.0" {...outside} /></p>
+  <p>Code: <Link href={`${REPO_BLOB}/LICENSE`} label="MIT" {...outside} /></p>
+</footer>

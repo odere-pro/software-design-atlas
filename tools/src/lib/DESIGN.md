@@ -139,7 +139,7 @@ timestamp: 2026-12-29T17:50:00Z
 - `site-routes.ts` is the one answer for the address of a page and a hub. The site, the build steps and the gates use it.
 - Some areas have no folder, because their pages are in the folder of another area. `isHubRoute` thus reads the structure file and not the disk.
 - `isFolderStub` finds the small page that sends a folder address to its hub. A program that reads the built pages skips it.
-- A dash on the stack page is a verdict only when `docs/data/stack.json` gives a reason. Each other dash is a gap in the index.
+- A pattern with no product is a verdict only when `docs/data/stack.json` gives a reason. The stack page lists it as code that you write. Each other pattern with no product is a gap in the index, and the page lists it as not mapped yet.
 - `buildStack` stops when a note says that no cloud sells a pattern and a capability implements it.
 - The product linker skips each link, code span and tag. A product name is thus never put into an attribute.
 - "Mentioned by" lists only links from prose. A relation or a tour is on both pages, so the block does not repeat it.

@@ -11,7 +11,7 @@ import {
 } from '../../lib/store';
 import { bindMarks, EXPORT_FILE } from './marks.client';
 
-const LISTS = ['progress', 'favourites', 'practiced', 'read', 'suggested', 'gone'];
+const LISTS = ['favourites', 'practiced', 'read', 'suggested', 'gone'];
 const MARKUP = `
   <div data-marks="/atlas/search-index.json">
     <button data-marks-export></button>
@@ -73,18 +73,6 @@ describe('bindMarks', () => {
     expect(document.querySelector("[data-marks-list='practiced'] a")?.getAttribute('href')).toBe(
       '/atlas/designs/bitly.html',
     );
-  });
-
-  it('counts the pages of each area, and leaves out the pages of the site itself', async () => {
-    const { rows } = await open({
-      [READ_KEY]: { bulkhead: true },
-      [PRACTICED_KEY]: { bitly: true },
-    });
-    expect(rows('progress')).toEqual([
-      'All pages: 2 read, 1 practiced of 3',
-      'Patterns: 1 read, 0 practiced of 2',
-      'Case Studies: 1 read, 1 practiced of 1',
-    ]);
   });
 
   it('suggests a pick of the editors until the reader decides on it', async () => {
@@ -189,5 +177,38 @@ describe('bindMarks', () => {
     const get = vi.fn();
     await open({}, get, '<p>Other</p>');
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('draws a page that has bare parts only', async () => {
+    const bare = `
+      <div data-marks="/atlas/search-index.json">
+        <ul data-marks-list="favourites"></ul>
+        <ul data-marks-list="read"></ul>
+        <ul data-marks-list="gone"></ul>
+        <template data-marks-row><li></li></template>
+        <template data-marks-gone><li></li></template>
+      </div>`;
+    const pages = [
+      { route: '/patterns/bulkhead.html', title: 'Bulkhead', kind: 'patterns', categories: [] },
+    ];
+    const get = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ pages }) });
+    const { rows } = await open({ [FAVOURITES_KEY]: { bulkhead: true, retired: true } }, get, bare);
+    expect(rows('favourites')).toEqual(['']);
+    expect(rows('read')).toEqual(['']);
+    expect(rows('gone')).toEqual(['']);
+  });
+
+  it('stays quiet when the list does not load and the page has no place for a message', async () => {
+    const get = () => Promise.resolve({ ok: false, json: () => Promise.resolve({ pages: [] }) });
+    const { message } = await open({}, get, '<div data-marks="/atlas/search-index.json"></div>');
+    expect(message()).toBe('');
+  });
+
+  it('stops when the page has no template for a row', async () => {
+    const body =
+      '<div data-marks="/atlas/search-index.json"><ul data-marks-list="favourites"></ul></div>';
+    await expect(open({ [FAVOURITES_KEY]: { bulkhead: true } }, undefined, body)).rejects.toThrow(
+      'the marks page has no template data-marks-row',
+    );
   });
 });

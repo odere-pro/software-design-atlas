@@ -12,6 +12,7 @@ import { GLOSSARY_JSON, SITE_GITIGNORE } from './site-fixtures.js';
 import { STRUCTURE } from './site-output.js';
 
 export const COPIED = [
+  'LICENSE',
   'package.json',
   'scripts/fm-json.sh',
   'scripts/lib-frontmatter.sh',

@@ -25,5 +25,7 @@ The look comes from `@odere-pro/ui-components-kit-astro`. A folder here holds on
 | `Marks` | The page of the marks of the reader, with export and import | none |
 | `PageBody` | The body of a page of the knowledge base, with its diagrams and code | none |
 | `PageParts` | A whole page of the knowledge base: opening, marks, body and links | `PageBody` |
+| `Progress` | The page of the progress of the reader: the last page, the counts and the tours | none |
 | `SiteBar` | The bar at the top: the areas, the search and the mode switch | none |
+| `SiteFooter` | The footer of each page: the credit and the licences | none |
 | `Stack` | The table of each pattern and the products that sell it | none |

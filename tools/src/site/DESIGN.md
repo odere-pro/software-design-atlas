@@ -63,3 +63,4 @@ timestamp: 2026-12-29T17:01:00Z
 - It removes `NODE_ENV`, `DEV`, `PROD`, `MODE` and each `VITE` variable. Vitest sets them, and Astro then builds a development site.
 - One test builds a small site one time, and each test reads it. A build takes about 40 seconds.
 - A build must not need git. A test puts a `git` that fails first on the path.
+- `COPIED` has the `LICENSE` file, because the footer of each page links to it. Without the file, the `site-links` gate finds 1 dead link on each page of the sandbox.

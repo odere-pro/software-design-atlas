@@ -1,0 +1,66 @@
+---
+import Card from '@odere-pro/ui-components-kit-astro/Card.astro';
+import Link from '@odere-pro/ui-components-kit-astro/Link.astro';
+import List from '@odere-pro/ui-components-kit-astro/List.astro';
+
+import Document from '../../layouts/Document.astro';
+import { pages, structure, topAreas } from '../../lib/library';
+import { siteFacts } from '../../lib/page-meta';
+import { PROGRESS, topAreaOf } from '../../lib/routes';
+import { readTours, slugOfRoute } from '../../lib/tours';
+import { HOME, to } from '../../site';
+
+const facts = siteFacts({
+  route: PROGRESS,
+  title: 'My progress',
+  description: 'The last page that you opened, your count of read and practiced pages in each area, and the tours that you started.',
+  area: 'patterns',
+  tags: ['composition'],
+  trail: [
+    { href: HOME, label: 'Home' },
+    { href: null, label: 'My progress' },
+  ],
+});
+const slugsOf = (area: string): string[] =>
+  pages.filter((page) => topAreaOf(page.area, structure) === area).map((page) => slugOfRoute(page.route));
+const areas = topAreas
+  .map((area) => ({ ...area, slugs: slugsOf(area.id) }))
+  .filter((area) => area.id !== 'map' && area.slugs.length > 0);
+const all = areas.flatMap((area) => area.slugs);
+---
+
+<Document facts={facts}>
+  <div data-progress>
+    <p class="last-page" data-last hidden>Continue with <Link href={to(HOME)} label="Home" /></p>
+    <div class="card-grid wide">
+      <Card title="By area" level={2}>
+        <List>
+          <Fragment slot="itemsContent">
+            <li>All pages: <span data-tally={all.join(' ')}></span></li>
+            {areas.map((area) => <li>
+              <Link href={to(area.route)} label={area.label} />: <span data-tally={area.slugs.join(' ')}></span>
+            </li>)}
+          </Fragment>
+        </List>
+      </Card>
+      <Card title="Tours" level={2}>
+        <p data-no-tours>
+          You started no tour yet. <Link href={to('/themes.html')} label="Pick a theme" />, and read its pages in order.
+        </p>
+        <List>
+          <Fragment slot="itemsContent">
+            {readTours().map((tour) => <li hidden data-tour={tour.slugs.join(' ')}>
+              <Link href={to(tour.route)} label={tour.label} />: <span data-tally={tour.slugs.join(' ')}></span>
+            </li>)}
+          </Fragment>
+        </List>
+      </Card>
+    </div>
+  </div>
+</Document>
+
+<script>
+  import { bindProgress } from './progress.client';
+
+  bindProgress(window);
+</script>

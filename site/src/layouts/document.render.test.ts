@@ -45,6 +45,16 @@ describe('Document', () => {
     expect(html).toContain('type="application/ld+json" data-kb="page"');
   });
 
+  it('has the footer with the licence outside the main part', async () => {
+    const html = await render();
+    expect(html.indexOf('<footer')).toBeGreaterThan(html.indexOf('</main>'));
+  });
+
+  it('has the glass look only when the page asks for it', async () => {
+    expect(await render()).not.toMatch(/class="[^"]*glass/);
+    expect(await render({ glass: true })).toMatch(/class="[^"]*atlas glass/);
+  });
+
   it('has one h1, the body in the main part and the pages of the area beside it', async () => {
     const html = await render();
     expect(html.match(/<h1/g)).toHaveLength(1);

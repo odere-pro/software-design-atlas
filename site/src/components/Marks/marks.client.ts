@@ -1,5 +1,4 @@
 import type { SearchPage, SearchPayload } from '../../../../tools/src/lib/site-search';
-import { marksIn, tally, tallyText } from '../../lib/progress';
 import {
   exportMarks,
   FAVOURITES_KEY,
@@ -18,9 +17,6 @@ export const EXPORT_FILE = 'kb-marks.json';
 const KEYS = { favourite: FAVOURITES_KEY, practiced: PRACTICED_KEY, read: READ_KEY } as const;
 
 const slugOf = (route: string): string => (route.split('/').pop() ?? '').replace(/\.html$/, '');
-
-const isAtlasPage = (page: SearchPage): boolean =>
-  page.kind !== 'reference' && page.kind !== 'map' && page.route.split('/').length > 2;
 
 export async function bindMarks(
   view: Window,
@@ -88,20 +84,6 @@ export async function bindMarks(
         .flatMap((slug) => pages.get(slug) ?? [])
         .sort((a, b) => a.title.localeCompare(b.title))
         .map(pageRow);
-
-    const shelves = new Map<string, string[]>();
-    for (const [slug, page] of pages) {
-      const shelf = page.categories[0];
-      if (shelf === undefined || !isAtlasPage(page)) continue;
-      shelves.set(shelf, [...(shelves.get(shelf) ?? []), slug]);
-    }
-    const markOf = marksIn(view);
-    fill(
-      'progress',
-      [['All pages', [...shelves.values()].flat()] as const, ...shelves].map(([label, slugs]) =>
-        textRow(`${label}: ${tallyText(tally(slugs, markOf))}`),
-      ),
-    );
 
     const overrides = readFlags(view, FAVOURITES_KEY);
     const marked = {

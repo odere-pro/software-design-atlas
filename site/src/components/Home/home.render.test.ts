@@ -7,19 +7,13 @@ import HomePage from './HomePage.astro';
 import NotFoundPage from './NotFoundPage.astro';
 
 describe('HomePage', () => {
-  it('links each area and has the parts that its script fills', async () => {
+  it('links each area and has a count for each track', async () => {
     const html = await renderComponent(HomePage);
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const area of topAreas) expect(html, area.id).toContain(`href="${to(area.route)}"`);
-    for (const hook of [
-      'data-open-search',
-      'data-continue',
-      'data-last',
-      'data-tour',
-      'data-tally',
-    ])
-      expect(html, hook).toContain(hook);
-    expect(html.match(/ui-button[^"]*seal/g)?.length ?? 1).toBe(1);
+    expect(html).toContain('data-tally');
+    expect(html).not.toContain('data-last');
+    expect(html.match(/<h2[^>]*>(?:<[^>]*>)*[^<]*[Ss]tart/g)).toBeNull();
   }, 30_000);
 });
 
@@ -29,5 +23,16 @@ describe('NotFoundPage', () => {
     expect(html).toContain('content="noindex, follow"');
     expect(html).toContain(`href="${base}"`);
     for (const area of topAreas) expect(html, area.id).toContain(`href="${to(area.route)}"`);
+  }, 30_000);
+
+  it('says what each area holds, so the page has more text of its own than of the bar', async () => {
+    const html = await renderComponent(NotFoundPage);
+    const main = /<main[\s\S]*<\/main>/.exec(html)?.[0] ?? '';
+    const text = (part: string): number =>
+      part
+        .replace(/<script[\s\S]*?<\/script>/g, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ').length;
+    expect(text(main) / text(html)).toBeGreaterThan(0.35);
   }, 30_000);
 });
